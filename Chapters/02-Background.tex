@@ -7,9 +7,9 @@ error. Understanding that failure requires both evidence about what
 happened and knowledge of how the components interact. This chapter
 introduces the concepts needed to follow that investigation. It begins with
 operational telemetry and the application request path, then explains
-correlation, security features and root-cause analysis. The later sections
-introduce language-model agents and the controls needed when a system moves
-from explaining a failure to proposing or executing a change. Chapter~\ref{cha:state-of-the-art}
+correlation, security features and root-cause analysis. The last section
+introduces language-model agents and the ways several agents can divide an
+investigation. Chapter~\ref{cha:state-of-the-art}
 then compares research on these tasks.
 
 \section{Observability and Operational Telemetry}
@@ -74,10 +74,9 @@ needed to explain why it occurred. The rejection alone does not establish
 malicious activity or show that other failed requests have the same cause.
 
 Interpreting these observations also requires attention to dependencies.
-Research on microservice diagnosis shows how performance problems can
+\textcite{gan2021sage} show how performance problems in microservices can
 propagate between dependent components, so the location where a symptom is
-observed may differ from the origin of the problem
-\parencite{gan2021sage}. Correlation helps establish which observations
+observed may differ from the origin of the problem. Correlation helps establish which observations
 belong to the same activity, while diagnosis requires assessing what those
 observations imply about the failure.
 
@@ -85,9 +84,8 @@ Telemetry can also provide the basis for derived features used in analysis.
 In the hypothetical example, a count of recorded authentication rejections
 for a service within a defined interval could be calculated from its logs.
 This summary describes a pattern across events whose relevance depends on
-the problem being investigated. Research on machine learning in security
-shows how models can exploit incidental patterns unrelated to their
-intended task \parencite{arp2022dosdonts}. This motivates examining the
+the problem being investigated. \textcite{arp2022dosdonts} show how machine learning models in security can
+exploit incidental patterns unrelated to their intended task. This motivates examining the
 meaning and diagnostic relevance of telemetry and derived features alongside
 their availability and correlation across systems.
 
@@ -206,9 +204,9 @@ always establish the actual order of events.
 
 \noindent\textbf{Correlation without shared identifiers.} When no common
 identifier is recorded, relationships can be inferred from other evidence.
-Research on trace reconstruction combines request timings with knowledge
-of which services call one another to identify likely relationships
-\parencite{ashok2024traceweaver}. This is different from reading an explicit
+In their work on trace reconstruction, \textcite{ashok2024traceweaver}
+combine request timings with knowledge of which services call one another
+to identify likely relationships. This is different from reading an explicit
 link recorded during request processing. Consider two requests reaching the
 same service within the same second. A service name and a timestamp rounded
 to that second would fit both requests. Choosing one would require more
@@ -239,9 +237,9 @@ connection. The recorded action alone does not distinguish between them.
 
 Network Detection and Response (NDR) systems focus on potential threats in
 network activity. Their alerts provide an interpretation of what was
-observed. Research using an NDR deployment examines alerts containing
+observed. \textcite{homayoun2024ndrnoise} examine NDR alerts containing
 timestamps, source addresses, destination addresses where available, and
-descriptions of the detected activity \parencite{homayoun2024ndrnoise}.
+descriptions of the detected activity.
 These details help an analyst investigate an alert without treating its
 presence as proof of an attack.
 
@@ -267,16 +265,14 @@ firewall rules.
 
 \noindent\textbf{Interpreting features.} A feature can help a model classify
 examples correctly in one dataset while being unrelated to the security
-problem. Research on machine learning in security describes how a model
-can learn a particular IP address range instead of behaviour associated
-with attacks \parencite{arp2022dosdonts}. An address may therefore be useful
+problem. \textcite{arp2022dosdonts} describe how a model can learn a particular IP address range instead of behaviour associated
+with attacks. An address may therefore be useful
 for finding related records without being a reliable indicator of
 malicious activity.
 
-Errors can also arise before the data reaches a model. A study of the
-CICIDS2017 intrusion detection dataset identified problems in flow
-construction, feature extraction and labelling
-\parencite{engelen2021troubleshooting}. Assessing a feature therefore
+Errors can also arise before the data reaches a model. \textcite{engelen2021troubleshooting} identified problems in flow
+construction, feature extraction and labelling in the CICIDS2017 intrusion
+detection dataset. Assessing a feature therefore
 requires checking both its relevance to the problem and how it was
 calculated from the original observations.
 
@@ -295,9 +291,8 @@ caused the operation to fail.
 
 Dependencies make this distinction important. If one service waits for
 another service to respond, a delay in the second service can also make
-the first service appear slow. Research on microservice performance
-debugging describes how such delays spread through a request path
-\parencite{gan2021sage}. Both services may show a change at the same time,
+the first service appear slow. \textcite{gan2021sage} describe how such delays spread through a request
+path in microservices. Both services may show a change at the same time,
 but this does not mean that both are faulty. Nor is the largest change
 necessarily closest to the cause. In its simulation study, CIRCA shows that a
 metric associated with the underlying fault can change less noticeably
@@ -307,9 +302,8 @@ than simply choosing the most unusual measurement.
 
 An alert can also have more than one possible explanation. Research on
 cloud incident diagnosis reports that incidents with the same alert type
-can have different causes. The RCACopilot study uses additional diagnostic
-information from several sources to investigate those causes
-\parencite{chen2024rcacopilot}. This illustrates the role of
+can have different causes. In RCACopilot, \textcite{chen2024rcacopilot} use additional diagnostic
+information from several sources to investigate those causes. This illustrates the role of
 \emph{diagnostic evidence}: observations that help assess a particular
 explanation for the failure.
 
@@ -341,9 +335,9 @@ was directly observed from what was inferred. The denial is recorded
 evidence. Whether it resulted from an incorrect firewall rule remains
 an explanation to be assessed against the intended configuration.
 
-The available information may not settle that question. Research on
-cloud incident diagnosis describes missing, incomplete and inconsistent
-data as practical obstacles to RCA \parencite{chen2024rcacopilot}.
+The available information may not settle that question. In their work on cloud incident diagnosis, \textcite{chen2024rcacopilot}
+describe missing, incomplete and inconsistent data as practical obstacles
+to RCA.
 If the intended configuration is unknown in the example, the evidence
 supports reporting that the connection was blocked. It does not yet
 justify deciding which configuration should change. A useful diagnosis
@@ -356,10 +350,8 @@ and what information is needed to distinguish them.
 
 A large language model (LLM) generates text in response to an input,
 commonly called a \emph{prompt}. Instructions and examples in that input
-can guide how the model approaches a task. Research on GPT-3 demonstrated
-that a model could perform different language tasks from instructions or
-examples without being retrained for each task
-\parencite{brown2020fewshot}. This distinction is useful when interpreting
+can guide how the model approaches a task. \textcite{brown2020fewshot} demonstrated with GPT-3 that a model could perform different language tasks from instructions or
+examples without being retrained for each task. This distinction is useful when interpreting
 operational telemetry. Giving a model log entries to analyse supplies
 information for its current response. It does not, by itself, train the
 model or give it ongoing access to the system that produced the logs.
@@ -430,17 +422,16 @@ roles also creates a need for clear communication.
 \noindent\textbf{Limits of agent reasoning.} An LLM can produce a plausible
 explanation containing invented or incorrect facts, often called
 \emph{hallucination}. Access to external information can reduce this
-problem, but it does not ensure a correct answer. The ReAct study reports
-failures involving unhelpful search results, incorrect reasoning and
-repeated actions \parencite{yao2023react}. In an operational investigation,
+problem, but it does not ensure a correct answer. \textcite{yao2023react} report ReAct failures involving unhelpful search
+results, incorrect reasoning and repeated actions. In an operational investigation,
 a query can execute successfully without providing enough information to
 explain a failure. The agent's interpretation of the result still needs
 to be checked against the records.
 
-Collaboration introduces further failure possibilities. A study of
-multi-agent LLM systems identifies cases where agents fail to share
-important information, ignore another agent's input or end a task before
-it has been checked properly \parencite{cemri2025mast}. These findings
+Collaboration introduces further failure possibilities. In a study of
+multi-agent LLM systems, \textcite{cemri2025mast} identify cases where
+agents fail to share important information, ignore another agent's input or end a task before
+it has been checked properly. These findings
 show why adding agents does not guarantee a better result. For example,
 if several agents repeat an incorrect summary from one earlier step,
 their agreement supplies no additional evidence for that summary.
@@ -451,96 +442,3 @@ These limitations connect agent coordination to the diagnostic evidence
 discussed in Section~\ref{sec:background:root-cause-analysis}. Dividing the
 work can organise access to different sources, but the final explanation
 still needs to show how the observations support the proposed cause.
-
-
-\section{Human-Approved Remediation and Safety Controls}
-\label{sec:background:remediation}
-
-Remediation changes a system to address a fault or restore its operation.
-An agent that recommends a change therefore needs more than a plausible
-diagnosis. The change must also be appropriate for the affected resource,
-and its result must be checked. The NIST AI Risk Management Framework
-highlights testing, monitoring and the ability to intervene when an AI
-system behaves unexpectedly \parencite[pp.~14--15]{tabassi2023airmf}.
-For operational agents, these concerns extend from the proposed action
-to what happens after it is executed.
-
-\noindent\textbf{Restricting actions.} An \emph{allowlist} specifies which
-actions are permitted and rejects actions outside that set. NIST describes
-this permit-by-exception approach alongside \emph{least privilege}, which
-limits users and processes to the access needed for their tasks
-\parencite[AC-6 and CM-7(5)]{nist2020securitycontrols}. For example, a tool
-could permit changing one firewall rule while rejecting deletion of the
-firewall. The permitted action also needs limits on its target and parameters.
-
-These restrictions need to be enforced by the software executing the
-action. Instructions given to the model are not a reliable access-control
-mechanism. Research on \emph{indirect prompt injection} demonstrates how
-instructions embedded in retrieved content can redirect an LLM
-application's behaviour \parencite{greshake2023indirect}. A comparable
-risk could arise when a log entry contains text supplied by an external
-user. That text belongs to the evidence being examined. It should not
-be able to grant permission for an action.
-
-\noindent\textbf{Dry-run validation.} A dry run checks or previews a proposed
-change without applying it to the target system. Azure Resource Manager's
-\emph{what-if} operation is one example. It predicts changes from a
-deployment template, allowing them to be inspected before deployment
-\parencite{microsoft2026whatif}. Its output has limits. For example,
-Microsoft documents cases where the tool cannot calculate a value used
-in the template. It may then report a change even though the final value
-stays the same. A preview must therefore be interpreted according to what
-the tool can determine. It also does not demonstrate that the application
-will recover after the change. An agent's written prediction of success
-is not a substitute for this check.
-
-\noindent\textbf{Human approval.} An authorised person reviews a specific
-change before execution. NIST's configuration change control guidance
-calls for reviewing changes, considering their security impact and
-implementing approved changes \parencite[CM-3]{nist2020securitycontrols}.
-In a remediation workflow, the proposal needs to identify the target,
-the intended change and the evidence supporting it. If that proposal
-changes after review, the revised action requires a new approval.
-
-Having a person in the process does not guarantee that an error will be
-caught. In a controlled study of AI-assisted decision-making, participants
-sometimes accepted incorrect recommendations despite receiving
-explanations. Designs that encouraged closer consideration reduced this
-overreliance but did not eliminate it \parencite{bucinca2021trust}.
-This finding motivates giving the reviewer access to the underlying
-evidence and predicted changes. A convincing explanation from the agent
-is not sufficient grounds for assuming that the proposed repair is
-correct.
-
-\noindent\textbf{Recovery verification.} Completing a configuration update
-and restoring a service are different outcomes. A successful management
-operation confirms that the change was applied, but the original request
-may still fail. Verification therefore examines the resulting behaviour.
-Microsoft's deployment guidance recommends monitoring workload health
-and considering actual usage when interpreting an absence of errors
-\parencite{microsoft2026safedeployments}. For example, a quiet error log
-does not demonstrate recovery if no requests have been made. Repeating
-the affected operation can provide more direct evidence, alongside checks
-for unintended changes to other behaviour.
-
-\noindent\textbf{Rollback.} Rollback undoes a change by restoring an earlier
-configuration or version. It requires that the earlier state is available
-and that a restoration procedure exists. Microsoft recommends retaining
-versioned deployment artefacts and notes that database and other changes
-involving stored data can be difficult to reverse
-\parencite{microsoft2026safedeployments}. Simply recording an intention to
-undo a change does not establish that it can be undone.
-
-Rollback also needs verification. If a firewall rule is restored, its
-resulting configuration can be compared with the saved version. The
-application's behaviour then needs a separate check. In a failed repair
-attempt, restoring the previous configuration may also restore the
-original fault. Undoing the attempted repair and resolving the incident
-are therefore separate outcomes.
-
-Records of the proposal, approval, action and result make the process
-reviewable. NIST's change control guidance includes retaining change
-records and monitoring associated activities
-\parencite[CM-3]{nist2020securitycontrols}. These records connect the
-authorised change to what actually happened.
-
