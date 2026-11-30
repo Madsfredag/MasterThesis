@@ -77,8 +77,8 @@ apply to the whole app instead and do not create a revision. One example
 is \emph{ingress}, which controls how requests reach the app
 \parencite{microsoft2026containerappsrevisions}. Applications commonly
 read settings such as the address of a database from \emph{environment
-variables}. In Container Apps, these are part of the container
-configuration and can only be changed by creating a new revision
+variables}. In Container Apps, they are set in the container's
+configuration, and changing them creates a new revision
 \parencite{microsoft2026containerappsenv}. A revision can run as several
 identical copies, called \emph{replicas}, to share the load. A change to
 the container configuration therefore leaves a record in the form of a new
@@ -213,8 +213,10 @@ does not exist.
 Records can also be missing for other reasons. Cloudflare Security Events
 can use sampled data, meaning that a search may not include every event
 \parencite{cloudflare2026rayid}. Sources also keep their records only for
-a limited period, and the available metrics and logs depend on the
-resource type and its monitoring configuration
+a limited period. Azure platform metrics are stored for 93 days
+\parencite{microsoft2026metrics}, and Log Analytics tables keep data for
+30 days by default \parencite{microsoft2026logretention}. Which logs exist
+at all depends on the resource type and its monitoring configuration
 \parencite{microsoft2026monitordata}. Absence of a record is therefore
 weak evidence. Whether it means anything depends on whether the source
 could have recorded the event and whether enough time has passed.
@@ -296,16 +298,18 @@ A \emph{security control} restricts what may happen in a system. On the
 request path, the Cloudflare WAF decides which web requests may reach the
 application, and Azure Firewall decides which network connections may
 pass. Both act according to configured rules, and both can record the
-decision they made and the rule that caused it
-\parencite{cloudflare2026waf,microsoft2026firewallmonitor}.
+decision they made. Cloudflare shows which security rule a request
+matched \parencite{cloudflare2026waf}, and Azure Firewall logs record the
+action taken on each connection \parencite{microsoft2026firewallmonitor}.
 
 A recorded block can have three quite different meanings. The rule may
 work as intended, for example by stopping a request that should not
 reach the application. The rule may be misconfigured, so that it blocks
 legitimate traffic that the application needs. Or the request may be part
 of an attack that the rule correctly stops. The recorded action alone
-does not distinguish between these cases \parencite{lee2022sierra}.
-Deciding which applies requires the rule, the intended configuration and
+does not distinguish between these cases. The meaning of a security event
+depends on its source, the policy behind it and what is normally
+observed \parencite{lee2022sierra}. Deciding which applies requires the rule, the intended configuration and
 the affected request. This thesis concerns the second case,
 misconfigured controls that disrupt legitimate requests. Attack
 detection is outside its scope (Section~\ref{sec:introduction:scope}).
@@ -319,16 +323,17 @@ focus on potential threats in network activity. Their alerts provide an
 interpretation of what was observed. \textcite{homayoun2024ndrnoise}
 examine NDR alerts containing timestamps, source addresses, destination
 addresses where available, and descriptions of the detected activity.
-These details help an analyst investigate an alert without treating its
-presence as proof of an attack.
+Their study concerns the noise
+created by repetitive alerts. An alert is therefore an interpretation to
+be checked, not proof that an attack took place.
 
 \noindent\textbf{Constructing features.} A feature is a property used to
 describe an observation for analysis. It can come directly from a record,
 such as the protocol, or be calculated from several observations.
-\emph{Feature engineering} involves constructing and transforming these
+\emph{Feature engineering} means constructing and transforming these
 properties into a useful representation. For example, a network flow groups
-packets belonging to a connection. Features calculated from it can include
-the duration, packet count and time between packets
+the packets belonging to a connection, and features calculated from it can
+include the duration, packet count and time between packets
 \parencite{engelen2021troubleshooting}.
 
 Several log entries can also be combined into a simple summary. For
@@ -475,7 +480,7 @@ A fixed procedure has properties that are useful in a comparison. Given
 the same evidence, it reaches the same conclusion every time. It needs no
 language model, although retrieving and processing evidence still takes
 time and must be measured like any other cost. It can only recognise what its authors anticipated,
-however. A fault that no rule describes may lead it to no conclusion or
+however \parencite[Section~6]{sumers2024coala}. A fault that no rule describes may lead it to no conclusion or
 to a wrong one. This thesis uses a rule-based procedure as the reference
 point for the LLM-based methods. The question is not only whether the language
 models can diagnose at all, but how they compare with an explicit
@@ -524,8 +529,8 @@ variation \parencite[Section~3.3]{holtzman2020degeneration}. Even at
 temperature~0, however, \textcite{ouyang2025nondeterminism} found that
 ChatGPT did not always produce the same code for the same prompt.
 \textcite{atil2025nondeterminism} report the same for five hosted models
-configured to be deterministic, with accuracy varying by up to 15\% across
-runs of the same task. The same question can therefore receive different
+configured to be deterministic, with accuracy on some tasks varying by up to
+15\% across runs. The same question can therefore receive different
 answers when asked twice. A single run says little about how a method
 behaves in general.
 
@@ -578,6 +583,8 @@ model is therefore one component of the agent.
 perform a particular operation, such as retrieving log entries. The model
 selects a tool and supplies its inputs through a tool call, while the
 surrounding software executes the function and returns the result
+\parencite{microsoft2026functioncalling}. Executing the selected action
+and feeding its result back to the model forms the agent's decision cycle
 \parencite{sumers2024coala}. ReAct describes an approach in which reasoning
 and actions alternate. New observations can guide the next action instead
 of requiring every step to be decided in advance \parencite{yao2023react}.
@@ -606,7 +613,7 @@ of relying only on the summary.
 
 \noindent\textbf{Stopping and budgets.} Nothing in the loop itself
 guarantees that it ends. A model may keep requesting more evidence or
-repeat a call that has already failed. Practical agents therefore stop
+repeat steps it has already taken \parencite[Section~3.3]{yao2023react}. Practical agents therefore stop
 when the model gives an answer or when a limit is reached. Such a limit,
 or \emph{budget}, can cap the number of model calls, tool calls, tokens
 or the time spent. An agent that reaches its budget without answering has
@@ -654,8 +661,8 @@ still needs to be checked against the records.
 
 Collaboration introduces further failure possibilities. In a study of
 multi-agent LLM systems, \textcite{cemri2025mast} identify cases where
-agents fail to share important information, ignore another agent's input
-or end a task before it has been checked properly. Adding agents therefore
+agents withhold important information, ignore another agent's input,
+end a task prematurely or skip proper verification of the outcome. Adding agents therefore
 changes the ways in which an investigation can fail, and whether it
 improves the result has to be measured. For example, if several agents
 repeat an incorrect summary from one earlier step, their agreement
@@ -727,11 +734,12 @@ group such threats into four types. Conclusion validity concerns whether
 the statistical conclusions are justified. Internal validity concerns
 whether the observed effect is caused by the treatment. Construct validity
 concerns whether the measures capture the intended concept, and external
-validity concerns whether the results generalise. One threat is
-especially relevant when a person scores the answers. If the scorer knows
+validity concerns whether the results generalise. Two threats are
+especially relevant to this thesis. The first arises when a person scores
+the answers. If the scorer knows
 which method produced an answer, expectations about that method can
 influence the score. Hiding the method from the scorer, called
-\emph{blinding}, reduces this risk. A related threat arises when the same
+\emph{blinding}, reduces this risk. The second arises when the same
 person designs the faults and the methods. The methods may then fit the
 faults better than they would fit faults designed by someone else. RQ4
 addresses this by repeating the comparison on previously unseen faults

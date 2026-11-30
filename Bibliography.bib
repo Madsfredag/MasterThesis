@@ -3,6 +3,7 @@
   title     = {{Sage}: Practical \& Scalable {ML}-Driven Performance Debugging in Microservices},
   booktitle = {Proceedings of the 26th ACM International Conference on Architectural Support for Programming Languages and Operating Systems},
   year      = {2021},
+  pages     = {135--151},
   publisher = {ACM},
   doi       = {10.1145/3445814.3446700},
   url       = {https://people.csail.mit.edu/delimitrou/papers/2021.asplos.sage.pdf},
@@ -97,11 +98,12 @@
 }
 
 @inproceedings{ashok2024traceweaver,
-  author    = {Ashok, Sachin and Harsh, Vipul and Godfrey, P. Brighten and Mittal, Radhika and Parathasarathy, Srinivasan and Schwartz, Larisa},
+  author    = {Ashok, Sachin and Harsh, Vipul and Godfrey, P. Brighten and Mittal, Radhika and Parthasarathy, Srinivasan and Shwartz, Larisa},
   title     = {{TraceWeaver}: Distributed Request Tracing for Microservices Without Application Modification},
   booktitle = {Proceedings of the ACM SIGCOMM 2024 Conference},
   publisher = {ACM},
   year      = {2024},
+  pages     = {828--842},
   doi       = {10.1145/3651890.3672254},
   url       = {https://sachin.cs.illinois.edu/papers/traceweaver-ashok-sigcomm24.pdf},
   urldate   = {2026-09-25}
@@ -145,7 +147,7 @@
   year    = {2026},
   url     = {https://developers.cloudflare.com/waf/},
   urldate = {2026-09-25},
-  note    = {Documentation last updated 19 August 2026}
+  note    = {Documentation last updated 17 November 2026}
 }
 
 % Outbound connectivity and Inbound connectivity.
@@ -169,6 +171,24 @@
   url     = {https://learn.microsoft.com/en-us/azure/firewall/monitor-firewall},
   urldate = {2026-09-29},
   note    = {Documentation last updated 19 August 2026}
+}
+
+% Retention of metrics: platform and custom metrics are stored for 93 days.
+@online{microsoft2026metrics,
+  author  = {{Microsoft}},
+  title   = {Metrics in {Azure Monitor}},
+  date    = {2026-08-21},
+  url     = {https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/data-platform-metrics},
+  urldate = {2026-11-30}
+}
+
+% Tables keep data for 30 days by default, some log tables for 90 days.
+@online{microsoft2026logretention,
+  author  = {{Microsoft}},
+  title   = {Manage Data Retention in a {Log Analytics} Workspace},
+  date    = {2026-09-02},
+  url     = {https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure},
+  urldate = {2026-11-30}
 }
 
 % Azure resources and Apps and workloads / Application data.
@@ -208,10 +228,10 @@
 @online{cloudflare2026rayid,
   author  = {{Cloudflare}},
   title   = {{Cloudflare Ray ID}},
-  date    = {2026-10-15},
+  date    = {2026-11-13},
   url     = {https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/},
-  urldate = {2026-11-09},
-  note    = {Documentation last updated 15 October 2026}
+  urldate = {2026-11-30},
+  note    = {Documentation last updated 13 November 2026}
 }
 
 % Configuration / Jaeger query / Clock Skew Adjustment.
@@ -363,6 +383,7 @@
                and Sutskever, Ilya and Amodei, Dario},
   title     = {Language Models are Few-Shot Learners},
   booktitle = {Advances in Neural Information Processing Systems},
+  pages     = {1877--1901},
   volume    = {33},
   year      = {2020},
   url       = {https://papers.nips.cc/paper_files/paper/2020/file/1457c0d6bfcb4967418bfb8ac142f64a-Paper.pdf},
@@ -955,6 +976,7 @@
 @online{cloudflare2026tunnel,
   author  = {{Cloudflare}},
   title   = {Cloudflare Tunnel},
+  year    = {2026},
   url     = {https://developers.cloudflare.com/tunnel/},
   urldate = {2026-11-30}
 }
@@ -1019,7 +1041,8 @@
   title     = {Training Language Models to Follow Instructions with Human Feedback},
   booktitle = {Advances in Neural Information Processing Systems 35 ({NeurIPS} 2022)},
   pages     = {27730--27744},
-  year      = {2022}
+  year      = {2022},
+  url       = {https://arxiv.org/abs/2203.02155}
 }
 
 % The model returns a JSON object with arguments; the application executes
@@ -1055,8 +1078,9 @@
   urldate = {2026-11-30}
 }
 
-% Threats to validity. Bibliographic data verified; check chapter numbers
-% against the 2012 edition before citing specific sections.
+% Four validity types (conclusion, internal, construct, external).
+% Bibliographic data verified via DOI. The passage itself could not be
+% retrieved on 30 November 2026; check against the printed book.
 @book{wohlin2012experimentation,
   author    = {Wohlin, Claes and Runeson, Per and H{\"o}st, Martin and Ohlsson, Magnus C. and Regnell, Bj{\"o}rn and Wessl{\'e}n, Anders},
   title     = {Experimentation in Software Engineering},
