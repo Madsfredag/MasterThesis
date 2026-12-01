@@ -282,8 +282,10 @@ Diagnostic tools query this fixed collection so that the available
 evidence cannot improve merely because one method runs later. All methods
 can access the same observations, although they may retrieve different
 subsets. Requesting information outside the collection returns an
-explicit unavailable result. Live tests separately verify the connectors. This separation permits a controlled comparison
-of investigation while preserving a test of interaction with the actual
+explicit unavailable result. A query that matches nothing returns a
+citable no-matches result, so an answer can cite that something was not
+recorded. Live tests separately verify the connectors. This separation
+permits a controlled comparison of investigation while preserving a test of interaction with the actual
 environment. Diagnosis time on retained evidence does not include live
 log-ingestion delay.
 
