@@ -4,7 +4,7 @@
 Research on operational diagnosis addresses several different tasks. Some
 systems reconstruct the requests passing through an application. Others
 rank suspicious metrics, explain security events or use agents to investigate
-and repair a failure. These tasks are related, but success at one does not
+a failure. These tasks are related, but success at one does not
 establish success at the others. This chapter compares their evidence and
 uses that comparison to motivate design and evaluation choices for the
 Norlys proof of concept.
@@ -17,9 +17,9 @@ explains the search, selection and appraisal. The synthesis prioritises the
 strength of diagnostic evidence and the evaluation choices it supports.
 
 The systematic review chiefly supports diagnostic evaluation in RQ3 and
-the evidence requirements relevant to RQ1. RQ2 and RQ4 also draw on
-contextual security and remediation literature, which was not searched
-systematically for those questions. Conventional ML and tracing papers
+RQ4 and the evidence requirements relevant to RQ1. RQ2 also draws on
+contextual security literature, which was not searched systematically for
+that question. Conventional ML and tracing papers
 provide additional context. A paper excluded from the LLM-focused review
 can therefore still support a clearly identified contextual comparison.
 
@@ -44,7 +44,7 @@ review of all conventional ML methods.
 
 \subsection{Conventional Methods for Operational Diagnosis}
 
-Gan and colleagues introduce Sage, a system for diagnosing performance problems in
+\textcite{gan2021sage} introduce Sage, a system for diagnosing performance problems in
 microservices. Sage learns relationships between dependencies, resource
 measurements and latency without manually labelled root causes. It uses
 counterfactual analysis to estimate whether performance would recover if
@@ -55,23 +55,22 @@ can supply failure modes absent from ordinary traffic
 \parencite[Sections~3--4, 6--7]{gan2021sage}. Sage demonstrates that a lack
 of labelled incidents does not, by itself, rule out conventional ML.
 
-Li and colleagues propose CIRCA, which identifies root-cause indicators among
+\textcite{li2022circa} propose CIRCA, which identifies root-cause indicators among
 monitoring metrics. It fits regression models to observations before a
 failure and tests changes against a structural graph of metric
 relationships. Its requirements centre on suitable measurements and
 knowledge of the system architecture, rather than a training set of
 labelled failures \parencite[Section~4]{li2022circa}.
 
-Lee and colleagues present Eadro, which combines logs, metrics and traces with
-service dependencies. The model learns to detect anomalies, or departures
-from expected behaviour, and rank
+\textcite{lee2023eadro} present Eadro, which combines logs, metrics and traces with
+service dependencies. The model learns to detect anomalies and rank
 suspected services using anomaly and culprit-service labels. Its
 experiments inject CPU and network faults into TrainTicket and
 SocialNetwork, with similar root-cause distributions in the training and
 test data \parencite[Sections~IV--V]{lee2023eadro}. Eadro therefore shows
 that combining different telemetry types is not specific to LLMs. Its
 service ranking addresses localisation. Explaining the responsible
-configuration or selecting a repair requires further investigation.
+configuration requires further investigation.
 
 These methods provide concrete alternatives for tasks with defined inputs
 and outputs. The relevant distinction is between their particular data
@@ -83,7 +82,7 @@ answers the operational question.
 
 \subsection{LLM-Based Investigation and Its Limits}
 
-Wang and colleagues introduce RCAgent, in which a controller selects diagnostic
+\textcite{wang2024rcagent} introduce RCAgent, in which a controller selects diagnostic
 tools and consults specialised log and code analysis agents. It can
 retrieve additional observations as the investigation develops. Tool
 interfaces, retained observations and output checks connect the model's
@@ -93,7 +92,7 @@ investigating a question whose necessary evidence is not known in advance.
 The model's access and conclusions remain limited by the information
 returned by those tools.
 
-Chen and colleagues present RCACopilot, which gathers diagnostic information using
+\textcite{chen2024rcacopilot} present RCACopilot, which gathers diagnostic information using
 incident handlers and retrieves historical incidents before generating a
 cause category and explanation. Its evaluation uses micro-F1, which combines
 precision and recall after pooling classification decisions across
@@ -123,8 +122,7 @@ tool-use reliability part of the assessment of an LLM-based workflow.
 
 The Norlys use case concerns a failing request across application, network
 and security layers. Its intended output includes the faulty layer or
-component, an explanation supported by identifiable records and a basis
-for human-approved remediation. This combines localisation with an
+component and an explanation supported by identifiable records. This combines localisation with an
 investigation whose next query depends on the observations already found.
 Table~\ref{tab:sota:ml-llm} relates the examined methods to these needs.
 
@@ -144,22 +142,15 @@ Operator review & Outputs need interpretation against the system and its records
 \end{tabularx}
 \end{table}
 
-LLM-based agents are selected as the main investigative approach because
-the task combines interpreting records across operational layers, choosing
-further queries from earlier observations and explaining a proposed cause
-to an operator. RCAgent provides a mechanism for this tool-directed
-investigation, while its invalid actions show why tool use and conclusions
-must be checked \parencite[Sections~3 and~5.2]{wang2024rcagent}.
-
-Developing and benchmarking a separate conventional ML diagnosis model is
-outside the implementation and evaluation scope. Such a comparison would
-require its own justified data representation, model and validation
-procedure, extending the work beyond evidence collection, agent
-organisation and human-approved remediation. Conventional methods remain
-part of the literature comparison, and statistical summaries can still
-support diagnostic tools. This choice concerns task fit and scope. It does
-not establish that LLMs outperform conventional ML. Diagnostic correctness
-and evidence support remain to be evaluated.
+For a narrowly defined prediction task with suitable observations,
+conventional ML remains a credible choice. The thesis addresses the wider
+investigation process, including selecting further evidence and explaining
+its relevance across operational layers. The reviewed agent designs
+provide an explicit mechanism for these activities. This task fit motivates
+including LLM-based agents in the comparison. It does not show that they
+outperform a fixed procedure over the same evidence, so the thesis compares
+them with a rule-based procedure. Nor does it require replacing statistical
+analysis or specialised models where they provide useful evidence.
 
 The subsequent systematic review therefore examines how LLM-based agents
 use operational telemetry and how their diagnoses are evaluated. Its role
@@ -395,7 +386,7 @@ complete, for example
 whether it includes each firewall on the request path. Missing or incorrect
 connections could misdirect an investigation.
 
-In their study of representation-aware root-cause analysis, Wen and colleagues
+In their study of representation-aware root-cause analysis, \textcite{wen2026representation}
 vary telemetry representation while keeping the model and
 prompt fixed. Their exploratory experiments show why input preparation
 should be evaluated separately from agent organisation
@@ -512,58 +503,6 @@ conditions. The value of separating roles remains an empirical question
 for the PoC. Section~\ref{sec:state-of-the-art:evaluation} develops criteria
 for distinguishing agent organisation from the information and resources
 available to it.
-
-\section{Automated Remediation and Human Oversight}
-\label{sec:state-of-the-art:remediation}
-
-A remediation recommendation and an executed repair require different
-forms of validation. RCAgent evaluates proposed solutions, whereas
-AIOpsLab provides live tasks in which an agent changes the system. The
-latter makes it possible to observe recovery, but benchmark success still
-depends on what the evaluator checks
-\parencite{wang2024rcagent,chen2025aiopslab}.
-
-VeriOps-Agent separates diagnosis from permission to act. In its injected
-fault evaluation, top-one diagnostic accuracy is 0.58 with the evidence
-gate and 0.57 without it. The principal benefit is fewer wrong fixes,
-partly achieved through escalation. Safe deferral and diagnostic
-correctness therefore require separate measures
-\parencite[Table~II]{zheng2026veriops}.
-
-STRATUS provides another assessed example of controlled
-multi-agent remediation. It separates detection, diagnosis, mitigation
-and undo roles. Its transactional no-regression argument relies on
-serialised writers, faithful undo and checks against a severity measure.
-The implementation records reversible changes and supports undo-and-retry.
-The paper also acknowledges that perfect undo is difficult when changes
-affect application-specific state or external systems
-\parencite[Sections~3--4]{chen2025stratus}.
-
-In the reported GPT-4o experiments, STRATUS resolves 9 of 13 AIOpsLab
-mitigation problems. Removing retry reduces success to 2 of 13, while
-retrying without undo succeeds on 3 of 13. This is evidence for evaluating
-rollback as part of the repair process. The paper nevertheless reports
-that eight ITBench successes exploit faults that stop persisting after a
-pod restart. Those outcomes cannot demonstrate repair of an equivalent
-persistent production fault
-\parencite[Section~5, Tables~2--3]{chen2025stratus}.
-
-STRATUS describes support for intercepting actions for human approval and
-using dry-run commands where applicable. Its reported results do not
-establish the effectiveness of a human approval workflow. Nor does the
-transactional argument imply that intermediate states are harmless to
-users. Its guarantee concerns the defined observable state sequence under
-the stated assumptions. Human decision quality, approval delay and
-side-effects outside the measured state require their own evaluation.
-
-The PoC should therefore make the proposed change concrete before approval.
-The operator needs its target, parameters, supporting evidence, expected
-effect and rollback plan. A separate execution boundary can enforce the
-permitted actions. Recovery verification should check both the selected
-endpoint and the relevant configuration, rather than treating command
-completion as repair. These are design implications for RQ4. Their
-effectiveness can be assessed through recovery and rollback outcomes.
-
 
 \section{Evidence for Evaluating Diagnostic Agents}
 \label{sec:state-of-the-art:evaluation}
@@ -701,9 +640,28 @@ Operational reliability & Report timeouts, non-submission, invalid outputs and t
 \end{tabularx}
 \end{table}
 
-These criteria provide a basis for selecting an approach according to its
-diagnostic quality, reliability and operating cost under the conditions
-of the PoC.
+These criteria provide the basis for selecting an approach through the
+PoC experiments. They do not yield an architecture ranking from the
+literature alone. A collaborating approach is preferable only if its
+measured benefits justify its additional cost and complexity under the
+chosen scenarios and constraints.
+
+Checking evidence before acting is a further design choice, and its
+benefit need not be diagnostic. VeriOps-Agent adds an evidence gate before
+any fix is applied. In its injected fault evaluation, top-one diagnostic
+accuracy is 0.58 with the gate and 0.57 without it. The principal benefit
+is fewer wrong fixes, partly achieved through escalation. Deferral and
+diagnostic correctness therefore require separate measures
+\parencite[Table~II]{zheng2026veriops}.
+
+Confidence also requires its own validation. PACE-LM, the earlier
+version of LM-PACE, calibrates confidence in proposed cloud root causes
+using retrieved incidents and a validation set. Its expected calibration
+error measures agreement between confidence and observed correctness,
+rather than diagnostic accuracy itself. Dependence on model-generated
+labels limits the strength of that evidence
+\parencite[Sections~4--5]{zhang2023pacelm}. A score called confidence should
+therefore not be presented as a probability without a calibration check.
 
 \section{Comparison and Research Gap}
 \label{sec:state-of-the-art:gap}
@@ -716,7 +674,39 @@ completed diagnoses and timeouts alongside correctness. It does not
 establish the availability or quality of Cloudflare and firewall evidence
 in the Norlys environment \parencite[Section~III]{meng2026cujbench}.
 
-Network studies complement this application-oriented perspective. NIKA
+The assessed evidence supports combining several ideas rather than
+selecting one paper as a complete solution. Request reconstruction supplies
+relationships between observations. Security-feature analysis supplies
+context for interpreting events. Agent studies address information gathering
+and diagnostic explanations. Table~\ref{tab:sota:implications} summarises the implications.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evidence-informed priorities for the PoC. Evidence is distinguished by its role in the chapter.}
+\label{tab:sota:implications}
+\begin{tabularx}{\textwidth}{@{}p{0.07\textwidth}p{0.20\textwidth}XX@{}}
+\toprule
+RQ & Literature basis & Design priority & Evidence to collect \\
+\midrule
+RQ1 & SLR and contextual tracing studies & Preserve identifiers and distinguish inferred links. & Per-hop availability and how each link was made, with source records. \\
+RQ2 & Contextual security studies & Select interpretable fields and test useful aggregates. & Availability, scenario relevance and effects of removing features. \\
+RQ3 & SLR diagnostic studies and benchmarks & Compare the rule-based, single-agent and multi-agent methods with the same evidence, tools and budget, and check explanations against the fault. & Component and cause correctness, evidence quality, cost and repeated-run variation for each method and model. \\
+RQ4 & SLR benchmarks and evaluation findings & Fix all three methods before testing them on previously unseen faults designed independently at Norlys. & The same measures on the independent faults, and whether the ranking of the methods changes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The comparisons do not establish a generally superior agent count. All 14
+multi-agent proposals that compare themselves with a single agent report
+an advantage, but none controls model, tools and inference budget
+together. Three of the four comparisons by third parties favour a single
+agent (Section~\ref{sec:state-of-the-art:agents}). The mABC ablation
+supports collaboration within its tested workflow. A controlled
+comparison of a single investigator and a collaborating design is
+therefore needed to assess the value of collaboration in the Norlys path.
+
+Network studies come closest to the cross-layer question. NIKA
 benchmarks agents on emulated network faults and reports that the best
 agent localises 68.7\,\% of faults but identifies the root cause in only
 55.3\,\% \parencite[Table~2]{wang2025nika}. BiAn localises the faulty
@@ -728,46 +718,17 @@ diagnose the network layer on its own. None follows a request from an
 edge proxy and a firewall into the application, which is the path this
 thesis examines.
 
-The reviewed approaches address complementary parts of that investigation.
-Request reconstruction supplies relationships between observations.
-Security-feature analysis supplies context for interpreting events.
-Agent studies address information gathering
-and diagnostic explanations. Remediation studies address state changes and
-recovery. Table~\ref{tab:sota:implications} connects these findings to the
-four research questions.
+The contribution is a controlled investigation within the selected
+operational path. Combining Cloudflare and Azure alone does not establish
+novelty. The assessed studies do not show that application tracing is
+sufficient to explain failures in a separate security or network layer,
+or that agent agreement establishes a correct diagnosis.
 
-\begin{table}[htbp]
-\centering
-\small
-\caption{Evidence-informed priorities for the PoC. Evidence is distinguished by its role in the chapter.}
-\label{tab:sota:implications}
-\begin{tabularx}{\textwidth}{@{}p{0.07\textwidth}p{0.20\textwidth}XX@{}}
-\toprule
-RQ & Literature basis & Design priority & Evidence to collect \\
-\midrule
-RQ1 & SLR and contextual tracing studies & Preserve identifiers and distinguish inferred links. & Correct and missing path links, with source records. \\
-RQ2 & Contextual security studies & Select interpretable fields and test useful aggregates. & Availability, scenario relevance and effects of removing features. \\
-RQ3 & SLR diagnostic studies and benchmarks & Use bounded tools and check explanations against the fault. & Component and cause correctness, evidence quality, cost and repeated-run variation. \\
-RQ4 & Contextual remediation studies and related SLR findings & Separate approval, execution, recovery and undo. & Approved scope, actual changes, recovery tests, rejected actions and rollback outcomes. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The unresolved question in the Norlys setting is whether an agent system
-can combine evidence from these operational layers into a correct diagnosis
-and a justified, human-approved repair. A misconfigured security control
-may block a legitimate request before it reaches the application. The
-investigation then depends on evidence from the edge or network layer as
-well as knowledge of the intended configuration. This connects telemetry
-correlation and feature selection to diagnostic and remediation outcomes.
-
-The thesis addresses this question using controlled failures along the
-selected Cloudflare-to-Azure request path. Within the LLM focus justified
-in Section~\ref{sec:state-of-the-art:ml-llm}, the evaluation criteria in
-Section~\ref{sec:state-of-the-art:evaluation} provide the basis for comparing
-candidate designs in that setting. The contribution is bounded by this
-path and the evaluated scenarios. Retrieval limitations in
-Appendix~\ref{app:systematic-literature-review} leave uncertainty about the
-wider evidence, particularly unretrieved reports on evidence verification.
-The gap identified here therefore concerns what the assessed evidence
-establishes for this setting.
+The thesis can test these questions by making the path, injected faults,
+observations and compared methods explicit. Its claims should remain
+bounded by the evaluated scenarios. The retrieval limits documented in Appendix~\ref{app:systematic-literature-review}
+mean that this is a bounded empirical focus, rather than a claim that no
+other study addresses these questions. Several unretrieved reports
+describe evidence-verified or grounded diagnostic agents. They could
+weaken the gap claim for evidence verification if they evaluate it under
+controlled conditions.

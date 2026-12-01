@@ -71,8 +71,8 @@
 
 \def\authors{{Mads Bo Freitag/ 202108832}}
 
-\def\myTitle{Design and Evaluation of a Multi-Agent AI System for Cloud Operations\xspace}
-\def\mySubtitle{Evidence-Based Diagnosis and Human-Approved Remediation Across Cloudflare and Azure }
+\def\myTitle{Rule-Based, Single-Agent or Multi-Agent? Evaluating LLM-Based Fault Diagnosis in Cloud Operations\xspace}
+\def\mySubtitle{Evidence-Based Fault Diagnosis Across Cloudflare and Azure\xspace}
 \def\myDegree{Master's Thesis\xspace}
 
 \def\myShortNames{Mads Bo Freitag\xspace}
@@ -156,15 +156,19 @@
    %backend=biber, %instead of bibtex
 	backend=bibtex8,bibencoding=ascii,%
 	language=auto,%
-	style=numeric-comp,%
-   %style=authoryear-comp, % Author 1999, 2010
-   %bibstyle=authoryear,dashed=false, % dashed: substitute rep. author with ---
-   sorting=none, % name, year, title
+	style=authoryear-comp, % Author et al. (2023)
+   dashed=false, % repeat the author names in the bibliography
+   sorting=nyt, % name, year, title
+   maxcitenames=2, % three or more authors become "et al." in the text
+   uniquename=false,uniquelist=false,%
    maxbibnames=10, % default: 3, et al.
    %backref=true,%
    natbib=true % natbib compatibility mode (\citep and \citet still work)
 }{biblatex}
 \usepackage{biblatex}
+% Undated sources by the same author become "n.d.-a" and "n.d.-b"
+\DeclareFieldFormat{extradate}{%
+  \iffieldnums{labelyear}{\mknumalph{#1}}{-\mknumalph{#1}}}
 \usepackage{xurl} % allow long bibliography URLs to wrap within the margins
 
 \PassOptionsToPackage{fleqn}{amsmath}       % math environments and more by the AMS 

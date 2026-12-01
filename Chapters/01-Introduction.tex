@@ -5,9 +5,9 @@
 \label{sec:introduction:context}
 
 When an application request fails, the cause is not always in the component
-where the problem becomes visible. Research on microservice performance
-debugging shows how problems in one service can affect other services that
-depend on it \parencite{gan2021sage}. An investigation therefore needs to
+where the problem becomes visible. In research on microservice performance debugging, \textcite{gan2021sage}
+show how problems in one service can affect other services that depend on
+it. An investigation therefore needs to
 connect observations from several components to understand where a problem
 started and how it affected the request.
 
@@ -27,31 +27,28 @@ project, it is necessary to examine which identifiers are available and
 whether they can link observations along the selected request path.
 
 The content of the telemetry also matters, particularly when investigating
-security-related problems. Research on machine learning (ML) in security shows
-that models can learn patterns that are unrelated to the security problem
-they are intended to detect \parencite{arp2022dosdonts}. This motivates
+security-related problems. \textcite{arp2022dosdonts} show that machine learning models in security
+can learn patterns that are unrelated to the problem they are intended to
+detect. This motivates
 examining which telemetry data and derived features provide relevant
 evidence for diagnosis in the selected environment.
 
 Large language model (LLM) agents offer a possible way to coordinate the
-investigation. ReAct combines model reasoning with actions that gather
-information from external sources \parencite{yao2023react}. AutoGen describes
-how agents can work together using different roles, tools and human input
-\parencite{wu2023autogen}. These studies provide a basis for investigating
-whether specialised agents can gather telemetry from different systems and
-combine it into a diagnosis supported by evidence.
+investigation. \textcite{yao2023react} combine model reasoning with actions
+that gather information from external sources in ReAct, and
+\textcite{wu2023autogen} describe in AutoGen how agents can work together
+using different roles, tools and human input. These studies suggest that one
+or more agents could gather telemetry from different systems and combine it
+into a diagnosis supported by evidence. They do not show that an LLM agent,
+or a group of agents, diagnoses such failures better than a fixed procedure
+that inspects the same evidence.
 
-Remediation adds another challenge because it involves changing the system.
-The NIST AI Risk Management Framework highlights the importance of testing,
-monitoring and human intervention \parencite[pp.~14--15]{tabassi2023airmf}.
-For this thesis, proposed changes must be checked and approved before they
-are carried out. The project will investigate whether the planned controls
-help the system resolve faults without making unintended changes.
-
-The aim is to design, implement and evaluate a multi-agent proof of concept
-using real operational telemetry. The work will examine how telemetry can
-be connected, which data is relevant to security-related diagnosis, and how
-well the system diagnoses and remediates faults.
+The aim is therefore to design, implement and compare three diagnostic
+approaches in a proof of concept using real operational telemetry: a
+rule-based procedure, a single LLM agent and a multi-agent LLM system. The
+work examines how telemetry can be connected, which data is relevant to
+security-related diagnosis, and how well each approach identifies the cause
+of controlled failures.
 
 \section{Problem Statement and Research Questions}
 \label{sec:introduction:research-questions}
@@ -59,33 +56,39 @@ well the system diagnoses and remediates faults.
 This thesis addresses the following problem statement:
 
 \begin{quote}
-How can a multi-agent AI system be designed and evaluated to correlate
-telemetry from multiple operational systems and support evidence-based
-diagnosis and safe, human-approved remediation of controlled failures in a
-non-production Cloudflare-to-Azure application request path?
+How can LLM-based diagnosis be designed and evaluated against a rule-based
+procedure to correlate telemetry from multiple operational systems and
+identify the cause of controlled failures with supporting evidence in a
+Cloudflare-to-Azure request path?
 \end{quote}
 
 The investigation is structured around four research questions:
 
 \begin{description}
 
-    \item[RQ1:] How can a multi-agent system access and correlate telemetry
-    from Cloudflare, Azure Firewall, Azure infrastructure, and applications
-    to reconstruct the path of a failing endpoint request?
+    \item[RQ1:] How can telemetry from Cloudflare, Azure Firewall, Azure
+    infrastructure and the application be accessed and correlated to
+    reconstruct the path of a failing request?
 
     \item[RQ2:] Which telemetry data and derived features are relevant for
-    diagnosing security-related problems along the Cloudflare-to-Azure
-    application request path?
+    diagnosing misconfigured security controls along the request path?
 
-    \item[RQ3:] How accurately and consistently can the system identify the
-    faulty layer/component and support its diagnosis with relevant evidence
-    across different scenarios?
+    \item[RQ3:] On faults designed by the developer, how do a rule-based
+    procedure, a single LLM agent and a multi-agent LLM system compare in
+    diagnostic correctness, evidence support, consistency and cost, and how
+    much does the choice of language model affect the two agent methods?
 
-    \item[RQ4:] How safely and effectively can the system plan and execute
-    allow-listed remediations under human approval, including dry-run
-    validation, recovery verification and rollback?
+    \item[RQ4:] To what extent do the results of RQ3, including the ranking
+    of the three approaches, hold on previously unseen faults designed
+    independently at Norlys?
 
 \end{description}
+
+RQ3 is answered by a first experiment in which both agent methods are run
+with several language models. A rule fixed before the experiment selects one
+model, and only that model is used in the second experiment, which answers
+RQ4. The second experiment therefore cannot show how the other models would
+have performed on the independently designed faults.
 
 
 \section{Scope and Delimitations}
@@ -97,12 +100,13 @@ analysis and remediation. It explicitly states:
 \enquote{This is a large cross-cutting story and should be decomposed into
 smaller tasks and delivery milestones.}
 \parencite[Description]{norlys_observability_spec}
-The thesis addresses the focused \emph{Operations with AI Agents} proof of
-concept within this wider initiative. Its scope covers investigation across
-the four specified telemetry sources and human-approved remediation within
-a designated test path. Platform-wide ingestion, normalisation, data
+The thesis addresses the diagnostic part of the focused \emph{Operations
+with AI Agents} proof of concept within this wider initiative. Its scope
+covers investigation across the four specified telemetry sources within a
+designated test path. Platform-wide ingestion, normalisation, data
 obfuscation and retention remain responsibilities of the parent initiative
-\parencite[Scope]{norlys_operations_agents}.
+\parencite[Scope]{norlys_operations_agents}. Remediation of the diagnosed
+faults is outside the scope of the thesis, as agreed with Norlys.
 
 The experimental subject is a non-production application in a designated
 development landing zone. Its Cloudflare-to-Azure path uses
@@ -110,16 +114,16 @@ shared production connectivity, including a tunnel connector and firewalls.
 The non-production boundary therefore concerns the test application and
 resources authorised for experimentation, rather than every component on
 the path. Relevant production telemetry can support read-only investigation,
-while fault injection and remediation remain confined to authorised test
-resources. Shared production components are excluded from those changes.
+while fault injection remains confined to authorised test resources.
+Two experimental cases also need a temporary rule in a shared component:
+one in the Cloudflare zone and one in the hub Azure Firewall policy. Each
+rule is authorised by Norlys, matches only the test hostname or traffic
+from the tunnel connector subnet to the test application's ingress
+address, and is removed after capture. Nothing else in the shared components is changed.
 
-The implementation and evaluation focus on LLM-based diagnostic agents.
+The evaluation compares LLM-based diagnosis with a rule-based procedure.
 Developing and benchmarking a separate conventional ML diagnosis model is
 outside the scope. Section~\ref{sec:state-of-the-art:ml-llm} explains this choice.
-
-Within this test path, remediation is limited to allow-listed actions.
-The planned workflow includes dry-run validation, human approval, recovery
-verification and rollback \parencite[AC-5]{norlys_operations_agents}.
 
 The security-related investigation concerns misconfigured controls that
 block or disrupt legitimate requests along the same path, such as an
@@ -127,7 +131,7 @@ incorrect firewall or web application firewall rule. Attack detection is
 outside the evaluation scope. The findings will be interpreted in
 relation to the available data, the selected environment and the scenarios
 examined. These boundaries also frame the assessment of diagnostic
-effectiveness and remediation safety.
+effectiveness.
 
 
 \section{Main Contributions}

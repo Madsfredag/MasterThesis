@@ -1,7 +1,7 @@
 # Master thesis
 
 Source of truth for the LaTeX report. Pull GitHub changes into Overleaf before
-editing there. See `WRITING-GUIDE.md` for the agreed scope and writing conventions.
+editing there.
 
 ## Literature review
 

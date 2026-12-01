@@ -7,11 +7,11 @@ network connection, the hosting environment or the application itself.
 Resolving the failure requires connecting these observations, identifying
 a cause and determining which change would restore the intended behaviour.
 An automated investigator must make that reasoning inspectable if an
-operator is to rely on it when approving a repair.
+operator is to rely on it.
 
 This chapter defines the operational use case and its boundaries, then
-analyses the challenges of gathering evidence, diagnosing failures and
-controlling changes. The analysis leads to functional requirements,
+analyses the challenges of gathering evidence and diagnosing failures.
+The analysis leads to functional requirements,
 non-functional constraints and acceptance criteria that make the expected
 behaviour of the proof of concept explicit.
 
@@ -37,12 +37,12 @@ The investigation begins when the operator supplies an endpoint and a time
 window. The system retrieves relevant observations, reconstructs the
 observable request path and identifies the component or condition that
 best explains the failure. The operator reviews the diagnosis and its
-evidence. If a permitted repair is available, the system presents the exact
-change and its predicted effect for approval. After execution, it checks
-whether the endpoint has recovered and makes the action history and rollback
-available. An investigation can also conclude that the endpoint behaves as
+evidence. An investigation can also conclude that the endpoint behaves as
 expected or that the evidence is insufficient
-\parencite[AC-4--AC-6]{norlys_operations_agents}.
+\parencite[AC-4, AC-6]{norlys_operations_agents}. The Norlys specification
+also describes approved repairs (AC-5). Remediation is outside the scope
+of the thesis (Section~\ref{sec:introduction:scope}), so the investigation
+ends with the diagnosis.
 
 The test application runs in a designated Norlys development landing zone
 and is addressed through a test hostname. Cloudflare Tunnel provides the configured
@@ -57,14 +57,20 @@ network.
 This distinction creates two boundaries. The \emph{observation boundary}
 covers relevant evidence from the four operational layers, including
 production network telemetry filtered to the test application's traffic.
-The \emph{change boundary} covers only explicitly authorised test resources
-and actions. Read access to a shared component does not grant permission
-to inject faults or apply repairs there. Shared production firewalls and
-tunnel connectors are outside the fault-injection and remediation boundary.
-A diagnosis involving such a component must support operator review without
-giving the investigator authority to change it. This preserves the
-specification's exclusion of production remediation
-\parencite[Scope, AC-1, AC-5]{norlys_operations_agents}.
+The \emph{change boundary} covers where faults may be injected. Faults
+are injected only into authorised test resources: the test Container App
+and its storage account, in a landing zone used by nothing else, and the
+test hostname. One case also needs a rule in a shared component: a Cloudflare WAF
+custom rule that matches only the test hostname and one API path. The
+rule is authorised by Norlys, is temporary and is removed after the
+evidence has been captured. The hub Azure Firewall policy can only be
+changed by the Norlys network team, so no fault is injected there. The
+application reaches its storage account through a private endpoint in its
+own virtual network, so that traffic does not pass the hub firewall. Nothing
+else in the shared components, including the tunnel connector, is changed.
+Read access to a shared component does not grant permission to change it,
+and the investigator has no authority to change any component
+\parencite[Scope, AC-1]{norlys_operations_agents}.
 
 The PoC is a bounded part of the wider Centralized Observability Platform.
 That initiative owns platform-wide ingestion, normalisation, protection of
@@ -87,10 +93,9 @@ the diagnostic tools.
 
 The PoC provides a dedicated web interface within the project. This adapts
 Norlys AC-6, which specifies integration into Cybertron, by retaining the
-investigation, approval and history workflow in a standalone interface
+investigation and history workflow in a standalone interface
 \parencite[AC-6]{norlys_operations_agents}. Integration into the existing
-Cybertron portal is excluded from this PoC. Human-approved remediation and
-the separation of viewing and approval permissions remain requirements.
+Cybertron portal is excluded from this PoC.
 
 \section{Analysis of the Main Challenges}
 \label{sec:requirements:analysis}
@@ -168,21 +173,6 @@ therefore make evidence access, outputs and total resource use comparable,
 so that the value of the investigation can be assessed without assuming
 that more agents produce better diagnoses.
 
-\noindent\textbf{Controlling the transition from explanation to action.}
-A plausible repair can still target the wrong resource or affect other
-workloads. Human approval is meaningful only when the operator can inspect
-the exact change, its justification and its expected consequences. The
-production dependencies of the test application make resource-level
-restrictions essential.
-
-As discussed in Section~\ref{sec:state-of-the-art:remediation}, a proposed
-repair, a completed management command and verified recovery are different
-outcomes. Recovery must be checked through the investigated endpoint and
-relevant system state. Rollback also needs verification, because restoring
-configuration does not necessarily reverse every effect of a change.
-Approval, action limits and verification must be enforced independently of
-the model's generated instructions.
-
 \section{Functional Requirements}
 \label{sec:requirements:functional}
 
@@ -233,47 +223,14 @@ behaviour, rather than rely only on absent errors. Any confidence
 indication shall explain its basis and shall not be treated as a
 probability of correctness without validation.
 
-\noindent\textbf{F5: Reviewable remediation plan.}
-A repair plan shall identify the exact resource and change, supporting
-diagnosis, expected effect, preconditions, recovery checks and rollback
-procedure. A dry run shall check the proposed change without applying it
-and show the operator its result and limitations
-\parencite[AC-5]{norlys_operations_agents}. Actions outside the permitted
-scope, or without supported validation and rollback, shall remain manual
-recommendations. The dry run shall not be presented as proof that the
-endpoint will recover.
-
-\noindent\textbf{F6: Enforced approval and action limits.}
-Execution shall require explicit approval by an authorised operator for
-the specific plan. Before acting, the system shall check the action
-allowlist, target, parameters and preconditions. A changed plan shall
-require new approval. Rejected, unapproved and out-of-scope actions shall
-not execute. Resource deletion, scaling to zero and DNS record removal
-are excluded from the remediation allowlist
-\parencite[AC-5]{norlys_operations_agents}. These restrictions shall hold
-regardless of the model's output or confidence.
-
-\noindent\textbf{F7: Verified recovery and rollback.}
-Execution and recovery shall have separate recorded outcomes. Recovery
-checks shall use a legitimate test request through the investigated
-endpoint, together with relevant configuration or telemetry checks.
-The system shall capture the prior state needed for rollback and provide
-an authorised operator with a one-step rollback action. An unsuccessful
-repair shall be reported and either rolled back within the approved
-procedure or escalated. Rollback shall have its own verification result
-\parencite[AC-5]{norlys_operations_agents}.
-
 \noindent\textbf{F8: Operator interaction and history.}
 A dedicated PoC web interface shall allow an operator to send test requests
 through the configured application hostname and inspect their responses,
 timestamps and durations. It shall accept an endpoint and time window for
-investigation and display the reconstructed path, diagnosis, evidence and
-suggested repair. Executable plans shall
-show the dry-run result and provide approval and rejection controls.
-Execution, recovery and rollback outcomes shall remain accessible in the
-investigation history. Viewing and approval shall require distinct Entra ID
-permissions. These controls preserve the operator workflow in Norlys AC-6
-within the dedicated interface.
+investigation and display the reconstructed path, diagnosis and evidence.
+Past investigations shall remain accessible in the investigation history.
+Access shall require an Entra ID permission. These controls preserve the
+investigation workflow in Norlys AC-6 within the dedicated interface.
 
 \noindent\textbf{F9: Repeatable cases and independent evaluation.}
 A fault-injection harness shall provide repeatable setup and reset of
@@ -291,8 +248,8 @@ reserved cases are used. Each case shall have an independent record of its
 condition and verified system effect. All diagnostic approaches shall
 receive operational observations without the reference answer or
 cause-revealing test labels. Realistic symptoms shall remain available.
-The evaluation shall include healthy cases, missing or ambiguous evidence,
-repeated runs and at least one exercised rollback. Development results
+The evaluation shall include healthy cases, missing or ambiguous evidence
+and repeated runs. Development results
 shall be reported separately from results on the reserved cases.
 
 The Norlys fault catalogue spans Cloudflare origin, WAF and DNS faults,
@@ -300,25 +257,24 @@ firewall rules, infrastructure health and configuration, and application
 exceptions, dependencies and configuration
 \parencite[AC-7]{norlys_operations_agents}. Each evaluated case shall
 identify its layer, injection target and reset procedure. Coverage shall
-be reported against this catalogue without extending fault injection to
-shared production components. Results from one layer shall not be taken
+be reported against this catalogue without extending fault injection
+beyond the change boundary in Section~\ref{sec:requirements:context}. Results from one layer shall not be taken
 as evidence of effectiveness on untested layers.
 
 \section{Non-functional Requirements and Constraints}
 \label{sec:requirements:constraints}
 
 \noindent\textbf{N1: Isolation and least privilege.}
-Investigation access shall be read-only. A separate execution identity
-shall hold only the permissions required for allow-listed changes to
-authorised test resources, with no production write permissions
-\parencite[AC-1, AC-5]{norlys_operations_agents}. Azure access shall use
+Investigation access shall be read-only. Fault injection shall use a
+separate identity whose write permissions are limited to the change
+boundary in Section~\ref{sec:requirements:context}
+\parencite[AC-1]{norlys_operations_agents}. Azure access shall use
 identity-based authentication where supported. Necessary source credentials
 shall be narrowly scoped and protected, and excluded from model inputs,
 reports and source control.
 The operator interface and investigation records shall remain accessible
 when a controlled failure makes the test API unavailable. Fault injection
-shall not disable the controls needed to inspect the incident or approve
-recovery.
+shall not disable the controls needed to inspect the incident.
 
 \noindent\textbf{N2: Controlled disclosure and retention.}
 Queries, model inputs and investigation records shall contain only the
@@ -335,9 +291,7 @@ Infrastructure shall be defined as code and deployed through the established
 pipeline
 \parencite[AC-1, AC-2]{norlys_operations_agents}. An investigation record
 shall identify the relevant versions, inputs, queries, retained evidence,
-tool outcomes and final result. Remediation records shall additionally
-retain the approver, approved plan, before and after state, and execution
-and verification outcomes. The record shall support inspection after the
+tool outcomes and final result. The record shall support inspection after the
 source logs expire, within the permitted retention period. Reusing a
 configuration shall not be assumed to guarantee identical model output.
 
@@ -369,15 +323,11 @@ source, research questions and verification method. The distinction
 between operational capability and diagnostic effectiveness is central.
 A valid evidence reference can be checked automatically, but whether that
 record supports the asserted cause requires assessment against the case.
-Similarly, preventing an unapproved action does not establish that an
-approved repair is effective.
 
 The acceptance criteria therefore identify observable behaviour and the
 evidence needed to assess it. Component identification, cause identification,
 evidence support, healthy-case behaviour, consistency and resource use
-remain separate evaluation outcomes. Remediation assessment distinguishes
-the plan, approval, execution, recovery and rollback. This allows a system
-to satisfy its operational controls while its diagnostic limitations remain
+remain separate evaluation outcomes. This allows a system to satisfy its operational controls while its diagnostic limitations remain
 visible.
 
 \begin{landscape}
@@ -410,21 +360,15 @@ F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-
 \addlinespace
 F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
 \addlinespace
-F5 & Plan and dry run & Norlys AC-5, Section~\ref{sec:state-of-the-art:remediation}. Concrete operator review. & RQ4 & Plan identifies target, change, predicted effect, dry-run result, recovery and rollback checks. & Inspect plans and check that unsupported actions remain recommendations. \\
+F8 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
 \addlinespace
-F6 & Approval and allowlist & Norlys AC-5. Enforced permission and scope. & RQ4 & Unapproved, rejected, altered and out-of-scope plans cannot execute. Forbidden actions are rejected. & Exercise approval and rejection paths. Inspect audit records and state. \\
+F9 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and final cases are separate. Methods are fixed before testing on cases hidden from the developer. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and incomplete-evidence cases. \\
 \addlinespace
-F7 & Recovery and rollback & Norlys AC-5, AC-7, Section~\ref{sec:state-of-the-art:remediation}. Outcomes after action. & RQ4 & Execution, endpoint recovery and rollback have separate verified outcomes. & Check endpoint and resource state after successful and failed repairs and rollback. \\
-\addlinespace
-F8 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3, RQ4 & Interface provides test calls, investigation, review, approval, rejection and history with distinct permissions. & Check request results and the investigation and repair workflow using each role. \\
-\addlinespace
-F9 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and final cases are separate. Methods are fixed before testing on cases hidden from the developer. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and incomplete-evidence cases, and a rollback. \\
-\addlinespace
-N1 & Isolation and least privilege & Norlys AC-1, AC-3, AC-5. Separate observation and change boundaries. & RQ1, RQ4 & Investigation is read-only. Execution excludes production writes. Operator controls remain available during test API failure. & Review scopes. Test rejection on an out-of-scope test resource and interface access during API failure. \\
+N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
 \addlinespace
 N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, masking, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
 \addlinespace
-N3 & Auditability & Norlys AC-1, AC-2 and AC-5. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions and evidence. Actions retain approval, state changes and verification results. & Trace diagnoses to observations and repairs through approval and verification. \\
+N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
 \addlinespace
 N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Test stopping and failures. Reconcile usage and inspect shared comparison conditions. \\
 \addlinespace

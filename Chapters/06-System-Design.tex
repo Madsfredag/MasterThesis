@@ -11,22 +11,20 @@ responsibilities distinct.
 
 The proposed system separates the application being investigated from the
 investigation workflow. A common evidence interface supports three
-diagnostic strategies, while an independently controlled executor handles
-approved changes. This chapter specifies the component boundaries, data
-contracts, investigation process and remediation controls that realise
+diagnostic strategies. This chapter specifies the component boundaries,
+data contracts, investigation process and operator interface that realise
 the requirements in Chapter~\ref{cha:requirements}.
 
 \section{Architecture and Component Boundaries}
 \label{sec:design:architecture}
 
-The architecture contains three application responsibilities. The test API
+The architecture contains two application responsibilities. The test API
 receives the requests whose behaviour is investigated. The investigation
 host manages the operator interface, diagnostic runs and their records.
-The remediation executor applies a narrowly defined set of approved
-changes. They belong to the same project, but the test API and executor
-run separately from the investigation host. Consequently, an application
-exception does not also remove the interface needed to diagnose it, and
-the investigator does not inherit the executor's write permissions.
+They belong to the same project, but the test API runs separately from
+the investigation host. Consequently, an application exception does not
+also remove the interface needed to diagnose it. The investigation host
+has read access only and cannot change the resources it investigates.
 
 Figure~\ref{fig:design:architecture} shows the principal interactions.
 The operator uses an authenticated web interface to submit an endpoint,
@@ -45,26 +43,21 @@ gateway serves the rule-based procedure and both agent configurations.
   note/.style={font=\scriptsize, fill=white, inner sep=2pt, align=center}]
 \node[box] (ui) at (0,0) {Operator interface};
 \node[box] (store) at (4,0) {Investigation records};
-\node[box] (host) at (0,-1.7) {Investigation host\\Approval checks};
-\node[box] (strategy) at (-2,-3.5) {Diagnostic strategy};
-\node[box] (executor) at (3.3,-3.5) {Remediation executor};
-\node[box] (model) at (-4,-5.4) {Foundry model};
+\node[box] (host) at (0,-1.7) {Investigation host};
+\node[box] (strategy) at (0,-3.5) {Diagnostic strategy};
+\node[box] (model) at (-3.5,-5.4) {Foundry model};
 \node[box] (gateway) at (0,-5.4) {Evidence gateway};
-\node[box] (target) at (3.8,-5.4) {Authorised test target};
 \node[box, text width=4.2cm] (sources) at (0,-7.2)
   {Source adapters or retained evidence};
 \draw[flow] (ui) -- (host);
 \draw[flow] (host) -- (store);
 \draw[flow] (host) -- (strategy);
-\draw[flow] (host.east) -| (executor.north);
-\node[note] at (4.3,-2.6) {approved\\plan};
 \draw[flow] (strategy) -- (model);
 \draw[flow] (strategy) -- (gateway);
 \draw[flow] (gateway) -- (sources);
-\draw[flow] (executor) -- node[note, right] {bounded\\change} (target);
 \end{tikzpicture}
 \caption{Logical components and principal requests. Results return to the
-caller. The record store also retains evidence and execution history.
+caller. The record store also retains evidence and run history.
 The diagram describes software responsibilities, not the physical order
 of network devices in the application request path.}
 \label{fig:design:architecture}
@@ -94,7 +87,7 @@ without requiring a deployment for each role
 
 Within each service, controllers validate incoming requests, application
 services implement use cases, and repositories handle external input and
-output. Domain records represent evidence, diagnoses and plans without
+output. Domain records represent evidence and diagnoses without
 depending on Azure or model-client types. An investigation service owns
 the run loop and calls strategy components and repository interfaces.
 Provider-specific responses are translated at the boundary. This permits
@@ -108,19 +101,18 @@ one long request open. A background worker advances the run and persists
 its state. Cancellation prevents new diagnostic calls. An interrupted run
 is recorded as interrupted rather than silently restarted with a fresh
 allowance. The initial PoC processes one investigation at a time, which
-also avoids competition between comparison runs for model quota. The
-executor exposes a separate authenticated interface accepting a plan
-identifier, never an arbitrary command. Its own policy checks remain
-necessary even when the request comes from the investigation host.
+also avoids competition between comparison runs for model quota.
 
 Azure Container Apps is the deployment target for the investigation host
-and executor in the development landing zone. They reference the project's
+in the development landing zone. They reference the project's
 existing infrastructure where suitable. Process separation protects
 against faults confined to the test API, but not an outage of an entire
 shared hosting environment. Experiments affecting that wider environment
 therefore require the investigation controls to be hosted outside the
 affected resource boundary. Shared production firewalls and tunnel
-connectors remain observation sources, not change targets.
+connectors remain observation sources for the investigator. The temporary
+case rules described in Section~\ref{sec:requirements:context} are applied
+and removed by the fault harness, never by the investigator.
 
 \section{Evidence Access and Data Contracts}
 \label{sec:design:evidence}
@@ -166,7 +158,7 @@ Query result & Status, applied scope, evidence references, coverage, truncation,
 \addlinespace
 Path link & Related items or components, matching basis, supporting references and ambiguity or missing information. \\
 \addlinespace
-Diagnosis & Outcome, primary component and cause, claim-to-evidence links, alternatives, evidence gaps and uncertainty explanation. \\
+Diagnosis & Outcome, primary component and cause, claim-to-evidence links, alternatives, evidence gaps, uncertainty explanation and, for a diagnosed fault, a suggested fix. \\
 \addlinespace
 Run record & Configuration versions, tool and model calls, usage, final result and termination reason. \\
 \bottomrule
@@ -337,14 +329,18 @@ These checks establish that the result is well formed and traceable.
 They do not establish that its explanation is correct, which still
 requires the assessment in Section~\ref{sec:methodology:measures}.
 
+A diagnosed fault must also include a suggested fix (the
+\texttt{SuggestedFix} field). It gives the operator context on what the
+diagnosis implies should change. Remediation is outside the scope of the
+thesis, so the suggested fix is recorded but never executed or scored.
+
 The rule-based strategy represents a troubleshooting procedure as explicit
 conditions, evidence requests and stopping rules. A condition can be true,
 false or unknown, allowing missing coverage to differ from an observed
 absence. Branches request additional observations or produce a qualified
 result. Rules may combine observations across sources and are not limited
 to one fixed order. Every conclusion records the matched conditions and
-their evidence. The reviewed rules and any repair templates are versioned
-configuration. No rule reads the case identifier as a diagnostic label.
+their evidence. The reviewed rules are versioned configuration. No rule reads the case identifier as a diagnostic label.
 
 \subsection{Single and Collaborating Agents}
 
@@ -479,153 +475,16 @@ Greshake and colleagues demonstrate how instructions embedded in retrieved
 content can redirect an LLM application's behaviour
 \parencite{greshake2023indirect}. The design therefore separates tool
 results from system instructions and validates every requested operation
-outside the model. The diagnostic tool set contains no mutation tools,
-approval functions or unrestricted network access. These controls limit
+outside the model. The diagnostic tool set contains no mutation tools
+or unrestricted network access. These controls limit
 the consequences of misleading content, while evidence review remains
 necessary to detect misleading conclusions.
-
-\section{Remediation Plans and Controlled Execution}
-\label{sec:design:remediation}
-
-\subsection{From a Diagnosis to a Reviewable Plan}
-
-A diagnostic strategy can propose a repair from its diagnosis. Plan
-generation is a distinct responsibility within the same bounded run,
-with its usage included in the common investigation allowance. The final
-output separates the diagnosis from the proposed plan. During comparative
-diagnosis, plans are retained without
-execution or feedback about their correctness. A later live repair uses
-the recorded plan, preserving the separation specified in
-Section~\ref{sec:methodology:remediation}.
-
-An executable plan references one registered action adapter and an exact
-test target. It contains validated parameters, the intended state change,
-diagnostic justification, expected effect, preconditions, recovery checks
-and rollback specification. It also has a version, expiry and checksum of
-the approval-relevant content. Generated shell commands or arbitrary
-resource-management requests are not executable plans.
-
-An action adapter implements four capabilities: inspection of relevant
-state, a dry run, the bounded change, and verification and restoration of
-the captured state. The policy checker rejects targets outside the test
-allowlist and parameters outside the adapter's permitted range. Destructive
-actions excluded by F6 remain excluded regardless of the proposed
-diagnosis. Actions without adequate validation or rollback support are
-displayed as manual recommendations.
-
-Privileged previews use a separate executor operation that can inspect
-and validate a plan but cannot invoke its mutation method. The dry run
-compares the requested change with the observed configuration
-and reports the predicted differences, permissions and preconditions
-checked, and any checks it cannot perform. Where an infrastructure
-deployment supports ARM what-if, that preview can contribute to this
-record, but it is not a behavioural recovery test
-\parencite{microsoft2026whatif}. A restart, for example, cannot be simulated
-by a configuration diff and has no general inverse that restores lost
-process state. It is therefore not automatically executable simply because
-the source specification lists restart as a candidate action.
-
-\thesisTODO{Specify the Norlys-authorised test action adapters, target
-scope and approving roles. For each action, identify its dry-run method,
-rollback limits and whether the change is applied directly or through
-infrastructure code. Shared production components remain excluded.}
-
-\subsection{Approval and Execution State}
-
-Figure~\ref{fig:design:approval} separates the main decision points. The
-operator approves the exact plan version shown with its dry-run result.
-Changing its target, parameters, recovery checks or rollback procedure
-invalidates that approval. The approval record includes the authenticated
-operator, timestamp, plan checksum and expiry. It is written by the
-server after checking the approver role, not supplied as a trusted field
-by the browser or model.
-
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\small,
-              text width=2.8cm, minimum height=0.85cm, inner sep=5pt},
-  flow/.style={->, >=stealth, thick},
-  note/.style={font=\scriptsize, fill=white, inner sep=2pt, align=center}]
-\node[box] (plan) at (0,0) {Plan and dry run};
-\node[box] (approve) at (0,-1.6) {Approve plan version};
-\node[box] (recheck) at (0,-3.2) {Claim execution\\and recheck state};
-\node[box] (apply) at (0,-4.8) {Apply and verify};
-\node[box] (stop) at (5.5,0) {Manual action\\or rejection};
-\node[box] (stale) at (5.5,-3.2) {Stop or re-plan};
-\node[box] (outcome) at (5.5,-4.8) {Recovery, rollback\\or escalation};
-\draw[flow] (plan) -- (approve);
-\draw[flow] (plan) -- node[note, above] {not executable} (stop);
-\draw[flow] (approve) -- (recheck);
-\draw[flow] (recheck) -- (apply);
-\draw[flow] (recheck) -- node[note, above] {stale or invalid} (stale);
-\draw[flow] (apply) -- (outcome);
-\end{tikzpicture}
-\caption{Remediation workflow. Rejection or expiry prevents execution.
-Re-planning creates a new version requiring new approval. Recovery and
-rollback are independently verified outcomes.}
-\label{fig:design:approval}
-\end{figure}
-
-The executor has its own identity with write permissions limited to the
-authorised test resources. The investigation host has read permissions
-for operational sources and cannot obtain that identity's credentials.
-The executor reads the durable approval and plan, validates their match,
-and claims the execution using a conditional state update. Repeated clicks
-or delivery of the same request refer to the same execution identifier
-and cannot start another copy.
-
-Before changing a resource, the executor serialises actions for that
-target, re-reads its state and checks the recorded preconditions. A stale
-state comparison requires a new plan or renewed validation and approval.
-The execution intent and rollback material must be durably stored before
-the write begins. If that storage operation fails, no change is attempted.
-This is a stronger requirement than best-effort diagnostic logging.
-
-The resource update and the investigation record are not one atomic
-transaction. A timeout can therefore leave the change outcome unknown.
-The executor does not blindly retry a potentially completed mutation.
-It queries the target and provider operation status to reconcile the
-result. If it cannot establish the outcome, it blocks further automated
-changes to that target and escalates. Resource-level conditional writes
-are used where available, and their absence is recorded as a limit on
-protection against concurrent external changes.
-
-\subsection{Recovery and Rollback}
-
-Execution success means that the requested management operation completed.
-Recovery requires a legitimate request through the investigated hostname
-and operation, together with the plan's relevant state and telemetry
-checks. A healthy generic probe does not establish recovery of a failing
-authenticated operation. The verifier records observed responses and
-their times across the observation period fixed by the evaluation
-protocol. The existing 240-second platform health-probe interval remains
-separate from these explicit verification requests.
-
-The plan defines whether a failed verification permits an already approved
-rollback or requires an operator decision. The interface also provides
-an authorised rollback action for an eligible completed change. The
-executor verifies that the current state is compatible with restoration
-before applying it, preventing a later unrelated change from being
-silently overwritten. Restoring the captured configuration and restoring
-healthy service have separate outcomes. If the pre-repair configuration
-contained the injected fault, a correct rollback may restore that fault.
-Returning the experiment to its healthy initial state is then the fault
-harness's responsibility, not a successful-recovery claim.
-
-For actions governed by infrastructure code, a pull request is a proposed
-change rather than an executed repair. Recovery can only be assessed
-after the authorised deployment has applied it. Direct changes to test
-resources also need an explicit relationship to their declared
-configuration so that a subsequent deployment does not silently undo the
-repair. The action policy records that relationship for each supported
-adapter.
 
 \section{Operator Interface and Investigation History}
 \label{sec:design:interface}
 
 The PoC interface provides a small set of controls: send a test request,
-start an investigation, inspect its evidence and review a repair. The
+start an investigation and inspect its diagnosis and evidence. The
 request button invokes a bounded request sender in the investigation host.
 It uses a configured Cloudflare-facing hostname and approved operation,
 with any necessary test identity. It does not send production telemetry
@@ -638,25 +497,22 @@ URL submission, and redirects outside the allowed target are rejected.
 Both the sender's network route and its access configuration must permit
 the Cloudflare-facing request. Direct calls to an internal application
 address are a different check and are labelled separately. The same
-request contract supports automated workloads and recovery checks.
+request contract supports automated workloads.
 
 The result view shows the primary conclusion, component, cause and
 uncertainty before the detailed evidence. Selecting a claim opens the
 retained records that support it. A path view distinguishes observed and
 inferred links and leaves gaps visible. Query failures and missing source
 coverage have their own indicators, so that an empty panel cannot be
-mistaken for evidence of health. The plan view shows the target, before
-and proposed state, dry-run limits and recovery and rollback conditions
-before exposing approval controls.
+mistaken for evidence of health. The suggested fix is shown as text
+only, with no control that applies it.
 
 Entra ID authentication is checked by the backend. Viewing investigations
-and starting permitted checks requires the viewing permission. Approval
-and rollback require the separate approver permission. Hiding a button
-is only an interface convenience and does not authorise an action.
-History records retain the diagnosis, plan versions, decisions and each
-execution, recovery and rollback outcome. A later investigation creates
-a new record instead of overwriting the evidence behind an earlier
-decision. The interface has no dependency on the availability of the
+and starting permitted checks requires the investigation permission.
+Hiding a button is only an interface convenience and does not authorise
+an action. History records retain the diagnosis, its evidence and the
+run record. A later investigation creates a new record instead of
+overwriting the evidence behind an earlier diagnosis. The interface has no dependency on the availability of the
 test API's own web pages.
 
 \section{Support for Controlled Evaluation}
@@ -681,8 +537,9 @@ removed from the review export without removing evidence references.
 
 Live connector checks establish that records can be retrieved and scoped.
 The retained-evidence adapter establishes a stable diagnostic comparison,
-while the executor and request sender support separate live recovery
-tests. These are different execution modes with explicit records, rather
+while the request sender supports separate live checks of the request
+path. These are different execution modes with explicit records, rather
 than one demonstration from which every claim is inferred. The resulting
-design makes evidence access, diagnostic organisation and authority to
-change the test environment independently inspectable.
+design makes evidence access and diagnostic organisation independently
+inspectable, and gives the investigator no authority to change the test
+environment.

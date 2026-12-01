@@ -3,6 +3,7 @@
   title     = {{Sage}: Practical \& Scalable {ML}-Driven Performance Debugging in Microservices},
   booktitle = {Proceedings of the 26th ACM International Conference on Architectural Support for Programming Languages and Operating Systems},
   year      = {2021},
+  pages     = {135--151},
   publisher = {ACM},
   doi       = {10.1145/3445814.3446700},
   url       = {https://people.csail.mit.edu/delimitrou/papers/2021.asplos.sage.pdf},
@@ -97,11 +98,12 @@
 }
 
 @inproceedings{ashok2024traceweaver,
-  author    = {Ashok, Sachin and Harsh, Vipul and Godfrey, P. Brighten and Mittal, Radhika and Parathasarathy, Srinivasan and Schwartz, Larisa},
+  author    = {Ashok, Sachin and Harsh, Vipul and Godfrey, P. Brighten and Mittal, Radhika and Parthasarathy, Srinivasan and Shwartz, Larisa},
   title     = {{TraceWeaver}: Distributed Request Tracing for Microservices Without Application Modification},
   booktitle = {Proceedings of the ACM SIGCOMM 2024 Conference},
   publisher = {ACM},
   year      = {2024},
+  pages     = {828--842},
   doi       = {10.1145/3651890.3672254},
   url       = {https://sachin.cs.illinois.edu/papers/traceweaver-ashok-sigcomm24.pdf},
   urldate   = {2026-09-25}
@@ -145,7 +147,7 @@
   year    = {2026},
   url     = {https://developers.cloudflare.com/waf/},
   urldate = {2026-09-25},
-  note    = {Documentation last updated 19 August 2026}
+  note    = {Documentation last updated 17 November 2026}
 }
 
 % Outbound connectivity and Inbound connectivity.
@@ -169,6 +171,24 @@
   url     = {https://learn.microsoft.com/en-us/azure/firewall/monitor-firewall},
   urldate = {2026-09-29},
   note    = {Documentation last updated 19 August 2026}
+}
+
+% Retention of metrics: platform and custom metrics are stored for 93 days.
+@online{microsoft2026metrics,
+  author  = {{Microsoft}},
+  title   = {Metrics in {Azure Monitor}},
+  date    = {2026-08-21},
+  url     = {https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/data-platform-metrics},
+  urldate = {2026-11-30}
+}
+
+% Tables keep data for 30 days by default, some log tables for 90 days.
+@online{microsoft2026logretention,
+  author  = {{Microsoft}},
+  title   = {Manage Data Retention in a {Log Analytics} Workspace},
+  date    = {2026-09-02},
+  url     = {https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure},
+  urldate = {2026-11-30}
 }
 
 % Azure resources and Apps and workloads / Application data.
@@ -208,10 +228,10 @@
 @online{cloudflare2026rayid,
   author  = {{Cloudflare}},
   title   = {{Cloudflare Ray ID}},
-  date    = {2026-10-15},
+  date    = {2026-11-13},
   url     = {https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/},
-  urldate = {2026-11-09},
-  note    = {Documentation last updated 15 October 2026}
+  urldate = {2026-11-30},
+  note    = {Documentation last updated 13 November 2026}
 }
 
 % Configuration / Jaeger query / Clock Skew Adjustment.
@@ -363,6 +383,7 @@
                and Sutskever, Ilya and Amodei, Dario},
   title     = {Language Models are Few-Shot Learners},
   booktitle = {Advances in Neural Information Processing Systems},
+  pages     = {1877--1901},
   volume    = {33},
   year      = {2020},
   url       = {https://papers.nips.cc/paper_files/paper/2020/file/1457c0d6bfcb4967418bfb8ac142f64a-Paper.pdf},
@@ -855,4 +876,229 @@
   title   = {Manage concurrency in Blob Storage},
   url     = {https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage},
   urldate = {2026-11-09}
+}
+
+% ---------------------------------------------------------------------------
+% Chapter 2 (Background) sources, verified 30 November 2026. Quotes and
+% locations are recorded in the session notes (ch2-sources.md).
+% ---------------------------------------------------------------------------
+
+% Section 2.2 and 3.5: failure as an event, error as the deviation, fault as
+% the cause of an error; external propagation between components.
+@article{avizienis2004taxonomy,
+  author    = {Avi{\v{z}}ienis, Algirdas and Laprie, Jean-Claude and Randell, Brian and Landwehr, Carl},
+  title     = {Basic Concepts and Taxonomy of Dependable and Secure Computing},
+  journal   = {{IEEE} Transactions on Dependable and Secure Computing},
+  volume    = {1},
+  number    = {1},
+  pages     = {11--33},
+  year      = {2004},
+  doi       = {10.1109/TDSC.2004.2}
+}
+
+% Troubleshooting as hypothetico-deductive method; correlation is not
+% causation (section Common Pitfalls).
+@incollection{jones2016troubleshooting,
+  author    = {Jones, Chris},
+  title     = {Effective Troubleshooting},
+  booktitle = {Site Reliability Engineering: How {Google} Runs Production Systems},
+  editor    = {Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard},
+  publisher = {O'Reilly Media},
+  year      = {2016},
+  chapter   = {12},
+  url       = {https://sre.google/sre-book/effective-troubleshooting/},
+  urldate   = {2026-11-30}
+}
+
+% Playbooks recorded ahead of time (section Emergency Response).
+@incollection{treynorsloss2016intro,
+  author    = {Treynor Sloss, Benjamin},
+  title     = {Introduction},
+  booktitle = {Site Reliability Engineering: How {Google} Runs Production Systems},
+  editor    = {Beyer, Betsy and Jones, Chris and Petoff, Jennifer and Murphy, Niall Richard},
+  publisher = {O'Reilly Media},
+  year      = {2016},
+  chapter   = {1},
+  url       = {https://sre.google/sre-book/introduction/},
+  urldate   = {2026-11-30}
+}
+
+% Deliberate, hypothesis-driven fault injection. The paper centres on
+% experiments in production, which this thesis does not reproduce.
+@article{basiri2016chaos,
+  author    = {Basiri, Ali and Behnam, Niosha and de Rooij, Ruud and Hochstein, Lorin and Kosewski, Luke and Reynolds, Justin and Rosenthal, Casey},
+  title     = {Chaos Engineering},
+  journal   = {{IEEE} Software},
+  volume    = {33},
+  number    = {3},
+  pages     = {35--41},
+  year      = {2016},
+  doi       = {10.1109/MS.2016.60}
+}
+
+@techreport{rfc9110,
+  author      = {Fielding, Roy T. and Nottingham, Mark and Reschke, Julian},
+  title       = {{HTTP} Semantics},
+  type        = {{RFC}},
+  number      = {9110},
+  institution = {{Internet Engineering Task Force}},
+  year        = {2022},
+  doi         = {10.17487/RFC9110},
+  url         = {https://www.rfc-editor.org/info/rfc9110}
+}
+
+% Revisions are immutable snapshots. Revision-scope changes create a new
+% revision; application-scope changes such as ingress do not.
+@online{microsoft2026containerappsrevisions,
+  author  = {{Microsoft}},
+  title   = {Update and Deploy Changes in {Azure} {Container} {Apps}},
+  url     = {https://learn.microsoft.com/en-us/azure/container-apps/revisions},
+  urldate = {2026-11-30}
+}
+
+% Environment variables can only be changed by creating a new revision.
+@online{microsoft2026containerappsenv,
+  author  = {{Microsoft}},
+  title   = {Manage Environment Variables on {Azure} {Container} {Apps}},
+  url     = {https://learn.microsoft.com/en-us/azure/container-apps/environment-variables},
+  urldate = {2026-11-30}
+}
+
+% Resource logs usually 3 to 10 minutes, activity logs 3 to 20 minutes.
+@online{microsoft2026ingestiontime,
+  author  = {{Microsoft}},
+  title   = {Log Data Ingestion Time in {Azure} {Monitor}},
+  url     = {https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time},
+  urldate = {2026-11-30}
+}
+
+% cloudflared creates outbound connections; no inbound ports or public IP.
+@online{cloudflare2026tunnel,
+  author  = {{Cloudflare}},
+  title   = {Cloudflare Tunnel},
+  year    = {2026},
+  url     = {https://developers.cloudflare.com/tunnel/},
+  urldate = {2026-11-30}
+}
+
+% Token-by-token generation, stochastic decoding, temperature (3.3).
+@inproceedings{holtzman2020degeneration,
+  author    = {Holtzman, Ari and Buys, Jan and Du, Li and Forbes, Maxwell and Choi, Yejin},
+  title     = {The Curious Case of Neural Text Degeneration},
+  booktitle = {International Conference on Learning Representations ({ICLR})},
+  year      = {2020},
+  url       = {https://openreview.net/forum?id=rygGQyrFvH}
+}
+
+% Temperature 0 does not guarantee determinism (code generation, ChatGPT).
+@article{ouyang2025nondeterminism,
+  author    = {Ouyang, Shuyin and Zhang, Jie M. and Harman, Mark and Wang, Meng},
+  title     = {An Empirical Study of the Non-Determinism of {ChatGPT} in Code Generation},
+  journal   = {{ACM} Transactions on Software Engineering and Methodology},
+  volume    = {34},
+  number    = {2},
+  pages     = {1--28},
+  year      = {2025},
+  doi       = {10.1145/3697010}
+}
+
+% Hosted API models configured to be deterministic still vary across runs.
+@inproceedings{atil2025nondeterminism,
+  author    = {At{\i}l, Berk and Aykent, Sarp and Chittams, Alexa and Fu, Lisheng and Passonneau, Rebecca J. and Radcliffe, Evan and Rajagopal, Guru Rajan and Sloan, Adam and Tudrej, Tomasz and Ture, Ferhan and Wu, Zhe and Xu, Lixinyu and Baldwin, Breck},
+  title     = {Non-Determinism of ``Deterministic'' {LLM} System Settings in Hosted Environments},
+  booktitle = {Proceedings of the 5th Workshop on Evaluation and Comparison of {NLP} Systems ({Eval4NLP})},
+  publisher = {Association for Computational Linguistics},
+  year      = {2025},
+  pages     = {135--148},
+  doi       = {10.18653/v1/2025.eval4nlp-1.12}
+}
+
+% Intrinsic (contradicts the source) and extrinsic (cannot be verified from
+% the source) hallucination, section 2.1.
+@article{ji2023hallucination,
+  author    = {Ji, Ziwei and Lee, Nayeon and Frieske, Rita and Yu, Tiezheng and Su, Dan and Xu, Yan and Ishii, Etsuko and Bang, Ye Jin and Madotto, Andrea and Fung, Pascale},
+  title     = {Survey of Hallucination in Natural Language Generation},
+  journal   = {{ACM} Computing Surveys},
+  volume    = {55},
+  number    = {12},
+  pages     = {1--38},
+  year      = {2023},
+  doi       = {10.1145/3571730}
+}
+
+@article{liu2024lostmiddle,
+  author    = {Liu, Nelson F. and Lin, Kevin and Hewitt, John and Paranjape, Ashwin and Bevilacqua, Michele and Petroni, Fabio and Liang, Percy},
+  title     = {Lost in the Middle: How Language Models Use Long Contexts},
+  journal   = {Transactions of the Association for Computational Linguistics},
+  volume    = {12},
+  pages     = {157--173},
+  year      = {2024},
+  doi       = {10.1162/tacl_a_00638}
+}
+
+@inproceedings{ouyang2022instructgpt,
+  author    = {Ouyang, Long and Wu, Jeffrey and Jiang, Xu and Almeida, Diogo and Wainwright, Carroll and Mishkin, Pamela and Zhang, Chong and Agarwal, Sandhini and Slama, Katarina and Ray, Alex and Schulman, John and Hilton, Jacob and Kelton, Fraser and Miller, Luke and Simens, Maddie and Askell, Amanda and Welinder, Peter and Christiano, Paul F. and Leike, Jan and Lowe, Ryan},
+  title     = {Training Language Models to Follow Instructions with Human Feedback},
+  booktitle = {Advances in Neural Information Processing Systems 35 ({NeurIPS} 2022)},
+  pages     = {27730--27744},
+  year      = {2022},
+  url       = {https://arxiv.org/abs/2203.02155}
+}
+
+% The model returns a JSON object with arguments; the application executes
+% the function and returns the result.
+@online{microsoft2026functioncalling,
+  author  = {{Microsoft}},
+  title   = {How to Use Function Calling with {Microsoft} {Foundry} Models},
+  url     = {https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling},
+  urldate = {2026-11-30}
+}
+
+@online{microsoft2026structuredoutputs,
+  author  = {{Microsoft}},
+  title   = {How to Use Structured Outputs with {Azure} {OpenAI} in {Microsoft} {Foundry} Models},
+  url     = {https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs},
+  urldate = {2026-11-30}
+}
+
+% Tokens; cost depends on input and output tokens.
+@online{microsoft2026tokens,
+  author  = {{Microsoft}},
+  title   = {Understanding Tokens},
+  url     = {https://learn.microsoft.com/en-us/dotnet/ai/conceptual/understanding-tokens},
+  urldate = {2026-11-30}
+}
+
+% Separate meters for input and output tokens; rates vary by model and
+% deployment type.
+@online{microsoft2026foundrybilling,
+  author  = {{Microsoft}},
+  title   = {Billing Concepts for {Microsoft} {Foundry}},
+  url     = {https://learn.microsoft.com/en-us/azure/foundry/concepts/billing-concepts},
+  urldate = {2026-11-30}
+}
+
+% Four validity types (conclusion, internal, construct, external).
+% Bibliographic data verified via DOI. The passage itself could not be
+% retrieved on 30 November 2026; check against the printed book.
+@book{wohlin2012experimentation,
+  author    = {Wohlin, Claes and Runeson, Per and H{\"o}st, Martin and Ohlsson, Magnus C. and Regnell, Bj{\"o}rn and Wessl{\'e}n, Anders},
+  title     = {Experimentation in Software Engineering},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2012},
+  doi       = {10.1007/978-3-642-29044-2}
+}
+
+% If-then rules capture expert knowledge; conclusions can be explained by
+% retracing the rules used. Does not support "limited to anticipated cases".
+@article{hayesroth1985rulebased,
+  author    = {Hayes-Roth, Frederick},
+  title     = {Rule-Based Systems},
+  journal   = {Communications of the {ACM}},
+  volume    = {28},
+  number    = {9},
+  pages     = {921--932},
+  year      = {1985},
+  doi       = {10.1145/4284.4286}
 }
