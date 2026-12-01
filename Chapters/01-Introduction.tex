@@ -115,7 +115,11 @@ The non-production boundary therefore concerns the test application and
 resources authorised for experimentation, rather than every component on
 the path. Relevant production telemetry can support read-only investigation,
 while fault injection remains confined to authorised test resources.
-Shared production components are excluded from those changes.
+Two experimental cases also need a temporary rule in a shared component:
+one in the Cloudflare zone and one in the hub Azure Firewall policy. Each
+rule is authorised by Norlys, matches only the test hostname or traffic
+from the test subnet to the test storage account, and is removed after
+capture. Nothing else in the shared components is changed.
 
 The evaluation compares LLM-based diagnosis with a rule-based procedure.
 Developing and benchmarking a separate conventional ML diagnosis model is
