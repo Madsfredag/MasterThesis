@@ -34,8 +34,8 @@ support. Passing the functional checks is a prerequisite for interpreting the
 comparisons, rather than evidence of diagnostic effectiveness.
 
 Table~\ref{tab:methodology:rq} connects each research question to its
-experimental assessment. Experiment 1 answers RQ3 on ten cases that I
-designed, e-01 to e-10, and runs both agent methods with every candidate
+experimental assessment. Experiment 1 answers RQ3 on nine cases that I
+designed, e-01 to e-09, and runs both agent methods with every candidate
 model. Experiment 2 answers RQ4 on previously unseen faults designed
 independently at Norlys, using only the model chosen after Experiment 1.
 
@@ -47,7 +47,7 @@ independently at Norlys, using only the model chosen after Experiment 1.
 \toprule
 RQ & Assessment & Evidence collected \\
 \midrule
-RQ1 & Controlled requests with known relationships and competing traffic. & Source availability, supported path links, missing links and unjustified request matches. \\
+RQ1 & Controlled requests with known relationships and competing traffic. & Source availability per hop and how each link was made: shared identifier, inferred or not observed. \\
 \addlinespace
 RQ2 & Matched investigations with selected security fields and summaries removed or added. & Changes in diagnosis, evidence support and input size, with independently checked feature calculations. \\
 \addlinespace
@@ -159,8 +159,8 @@ the two agent methods only and one repetition, 50 runs. It uses the
 Experiment 1 budget as its limits, so the budget, repetitions and firewall
 view from pilot-2 do not change. Runs that stop at a limit are reported.
 A model stays in Experiment 1 if it finishes at least one pilot-3 run
-with each agent method. Pilot-3 answers may be used to calibrate the
-automatic scorer (Section~\ref{sec:methodology:measures}).
+with each agent method. Pilot-3 answers may be used to try out the
+scoring sheet (Section~\ref{sec:methodology:measures}).
 
 The chosen model, settings and limits are fixed before Experiment 2.
 Model selection is therefore not another variable in the comparison on
@@ -343,12 +343,14 @@ access to existing information rather than new information. Results are
 therefore interpreted as effects of the selected representation in these
 cases, not universal feature importance.
 
-Robustness checks use paired variants of a case. Experiment 1 has four
+Robustness checks use paired variants of a case. Experiment 1 has three
 variants. Each hides the source that holds the decisive evidence for its
-case, and together they cover all four sources: e-06 without application
-telemetry, e-07 without infrastructure telemetry, e-09 without Cloudflare
-and e-10 without firewall telemetry. Experiment 1 therefore has ten cases
-and four variants. The answer key of each variant states whether the
+case: e-06 without application telemetry, e-07 without infrastructure
+telemetry and e-09 without Cloudflare. Experiment 1 therefore has nine
+cases and three variants. No case has a firewall fault, because a deny
+rule in the shared hub firewall can only be added by the Norlys network
+team, so there is no firewall variant either. Firewall records are still
+collected in every case. The answer key of each variant states whether the
 remaining evidence still supports a diagnosis or only a narrower
 conclusion. Removing any field does not automatically
 make abstention correct. Variants remain linked to their original case
@@ -419,35 +421,33 @@ answers cannot appear useful merely by avoiding false diagnoses.
 On reduced-evidence cases, the assessment records appropriate qualified
 conclusions or abstentions and unsupported fault or healthy assertions.
 
-For RQ1, each claimed path link is checked against the expected hop
-statuses in the answer key. The results distinguish supported links,
-omitted observable links and claims stronger than the observations permit.
-An ambiguous connector-to-application connection is not a verified match
-to one HTTP request. Where no unique reference match can be established,
-the evaluation assesses the uncertainty statement rather than inventing
-an exact match for scoring.
+For RQ1, the path reconstruction is assessed per case rather than per
+answer. The trace results recorded in the runs show, for each hop, whether
+records were available and how the link to the failing request was made:
+by a shared identifier, inferred from time and address, or not observed.
+An ambiguous connector-to-application connection is reported as inferred,
+not as a verified match to one HTTP request. The path claims in the
+individual answers are not scored.
 
-\subsection{Automatic Scoring and Its Validity Check}
+\subsection{Scoring Procedure}
 
-An automatic scorer fills the score sheet from the run records and the
-answer keys. For each run it records whether the component and the cause
-are correct, the evidence support, whether the outcome is appropriate for
-the evidence, the supported, omitted and overstated path links, and the
-failure kind. The same fixed rules apply to every method and model, and
-the scorer does not read method or model labels.
+Scoring has an automatic part and a manual part. Before a case is
+captured, a short case key records the components that count as correct,
+the decisive records and, for reduced-evidence variants, the outcomes that
+are appropriate for the remaining evidence. Citing any one decisive record
+counts as supported evidence. When the answers are exported, the
+component, the evidence support and the appropriateness are filled in from
+the key. An answer that names a wrong component, or finds no fault in a
+fault case, is also marked as having a wrong cause.
 
-The scorer's rules are calibrated only on pilot answers to the development
-cases d-01 to d-05 and are then frozen. Its version is recorded in the
-same way as the prompt versions, and scoring refuses to run with a
-different version. No answer from Experiment 1 or Experiment 2 is used to
-change the rules.
-
-A blind check measures how accurate the scorer is. A random sample of 45
-Experiment 1 answers is drawn with a seed fixed in advance. I score these
-answers by hand against the answer keys without seeing the method, the
-model or the scorer's verdict. The agreement between my scores and the
-scorer's is reported as the scorer's accuracy. The scorer's result remains
-the result. The hand scores do not replace it.
+I then score the remaining causes by hand on the blinded sheet: does the
+stated cause match the injected fault? I see the case, the symptom, the
+answer and the records it cites, but not the method or the model. While
+scoring the cause I read the whole answer, and where I disagree with a
+pre-filled cell I change it and record the reason. The number of changed
+cells is reported, so the reader can see how often the automatic part was
+wrong. The keys and the scoring rules are the same for every method and
+model, and no Experiment 1 or Experiment 2 answer is used to change them.
 
 \subsection{Consistency, Resource Use and Comparative Analysis}
 
@@ -512,10 +512,11 @@ Independent reference records and separate component, cause and evidence
 scores reduce the risk of rewarding plausible wording. A scripted fault
 can still be easier to recognise than a naturally occurring incident.
 Removing answer-revealing labels, retaining realistic symptoms and using
-reserved cases limits this risk. Causes are scored by fixed keyword
-rules. These rules may miss a correct paraphrase of the cause. The blind
-hand-scored sample measures how often this happens, and the scorer's
-accuracy is reported with the results. The operator tests assess workflow and enforced
+reserved cases limits this risk. Component and evidence support are
+checked against a key, which may miss a correct answer that cites
+evidence the key does not list. Causes are judged by me, which introduces
+judgement. Blinding the method and model, reading every answer and
+reporting each overruled automatic cell limit both risks. The operator tests assess workflow and enforced
 permissions, not general usability or human decision quality.
 
 \noindent\textbf{Scope of the conclusions.}
@@ -529,8 +530,7 @@ fault families. Interpretations remain bounded by the measured path,
 model version and change boundary.
 
 Reproduction requires case descriptions, versions, prompts, rules, tool
-contracts, the run schedule, scoring rubric, answer key format, scorer
-version and analysis code. Retained
+contracts, the run schedule, scoring rubric, case keys and analysis code. Retained
 observations and reference answers remain access-controlled under Norlys'
 data policy. Public material can provide sanitised descriptions, schemas
 and aggregate results. Each result identifies its case, evidence collection
