@@ -62,11 +62,14 @@ are injected only into authorised test resources: the test Container App
 and its storage account, in a landing zone used by nothing else, and the
 test hostname. Two cases also need a rule in a shared component: a Cloudflare WAF
 custom rule that matches only the test hostname and one API path, and a
-Deny rule in the hub Azure Firewall policy that matches only the tunnel
-connector subnet and the test application's ingress address. The firewall
-rule is added and removed by the Norlys network team. Both rules are
-authorised by Norlys, are temporary and are removed after the evidence
-has been captured. The
+Deny rule in the hub Azure Firewall policy from the tunnel connector
+subnet to the ingress address of the test application's Container Apps
+environment. That address is shared with a development OpenTelemetry
+collector, so the rule also delays the Cloudflare logs sent to it for the
+few minutes it is in place. The firewall rule is added and removed by the
+Norlys network team. Both rules are authorised by Norlys and are temporary.
+The firewall rule is removed as soon as the requests have been sent, and
+the evidence is captured once the delayed logs have arrived. The
 application reaches its storage account through a private endpoint in its
 own virtual network, so that traffic does not pass the hub firewall. Nothing
 else in the shared components, including the tunnel connector, is changed.
