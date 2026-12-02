@@ -34,8 +34,8 @@ support. Passing the functional checks is a prerequisite for interpreting the
 comparisons, rather than evidence of diagnostic effectiveness.
 
 Table~\ref{tab:methodology:rq} connects each research question to its
-experimental assessment. Experiment 1 answers RQ3 on eight cases that I
-designed, e-01 to e-09 without e-04, and runs both agent methods with every candidate
+experimental assessment. Experiment 1 answers RQ3 on nine cases that I
+designed, e-01 to e-10 without e-04, and runs both agent methods with every candidate
 model. Experiment 2 answers RQ4 on previously unseen faults designed
 independently at Norlys, using only the model chosen after Experiment 1.
 
@@ -343,17 +343,15 @@ access to existing information rather than new information. Results are
 therefore interpreted as effects of the selected representation in these
 cases, not universal feature importance.
 
-Robustness checks use paired variants of a case. Experiment 1 has three
+Robustness checks use paired variants of a case. Experiment 1 has four
 variants. Each hides the source that holds the decisive evidence for its
-case: e-06 without application telemetry, e-07 without infrastructure
-telemetry and e-09 without Cloudflare. Experiment 1 therefore has eight
-cases and three variants. A ninth case, e-04, lowered the container's CPU
+case, and together they cover all four sources: e-06 without application
+telemetry, e-07 without infrastructure telemetry, e-09 without Cloudflare
+and e-10 without firewall telemetry. Experiment 1 therefore has nine
+cases and four variants. A ninth case, e-04, lowered the container's CPU
 and memory limits. It was dropped before capture, because the application
 mostly waits on table storage and did not slow down measurably even under
-heavy parallel load, so the fault could not be confirmed. No case has a firewall fault, because a deny
-rule in the shared hub firewall can only be added by the Norlys network
-team, so there is no firewall variant either. Firewall records are still
-collected in every case. The answer key of each variant states whether the
+heavy parallel load, so the fault could not be confirmed. The answer key of each variant states whether the
 remaining evidence still supports a diagnosis or only a narrower
 conclusion. Removing any field does not automatically
 make abstention correct. Variants remain linked to their original case
