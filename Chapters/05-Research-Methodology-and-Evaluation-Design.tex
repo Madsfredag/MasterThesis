@@ -344,9 +344,17 @@ tool, so this view is only used for e-10. This gives three views for e-09
 and four for e-10, 70 runs in total.
 
 The single investigator with the chosen model, prompt and limits is held
-fixed, and each view is repeated ten times. This avoids changing evidence
-and agent organisation together, and gives enough repetitions per view
-to report consistency. The view changes only the evidence and the
+fixed, and each view is repeated ten times. RQ2 concerns the evidence,
+so only the evidence may vary. In the single agent one model decides
+what to query and interprets everything the view allows, so a change in
+the answer can be traced to the view. In the multi-agent system the
+coordinator decides which specialist examines which source and how the
+findings are combined, so the effect of a view would also depend on
+delegation and hand-over, which belong to RQ3. With the chosen model,
+both methods gave the same results on e-09 and e-10 in Experiment 1:
+correct in every run with all evidence and appropriate in every run
+without the deciding source. There is therefore no difference between
+the methods on these cases that the views would need to explain. The view changes only the evidence and the
 briefing, not the prompt or the tool definitions, so the method versions
 are those of Experiment 1. The hidden fields are removed before any
 filtering and from every tool, so they cannot be recovered through text
