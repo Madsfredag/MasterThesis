@@ -49,7 +49,7 @@ RQ & Assessment & Evidence collected \\
 \midrule
 RQ1 & Controlled requests with known relationships and competing traffic. & Source availability per hop and how each link was made: shared identifier, inferred or not observed. \\
 \addlinespace
-RQ2 & Matched investigations with selected security fields and summaries removed or added. & Changes in diagnosis, evidence support and input size, with independently checked feature calculations. \\
+RQ2 & The single investigator rerun on the two security cases with the security decisions removed, shown or summarised, and the Experiment 1 runs of these cases. & Changes in diagnosis, evidence support, consistency and input size, the records cited by correct answers, and an independently checked summary. \\
 \addlinespace
 RQ3 & Experiment 1: repeated comparison on fault, healthy and incomplete-evidence cases. & Component and cause accuracy, evidence support, abstention, failures and resource use. \\
 \addlinespace
@@ -320,28 +320,65 @@ policy, ingestion wait, and workload rate and concurrency. State the planned run
 
 \subsection{Security Evidence and Robustness}
 
-RQ2 requires more than listing fields used by the final design. A focused
-ablation compares three evidence views on the security cases. An ablation
-changes a defined part of the input to assess its contribution. The first
-view provides individual events with their basic time and target fields.
-The second adds the available security decision and policy context, such
-as action, rule and intended permission. The third adds selected summaries
-calculated from those same records, such as denied connections to the
-target within the incident interval.
+RQ2 requires more than listing fields used by the final design. It is
+answered from three parts, all fixed in the evaluation protocol before
+the Experiment 1 answers were scored and before any of the runs below.
 
-The single-investigator configuration is held fixed for this comparison,
-including its model, prompt and limits. This avoids changing evidence
-and agent organisation together. Field groups, summary definitions and
-eligible cases are fixed using development data. Equivalent views cannot
-be reconstructed through another tool. An independent calculation checks
-each summary's filters, denominator and unit. A fraction of denied
-connections is not scored as a fraction of failed HTTP requests.
+The first part is a security-view comparison, an ablation on the two
+security cases. An ablation changes a defined part of the input to assess
+its contribution. In e-09 a Cloudflare WAF rule blocks the requests at
+the edge, and in e-10 the hub firewall denies the tunnel connector because
+an opening is missing. These are the only Experiment 1 cases in which the
+decision of a security control is the decisive evidence. This follows
+from their answer keys, which were written before capture, and not from
+the Experiment 1 results. Each case is rerun under up to four views of
+the same captured evidence. Without the control's data, its source is
+left out, as in the robustness variant of the case. Connections only
+shows the firewall connections and the Cloudflare requests, but not the
+action, rule and reason of either control, and hides Cloudflare security
+events, whose presence is itself a decision. The briefing names the
+hidden fields. With the decision is the view used in Experiment 1. With
+the decision and a summary adds a tool that counts firewall decisions per
+rule and time interval from the same records. Cloudflare has no summary
+tool, so this view is only used for e-10. This gives three views for e-09
+and four for e-10, 70 runs in total.
 
-The analysis compares diagnostic correctness, evidence support and input
-size across these views. A benefit from summaries may reflect easier
-access to existing information rather than new information. Results are
-therefore interpreted as effects of the selected representation in these
-cases, not universal feature importance.
+The single investigator with the chosen model, prompt and limits is held
+fixed, and each view is repeated ten times. This avoids changing evidence
+and agent organisation together, and gives enough repetitions per view
+to report consistency. The view changes only the evidence and the
+briefing, not the prompt or the tool definitions, so the method versions
+are those of Experiment 1. The hidden fields are removed before any
+filtering and from every tool, so they cannot be recovered through text
+search or the request tracer. In the connections-only view, evidence
+support is still judged against the full captured records, and answers
+whose reasoning does not follow from what the agent could see are
+corrected by hand. A cited summary is rebuilt from the captured records
+and counts as supported when it was built from a decisive record.
+
+The second part reuses the scored Experiment 1 runs of e-09 and e-10 for
+all methods and models. For the case with and without its decisive
+source, it reports correctness, appropriate answers and unsupported
+assertions, and for the full case, which kinds of records correct and
+incorrect answers cited. Citing a kind does not show that it was needed,
+so this part is descriptive.
+
+The third part checks the summary. Its counts for e-10 were calculated
+again by a separate script from the captured files and by a query
+against the log workspace. All three agree: 56 firewall records within
+the incident interval, of which 35 were denied, with the same counts per
+interval. A difference between the views can therefore not come from a
+counting error. A fraction of denied connections is not scored as a
+fraction of failed HTTP requests.
+
+The analysis compares diagnostic correctness, evidence support,
+consistency and input size across the views within each case. The two
+cases are not pooled, because they concern different controls at
+different points of the path. A benefit from a summary may reflect
+easier access to existing information rather than new information. With
+two cases, one method and one model, the results are interpreted as
+effects of the selected representation in these cases, not as universal
+feature importance.
 
 Robustness checks use paired variants of a case. Experiment 1 has four
 variants. Each hides the source that holds the decisive evidence for its
@@ -524,8 +561,11 @@ permissions, not general usability or human decision quality.
 The study uses one application path, one organisation and a deliberately
 selected set of faults. Reserved cases reduce tuning to exact answers
 but do not make the sample representative of production incidents.
-Uneven fault coverage, unavailable security-control injections and the
-low-traffic workload limit transfer to other systems. Repetitions expose
+Uneven fault coverage, only two security-control faults and the
+low-traffic workload limit transfer to other systems. The RQ2 views are
+compared for one method and one model on these two faults, so they show
+what the security decision and its summary added here, not which fields
+matter in general. Repetitions expose
 model variation within these cases but cannot compensate for missing
 fault families. Interpretations remain bounded by the measured path,
 model version and change boundary.
