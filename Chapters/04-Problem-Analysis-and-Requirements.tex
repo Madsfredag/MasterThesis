@@ -59,20 +59,24 @@ covers relevant evidence from the four operational layers, including
 production network telemetry filtered to the test application's traffic.
 The \emph{change boundary} covers where faults may be injected. Faults
 are injected only into authorised test resources: the test Container App
-and its storage account, in a landing zone used by nothing else, and the
-test hostname. Two cases also need a rule in a shared component: a Cloudflare WAF
-custom rule that matches only the test hostname and one API path, and a
-Deny rule in the hub Azure Firewall policy from the tunnel connector
-subnet to the ingress address of the test application's Container Apps
-environment. That address is shared with a development OpenTelemetry
-collector, so the rule also delays the Cloudflare logs sent to it for the
-few minutes it is in place. The firewall rule is added and removed by the
-Norlys network team. Both rules are authorised by Norlys and are temporary.
-The firewall rule is removed as soon as the requests have been sent, and
-the evidence is captured once the delayed logs have arrived. The
-application reaches its storage account through a private endpoint in its
-own virtual network, so that traffic does not pass the hub firewall. Nothing
-else in the shared components, including the tunnel connector, is changed.
+and its storage account, and the test hostname. The application runs in a
+Container Apps environment in a development landing zone set aside for the
+test. Its storage account, identity, image registry and telemetry
+workspace are in a separate development subscription. Eight of the nine
+Experiment 1 cases were captured while the application ran in an
+environment in that subscription. The last case, e-10, and Experiment 2
+use the landing-zone environment. There the hub Azure Firewall allows the
+tunnel connector to reach the application with a rule matched on the
+application's host name. Two cases also need a change in a shared
+component: a Cloudflare WAF custom rule that matches only the test
+hostname and one API path, and the removal of that firewall rule. The
+Norlys network team removes and restores the firewall rule. Both changes
+are authorised by Norlys and are temporary. Each is reverted as soon as
+the requests have been sent, and the evidence is captured once the
+delayed logs have arrived. The application reaches its storage account
+through a private endpoint. From the landing zone that connection also
+passes the hub firewall, under a separate rule that no case changes.
+Nothing else in the shared components, including the tunnel connector, is changed.
 Read access to a shared component does not grant permission to change it,
 and the investigator has no authority to change any component
 \parencite[Scope, AC-1]{norlys_operations_agents}.
