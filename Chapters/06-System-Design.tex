@@ -36,30 +36,12 @@ gateway serves the rule-based procedure and both agent configurations.
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\small,
-              text width=2.8cm, minimum height=0.85cm, inner sep=5pt},
-  flow/.style={->, >=stealth, thick},
-  note/.style={font=\scriptsize, fill=white, inner sep=2pt, align=center}]
-\node[box] (ui) at (0,0) {Operator interface};
-\node[box] (store) at (4,0) {Investigation records};
-\node[box] (host) at (0,-1.7) {Investigation host};
-\node[box] (strategy) at (0,-3.5) {Diagnostic strategy};
-\node[box] (model) at (-3.5,-5.4) {Foundry model};
-\node[box] (gateway) at (0,-5.4) {Evidence gateway};
-\node[box, text width=4.2cm] (sources) at (0,-7.2)
-  {Source adapters or retained evidence};
-\draw[flow] (ui) -- (host);
-\draw[flow] (host) -- (store);
-\draw[flow] (host) -- (strategy);
-\draw[flow] (strategy) -- (model);
-\draw[flow] (strategy) -- (gateway);
-\draw[flow] (gateway) -- (sources);
-\end{tikzpicture}
-\caption[Logical components and principal requests]{Logical components and principal requests. Results return to the
-caller. The record store also retains evidence and run history.
-The diagram describes software responsibilities, not the physical order
-of network devices in the application request path.}
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-1-components.drawio.pdf}
+\caption[Logical components and principal requests]{Logical components and principal requests. Blue borders mark
+components built in this project; grey boxes are existing or shared
+services. Results return to the caller. The diagram describes software
+responsibilities, not the physical order of network devices in the
+application request path.}
 \label{fig:design:architecture}
 \end{figure}
 
@@ -107,21 +89,39 @@ and removed by the fault harness, never by the investigator.
 
 \subsection{Bounded Tools and Explicit Query Outcomes}
 
-The gateway exposes typed operations for retrieving requests, related
-application logs, security events, infrastructure observations and
-configuration context. An operation accepts an investigation identifier,
-an allowed target, a time interval and supported filters. The host binds
-the investigation's maximum scope before any model call. A strategy may
-narrow that scope but cannot enlarge it by supplying another subscription,
-hostname or destination.
+The gateway offers the investigators a small set of tools. The main tool,
+\texttt{get\_evidence}, fetches records of one kind from one source. Four
+sources (Application, Infrastructure, Firewall and Cloudflare) together
+provide 14 kinds of evidence, such as application requests, exceptions,
+container platform events, firewall rule decisions and Cloudflare
+requests (Table~\ref{tab:design:kinds} in Appendix~\ref{app:design}). A
+call names the source and kind and may narrow the time window, add exact
+or prefix filters on named fields and search for a text. A second tool,
+\texttt{trace\_request}, follows one recorded request across the path
+(Section~\ref{sec:design:correlation}). The investigation scope, that is
+the endpoint path and the time window of at most 24 hours, is fixed
+before any model call. A tool call can narrow the window but cannot
+extend it or name another resource.
 
-Queries use parameterised templates with validated arguments. The model
-does not receive a general Kusto query editor, arbitrary HTTP client or
-shell. This reduces query flexibility, but makes source restrictions,
-output limits and comparison conditions enforceable. New diagnostic
-capabilities require an explicit tool definition that is available to
-all compared strategies. Pagination uses stable ordering and bounded
-pages, with each additional request charged to the tool allowance.
+Each kind is read from its back end with a fixed, parameterised query,
+at most once per run, and then filtered in the process. The model does
+not receive a general Kusto query editor, an HTTP client or a shell.
+This reduces query flexibility, but makes source restrictions, output
+limits and comparison conditions enforceable. A page holds at most 50
+records, and text fields are cut to 500 characters. Each tool call is
+charged to the run's tool allowance. New diagnostic capabilities require
+an explicit tool definition that is available to all compared
+strategies. Figure~\ref{fig:design:gateway} shows the order in which the
+gateway handles a request.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-2-gateway.drawio.pdf}
+\caption[How the evidence gateway handles a request]{How the evidence gateway handles a \texttt{get\_evidence}
+request. Every returned record, and every empty result, is entered in
+the run's ledger before the page reaches the investigator.}
+\label{fig:design:gateway}
+\end{figure}
 
 Table~\ref{tab:design:contracts} in Appendix~\ref{app:design} defines the shared records. An evidence
 identifier refers to an observation retained by the system, rather than
@@ -129,8 +129,11 @@ text generated by an agent. Source-specific fields remain typed, so that
 an HTTP response status cannot be confused with a firewall action.
 Event time and retrieval time are separate. Ingestion time is retained
 where the source exposes it.
-A query result distinguishes successful retrieval, no matches, partial
-results, unavailable coverage, access denial and execution failure. A
+Every page carries a status: \texttt{Success}, \texttt{NoMatches},
+\texttt{Partial}, \texttt{AccessDenied}, \texttt{Failed} or
+\texttt{Unavailable}. An empty result still receives an evidence
+identifier (a \emph{no-matches receipt}), so a diagnosis can cite the
+fact that a search found nothing. A
 successful query with zero rows means only that its filters returned no
 observations. It does not establish that the source collected all relevant
 events. Coverage information therefore records the source and interval
@@ -274,6 +277,24 @@ These checks establish that the result is well formed and traceable.
 They do not establish that its explanation is correct, which still
 requires the assessment in Section~\ref{sec:methodology:measures}.
 
+Figure~\ref{fig:design:diagnosis} shows the fields of the diagnosis and
+the six checks applied before it is accepted. The most important check is
+that every cited evidence identifier was actually returned by a tool in
+the same run, which the ledger records. A diagnosis that fails a check is
+returned to the agent with the problems listed, and a third failed
+attempt ends the run with the stop reason \texttt{InvalidDiagnosis}. The
+run record keeps such a diagnosis and its problems, so that it can be
+inspected but is not counted as valid.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-7-diagnosis.drawio.pdf}
+\caption[The diagnosis record and its checks]{The diagnosis record, the checks
+applied before it is accepted, and the run record in which it is
+stored. The same record and checks are used by all three methods.}
+\label{fig:design:diagnosis}
+\end{figure}
+
 A diagnosed fault must also include a suggested fix (the
 \texttt{SuggestedFix} field). It gives the operator context on what the
 diagnosis implies should change. Remediation is outside the scope of the
@@ -289,6 +310,30 @@ their evidence. The rules were frozen as versioned configuration with a
 recorded hash before Experiment~1. No rule reads the case identifier as
 a diagnostic label.
 
+The frozen procedure (version 2026-11-19.1) consists of 17 checks
+arranged in 23 steps that lead to 22 possible conclusions.
+Figure~\ref{fig:design:procedure} gives its overall shape. The procedure
+first asks whether the application recorded requests to the endpoint. If
+it did, the error and latency branches search for the cause inside the
+application, its dependencies and the container platform. If it did not,
+the path branch works outward through the revision, Cloudflare rules,
+the inbound firewall decision and the edge. Seven conclusions are
+inconclusive by design, for example when the firewall decision is hidden.
+Each check is answered once, and its answer is reused if a later step
+asks it again. Appendix~\ref{app:design} gives the complete procedure,
+its thresholds and the full graph.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-3-procedure-overview.drawio.pdf}
+\caption[Overall shape of the rule-based procedure]{Overall shape of the
+rule-based procedure (version 2026-11-19.1). A question mark denotes an
+unknown answer, for example when the evidence could not be retrieved.
+Figures~\ref{fig:design:procedure-a} and~\ref{fig:design:procedure-b} in
+Appendix~\ref{app:design} show every step and conclusion.}
+\label{fig:design:procedure}
+\end{figure}
+
 \subsection{Single and Collaborating Agents}
 
 The single investigator runs a bounded interaction loop. The host supplies
@@ -299,6 +344,23 @@ structured result. The model can then request more evidence or revise its
 conclusion. The loop stops at a valid final output, cancellation, an
 unrecoverable error or the first resource limit. A malformed call can be
 returned as a validation error within the fixed retry allowance.
+
+Figure~\ref{fig:design:single} shows one round of the loop. A reply
+without tool calls receives a short nudge. A \texttt{submit\_diagnosis}
+call sent together with other tool calls is rejected, because the agent
+must see the results of its last queries before it concludes. After each
+round, the agent is told how many calls remain, and it is warned when it
+has its last chance to submit. There is no fixed number of rounds; the
+budget bounds the loop.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-4-single-agent.drawio.pdf}
+\caption[One round of the single agent]{One round of the single agent.
+The loop continues until a valid diagnosis is submitted, three
+submissions have failed, or the budget or time limit is reached.}
+\label{fig:design:single}
+\end{figure}
 
 The collaborating configuration follows the coordinator-and-specialist
 organisation in the Norlys specification
@@ -312,10 +374,13 @@ considered. It would reduce hand-offs between related sources, but it
 departs from the specification and was not tested
 (Appendix~\ref{app:decision-log}, D11).
 
-A specialist returns a finding in a common format: claim, supporting
-and conflicting evidence, missing observations and a suggested next
-check. Findings enter a shared evidence ledger and reference the original
-observations, so that the orchestrator can inspect them directly.
+A specialist answers a question with a finding in a common format: an
+assessment (fault here, no fault seen, or cannot tell), a summary,
+observations that each cite evidence identifiers, and the gaps it could
+not close. Every cited identifier must be in the shared ledger and come
+from the specialist's own source. The finding is returned to the
+orchestrator as the result of its question, and the evidence behind it
+can be cited directly in the final diagnosis.
 Conversation histories remain separate, which avoids copying full
 transcripts between agents. The orchestrator owns the final diagnosis
 and must resolve or preserve disagreements. Agreement between two agents
@@ -326,22 +391,42 @@ source of latency differences. No per-specialist tool cap was added
 after the first pilot, because that would have tuned one method more
 than the others (D16).
 
+Figure~\ref{fig:design:multi} shows the arrangement. A specialist is
+created at its first question and keeps its conversation for later
+questions. Each question may use at most six model calls, and two model
+calls are always kept for the orchestrator, so that it can still submit
+a diagnosis when the specialists have used most of the shared budget.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-5-multi-agent.drawio.pdf}
+\caption[The multi-agent arrangement]{The multi-agent arrangement. The
+orchestrator cannot fetch evidence itself; it asks specialists and can
+trace a request it has seen in a finding.}
+\label{fig:design:multi}
+\end{figure}
+
 \subsection{Limits and Failure Handling}
 
-One run-level budget manager accounts for all calls, including specialist
-requests, coordination, validation retries and final-answer generation.
-Before a model call, it checks the input size and reserves an output
-allowance from the remaining total. Actual usage is then reconciled with
-the reservation. Reported reasoning tokens are included without being
-counted twice. A provider error with unknown usage remains marked as
-unknown rather than being recorded as a free call. Tool requests, including
-failed attempts, consume the common tool allowance.
+One run-level budget accounts for all model calls, including specialist
+questions, coordination, validation retries and final-answer generation.
+It limits tool calls, model calls, input tokens, output tokens and time
+(Table~\ref{tab:design:budgets} in Appendix~\ref{app:design}). Before a
+model call, it checks that calls, input tokens and output tokens remain,
+and it caps the output of the call at the remaining allowance. Because
+the size of the next input is not known in advance, the last call can
+exceed the input limit slightly. Reported usage, including cached input
+and reasoning tokens, is recorded after each call. Evidence tools
+(\texttt{get\_evidence}, \texttt{trace\_request} and
+\texttt{summarise\_firewall}) consume the tool allowance; asking a
+specialist and submitting a finding or diagnosis do not.
 
-Time limits cancel further work and retain the last available evidence.
-Any unfinished conclusion is labelled as such rather than promoted to a
-valid diagnosis. Context reduction, if needed, follows the same explicit
-policy in both agent configurations and preserves evidence identifiers
-and query coverage. Repeated failure does not trigger a different model
+A run ends with one of four stop reasons: \texttt{Finished},
+\texttt{InvalidDiagnosis}, \texttt{BudgetExhausted} or
+\texttt{ModelError}. When the budget or the time limit is reached, the
+run keeps any diagnosis submitted earlier, and an unfinished conclusion
+is never promoted to a valid diagnosis. The conversation is not
+shortened during a run. Repeated failure does not trigger a different model
 or unrestricted tool. Such a fallback would change the method during its
 evaluation. The run record retains requests, results, visible findings and
 usage, without requiring access to private internal model reasoning.
@@ -413,8 +498,27 @@ are shown as such, so that an empty panel cannot be mistaken for
 evidence of health. The suggested fix is shown as text only, with no
 control that applies it.
 
+Figure~\ref{fig:design:host} shows how a request moves through the
+host. Starting an investigation returns at once with an identifier, and
+a background worker runs the queued investigations one at a time, oldest
+first. At most five investigations can wait. The worker resumes after a
+restart, because the queue is read from the saved request files. The
+host uses live evidence, shows firewall decisions and applies a smaller
+budget than the experiments: 30 tool calls, 20 model calls and 10
+minutes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-6-host.drawio.pdf}
+\caption[How the host handles an investigation]{How the host handles an
+investigation. Every file is written once, so a later run cannot
+overwrite an earlier one.}
+\label{fig:design:host}
+\end{figure}
+
 Entra ID authentication is checked by the backend, and starting or
-viewing investigations requires a dedicated app role. Hiding a control
+viewing investigations requires the app role
+\texttt{AiOperations.Investigate}. Hiding a control
 in the page does not authorise an action. Each investigation creates a
 new record, so a later run never overwrites the evidence behind an
 earlier diagnosis. The interface does not depend on the test API's own

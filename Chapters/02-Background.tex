@@ -138,7 +138,16 @@ database query made while handling a web request
 \parencite{opentelemetry2026observability}. A trace may have gaps. If a
 component is not set up to record tracing data, its operations are
 missing from the trace, so a missing span does not prove that the request
-never reached that component \parencite{ashok2024traceweaver}.
+never reached that component \parencite{ashok2024traceweaver}. Figure~\ref{fig:background:three-signals} shows how
+the three signals relate. Only a shared identifier links records about
+the same request. Otherwise they can only be matched by time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-2-2-three-signals.drawio.pdf}
+\caption[Logs, metrics and traces]{Three signals about the same failure. The log entry and the failed span share a trace ID, so they can be linked exactly. The metric only shows that errors increased at that time.}
+\label{fig:background:three-signals}
+\end{figure}
 
 \noindent\textbf{Configuration and change records.} An investigation also
 needs to know how the system was set up and what was changed. The Azure
@@ -283,10 +292,18 @@ component appears as a fault to the components that use it
 \parencite[Section~3.5]{avizienis2004taxonomy}. If an application's
 storage address is configured incorrectly, the setting is the fault, the
 application's attempt to use the wrong endpoint is the error, and the
-500 response the client receives is the failure. In a longer path, the
+500 response the client receives is the failure
+(Figure~\ref{fig:background:fault-error-failure}). In a longer path, the
 symptom can appear several components away from the fault, and the
 component with the most noticeable change is not necessarily where the
 fault lies.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-2-3-fault-error-failure.drawio.pdf}
+\caption[Fault, error and failure]{Fault, error and failure for a misconfigured storage address. The fault is in the application's configuration, while the failure is seen by the client. The storage service records nothing, because no request reaches it.}
+\label{fig:background:fault-error-failure}
+\end{figure}
 
 \noindent\textbf{Diagnosis.} \emph{Diagnosis} identifies the fault that
 explains an observed failure. Root-cause analysis (RCA) is the common name
@@ -420,26 +437,8 @@ steps can build on \parencite{sumers2024coala}.
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\small,
-              minimum height=0.75cm, inner sep=4pt},
-  flow/.style={->, >=stealth, thick},
-  lab/.style={font=\scriptsize, align=center}]
-\node[box, text width=2.2cm] (task) at (0,0) {Task and instructions};
-\node[box, text width=1.8cm] (model) at (3.4,0) {Model};
-\node[box, text width=2.2cm] (tools) at (7.4,0) {Tools (application executes)};
-\node[box, text width=2.2cm] (answer) at (3.4,-1.8) {Final answer};
-\draw[flow] (task) -- (model);
-\draw[flow] ([yshift=4pt]model.east) -- node[lab, above] {tool call}
-  ([yshift=4pt]tools.west);
-\draw[flow] ([yshift=-4pt]tools.west) -- node[lab, below] {tool result}
-  ([yshift=-4pt]model.east);
-\draw[flow] (model) -- node[lab, left, text width=2.6cm, align=right]
-  {no further call, or budget reached} (answer);
-\end{tikzpicture}
-\caption[The agent loop]{The agent loop. The model requests tool calls, the application
-executes them and returns the results, until the model gives a final
-answer or a budget is reached.}
+\includegraphics[width=0.85\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-2-4-agent-loop.drawio.pdf}
+\caption[The agent loop]{The agent loop. The model requests tool calls, the application executes them and returns the results, until the model gives a final answer or a budget is reached.}
 \label{fig:background:agent-loop}
 \end{figure}
 
@@ -468,34 +467,8 @@ calls.
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\small,
-              minimum height=0.7cm, inner sep=3pt},
-  tool/.style={draw, align=center, font=\scriptsize, minimum height=0.5cm,
-               inner sep=2pt, text width=1.25cm},
-  flow/.style={<->, >=stealth, thick},
-  ttl/.style={font=\small\bfseries}]
-\node[ttl] at (0.9,0.9) {Single agent};
-\node[box, text width=2.2cm] (sa) at (0.9,0) {Agent};
-\node[tool] (t1) at (-0.6,-1.4) {App logs};
-\node[tool] (t2) at (0.9,-1.4) {Firewall};
-\node[tool] (t3) at (2.4,-1.4) {Changes};
-\draw[flow] (sa) -- (t1); \draw[flow] (sa) -- (t2); \draw[flow] (sa) -- (t3);
-\node[ttl] at (7.6,0.9) {Multi-agent system};
-\node[box, text width=2.2cm] (co) at (7.6,0) {Coordinator};
-\node[box, text width=1.6cm] (s1) at (5.6,-1.3) {Specialist};
-\node[box, text width=1.6cm] (s2) at (7.6,-1.3) {Specialist};
-\node[box, text width=1.6cm] (s3) at (9.6,-1.3) {Specialist};
-\node[tool] (u1) at (5.6,-2.5) {App logs};
-\node[tool] (u2) at (7.6,-2.5) {Firewall};
-\node[tool] (u3) at (9.6,-2.5) {Changes};
-\draw[flow] (co) -- (s1); \draw[flow] (co) -- (s2); \draw[flow] (co) -- (s3);
-\draw[flow] (s1) -- (u1); \draw[flow] (s2) -- (u2); \draw[flow] (s3) -- (u3);
-\draw[dashed, gray] (4.0,1.1) -- (4.0,-2.9);
-\end{tikzpicture}
-\caption[Single agent and multi-agent system]{A single agent with all tools (left) and a multi-agent system in
-which a coordinator delegates to specialists that each hold a subset of
-the tools (right). The tools shown are examples.}
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-2-5-single-vs-multi.drawio.pdf}
+\caption[Single agent and multi-agent system]{A single agent with all tools (left) and a multi-agent system in which a coordinator delegates to specialists that each hold a subset of the tools (right). The tools shown are examples.}
 \label{fig:background:single-multi}
 \end{figure}
 

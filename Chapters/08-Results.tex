@@ -504,8 +504,16 @@ only be linked to other sources by time and address. All methods failed
 on e-03, e-07 and e-08, in which the failing requests left no failed
 request record. The decisive records named in their keys were dependency
 records, configuration, metrics and changes, and no run with the chosen
-model reached a supported-correct conclusion from them. In Experiment~2
+model reached a supported-correct conclusion from them
+(Figure~\ref{fig:results:decisive}). In Experiment~2
 the deciding facts of n-01 and n-02 were outside the captured evidence.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-8-2-decisive-evidence.drawio.pdf}
+\caption[Kind of decisive evidence and outcome per case]{Fault cases of both experiments grouped by the kind of evidence that decided them. Cases were solved when an explicit failure, block or deny record existed, and not when the decisive fact was only configuration or timing, or lay outside the captured evidence.}
+\label{fig:results:decisive}
+\end{figure}
 
 \paragraph{RQ2.} Without the decision of the security control, the single
 agent was supported-correct in 0 of 20 runs. With the decision it was

@@ -46,8 +46,51 @@ investigators, budget, run records, harness and scoring. A command-line
 runner wrapped the library for the experiments, with commands to capture
 cases, run plans, export blinded answers and summarise scores. A web host
 gave operators a page and an API. The fourth project was the test
-application itself. About 9,900 lines of C\# made up the library, runner
-and host, and about 400 NUnit tests covered them.
+application itself. Table~\ref{tab:implementation:code} gives their size.
+About 9,900 lines of C\# made up the library, runner and host. They were
+covered by 339 NUnit tests and 89 parameterised test cases, using Moq for
+the Azure clients. Appendix~\ref{app:code} shows how to build, test and run
+the code.
+
+\begin{table}[tbp]
+\centering
+\small
+\caption{Projects of the prototype. Lines are non-empty lines of C\#,
+without tests, at the frozen version.}
+\label{tab:implementation:code}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+Project & Contents & Files & Lines \\
+\midrule
+\texttt{agent} & evidence sources and gateway, tools, baseline, agents, models, budget, runs, harness, evaluation & 93 & 8,301 \\
+\texttt{runner} & command-line runner for capture, plans, export and scoring & 7 & 888 \\
+\texttt{host} & web page, API, queue and worker & 14 & 689 \\
+\texttt{src} & the test application that is investigated & 40 & 914 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Deployment.} Figure~\ref{fig:implementation:deployment} shows
+where the parts ran. All Azure resources owned by the project were
+defined in Bicep. GitHub Actions signed in to Azure with OIDC. A pull
+request ran the tests and built the Bicep files. A merge tagged the next
+version, built the image with the same tag and deployed the test
+application, so the version shown by its health endpoint was the git tag.
+A separate settings workflow applied allow-listed overrides to the test
+application, and this was how faults were injected (D12). The host had its
+own workflow. The firewall and Cloudflare were shared Norlys resources and
+were not deployed by the project. The runner ran on the author's machine
+and used the same storage and model account as the host.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-7-1-deployment.drawio.pdf}
+\caption{Deployment. Solid arrows show deployment and request flow,
+dashed arrows show read access, with the host's role on each resource.
+Red boxes are the two ways faults were injected. The runner is shown with
+the resources it used, although it ran on the author's machine.}
+\label{fig:implementation:deployment}
+\end{figure}
 
 Azure access used the Azure SDK for Log Analytics queries and Blob
 Storage, plain HTTPS calls to Azure Resource Manager (ARM), and Entra~ID
@@ -116,6 +159,36 @@ Cloudflare connector passed the firewall as an application rule, whose
 logs carry the host name but no destination address. Application-rule
 logs were then added for all methods alike (D41).
 
+Listing~\ref{lst:implementation:gateway} shows the core of the gateway.
+Hidden fields are removed before any filter or text search runs, and an
+empty result produces a receipt that is recorded in the ledger like any
+other record.
+
+\begin{lstlisting}[style=code,language={[Sharp]C},float=tbp,label=lst:implementation:gateway,caption={Core of \texttt{EvidenceGateway.GetAsync}, shortened.}]
+var (from, to) = Narrow(request.From, request.To);   // clip to the scope
+var result = await FetchAsync(source, request.Kind, ct); // once per run
+if (result.Status is QueryStatus.AccessDenied or QueryStatus.Failed
+                  or QueryStatus.Unavailable)
+    return new EvidencePage(..., result.Status, ...);
+
+// Hidden fields are removed before any filtering,
+// so a text search cannot reveal them either.
+var visible = result.Items.Select(HideFields).ToList();
+ThrowOnUnknownFields(request, filters.Keys, visible);
+var matched = visible
+    .Where(item => item.Time >= from && item.Time <= to)
+    .Where(item => filters.All(f => Matches(item.Get(f.Key), f.Value)))
+    .Where(item => request.TextContains is null
+                   || ContainsText(item, request.TextContains))
+    .ToList();
+var shown = Ordered(matched).Take(Math.Clamp(request.Limit, 1, 50)).ToList();
+Ledger.Record(actor, shown);
+var receipt = matched.Count == 0
+    ? NoMatchesReceipt.Create(request.Source, request.Kind, from, to, ...)
+    : null;
+if (receipt is not null) Ledger.Record(actor, [receipt]);
+\end{lstlisting}
+
 \paragraph{Path correlation.} Correlation ran in code, outside the model,
 as designed in Section~\ref{sec:design:correlation}. A request tracer
 started from one application request and looked for the matching record
@@ -174,8 +247,32 @@ procedure was checked for cycles when loaded. Thresholds were fixed
 settings, for example three failed health probes per hour as normal, one
 second for a slow request and 90\,\% for resource pressure. Each visited
 check became a claim with the evidence it used, and the request path came
-from the tracer. The baseline used the same gateway and budget as the
-agents. An experiment plan refused to run a baseline whose hash differed
+from the tracer. Listing~\ref{lst:implementation:procedure} shows the first
+steps and one conclusion. The baseline used the same gateway and budget as the
+agents.
+
+\begin{lstlisting}[style=code,language=json,float=tbp,label=lst:implementation:procedure,caption={Excerpt of the frozen procedure \texttt{procedure.json}.}]
+"start": "requests",
+"steps": {
+  "requests": { "check": "app_requests_seen",
+                "ifTrue": "errors", "ifFalse": "revision", "ifUnknown": "revision" },
+  "errors":   { "check": "server_errors",
+                "ifTrue": "dependencies", "ifFalse": "latency", "ifUnknown": "revision" },
+  "dependencies": { "check": "failed_dependencies",
+                "ifTrue": "dependency_firewall", "ifFalse": "exceptions", "ifUnknown": "exceptions" },
+  ...
+},
+"conclusions": {
+  "firewall_inbound_denied": {
+    "outcome": "FaultFound", "component": "Firewall", "failedHop": "Firewall",
+    "cause": "The firewall denies connections from the Cloudflare connector
+              to the app, so requests never reach it. {detail}",
+    "confidence": "High",
+    "suggestedFix": "Restore the firewall rule that allows the connector subnet ...",
+    "alternatives": [ ... ] },
+  ...
+}
+\end{lstlisting} An experiment plan refused to run a baseline whose hash differed
 from the frozen one.
 
 \paragraph{Single agent.} The single agent was one model conversation
@@ -217,7 +314,22 @@ evidence, and every cited ID had to be in the ledger of that run. Every
 observed hop had to cite evidence, and every alternative had to name a
 deciding check. A \texttt{FaultFound} answer needed a
 named component, a cause, a claim and a fix. An \texttt{Inconclusive}
-answer needed at least one evidence gap. A run whose final answer failed
+answer needed at least one evidence gap. Listing~\ref{lst:implementation:validator}
+shows the reference check that every claim and observed hop goes through.
+
+\begin{lstlisting}[style=code,language={[Sharp]C},float=tbp,label=lst:implementation:validator,caption={Reference check in \texttt{DiagnosisValidator}.}]
+private static void CheckReferences(string owner, IReadOnlyList<string> evidenceIds,
+    Func<string, bool> evidenceExists, List<string> problems)
+{
+    if (evidenceIds.Count == 0)
+    {
+        problems.Add($"{owner} cites no evidence.");
+        return;
+    }
+    foreach (var id in evidenceIds.Where(id => !evidenceExists(id)))
+        problems.Add($"{owner} cites {id}, which was not retrieved in this run.");
+}
+\end{lstlisting} A run whose final answer failed
 these checks ended as \texttt{InvalidDiagnosis}.
 
 \section{Budget Enforcement}
@@ -269,6 +381,37 @@ use the chosen model with the same budget and view. Every slot wrote an
 attempt marker before the run and a done marker after it, so an
 interrupted plan resumed where it stopped and interruptions stayed
 visible.
+
+\paragraph{Versions.} The locked versions of each plan are the
+authoritative record of what ran. Table~\ref{tab:implementation:versions}
+gives the matching code versions. The prompts, tool definitions, agent
+loop and validator did not change after Experiment~1a. The pinned hashes
+were \texttt{e613f000\ldots} for the investigator prompt,
+\texttt{1602e517\ldots} for the tool definitions and \texttt{5cc9be71\ldots}
+for the procedure. Later changes touched the evidence sources, the tracer,
+the system context and the security views. No temperature or random seed
+was set for any model. The GPT models used low reasoning effort and the
+others their default, so repeated runs could differ, which is why each
+case was repeated.
+
+\begin{table}[tbp]
+\centering
+\small
+\caption{Code version per experiment. Tags are those of the
+repository. Experiment~2 ran on untagged commits after v0.53.0.}
+\label{tab:implementation:versions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Plan & Code version & Change that mattered \\
+\midrule
+Experiment~1a & v0.27.0 & agents and harness frozen; nine variants \\
+Experiment~1b & v0.28.0 & case e-09 (two variants) \\
+Experiment~1c (e-10) & v0.48.0 & app in the shared environment, firewall application rules \\
+Security views & v0.50.0 & the three views and \texttt{summarise\_firewall} \\
+Experiment~2a--c & \texttt{d0ca37a}, \texttt{14deb7b}, \texttt{d7b7b81} & blind cases, system context 2026-12-03.2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \paragraph{Blinding and scoring.} The export gave each run a label such
 as A004, assigned with a cryptographic shuffle independent of the plan

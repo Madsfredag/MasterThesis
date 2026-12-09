@@ -41,7 +41,8 @@ firewall are shared production components. The application is therefore
 a non-production subject within a partly production request path, not an
 isolated replica of the Norlys network.
 
-This creates two boundaries. The \emph{observation boundary} covers
+This creates two boundaries
+(Figure~\ref{fig:requirements:boundaries}). The \emph{observation boundary} covers
 evidence from the four operational layers, including production network
 telemetry filtered to the test application's traffic. The \emph{change
 boundary} covers where faults may be injected: the test Container App,
@@ -60,6 +61,13 @@ environment, where the firewall matches the connector's traffic by the
 application's host name. The investigator has read access only and no
 authority to change any component
 \parencite[Scope, AC-1]{norlys_operations_agents}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-4-1-norlys-boundaries.drawio.pdf}
+\caption[Norlys request path and project boundaries]{The Norlys request path and the two project boundaries. The investigator may read evidence from all four layers but changes nothing. Faults were injected only in the test workload, except for the two authorised temporary changes in shared components.}
+\label{fig:requirements:boundaries}
+\end{figure}
 
 The PoC is a bounded part of the wider Centralized Observability Platform,
 which owns platform-wide ingestion, normalisation, protection of sensitive

@@ -2,13 +2,518 @@
 \label{app:design}
 \automark[section]{chapter}
 
-This appendix holds the detailed design tables referred to in
-Chapter~\ref{cha:design} and traces each requirement from
-Chapter~\ref{cha:requirements} to the design element that meets it and
-to the evidence that it was met.
+This appendix describes the design of the investigation system in
+enough detail to reimplement it. Chapter~\ref{cha:design} explains the
+choices; this appendix gives the parts, rules and limits that implement
+them. All values are those of the frozen versions used in the
+experiments (Section~\ref{app:design:versions}). The last sections hold
+the record formats and trace each requirement to the design and to the
+evidence that it was met.
 
+\section{Evidence Access}
+\label{app:design:evidence}
+
+Every method reads evidence through the same gateway
+(Figure~\ref{fig:design:gateway}). Evidence comes from four sources, each
+with a fixed set of kinds (Table~\ref{tab:design:kinds}). Application and
+infrastructure evidence is read from Application Insights, the Container
+Apps logs, Azure Monitor metrics, the Activity Log and the Azure
+Resource Manager. Firewall and Cloudflare evidence is read from the same
+Log Analytics workspace, where the hub firewall and the Cloudflare
+Logpush job deliver their records. The Cloudflare source reads up to ten
+minutes past the end of the window, because records arrive late, and it
+omits client addresses and user agents.
+
+\begin{table}[htbp]
+\centering\small
+\caption[The 14 evidence kinds]{The 14 evidence kinds. ``State'' kinds describe the system when the
+evidence was collected and are not filtered by time.}
+\label{tab:design:kinds}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+Source & Kind & Content & Correlation key \\
+\midrule
+Application & \texttt{request} & Requests the application received for the endpoint, with result code, duration, operation identifier and Ray ID. & operation ID, Ray ID \\
+Application & \texttt{log} & Application log lines with severity. & operation ID \\
+Application & \texttt{exception} & Exceptions recorded by the application. & operation ID \\
+Application & \texttt{dependency} & Outgoing calls, for example to Table Storage, with success flag and duration. & operation ID \\
+Infrastructure & \texttt{platform\_log} & Container Apps system events such as probe failures, restarts and scaling. & replica, time \\
+Infrastructure & \texttt{console\_log} & Container standard output and error. & replica, time \\
+Infrastructure & \texttt{metric} & Per-minute replicas, restarts, CPU, memory and requests by status class. & time \\
+Infrastructure & \texttt{change} & Changes to the app recorded in the Azure Activity Log. & time \\
+Infrastructure & \texttt{configuration} & App configuration at collection time, including probes; setting names only. & state \\
+Infrastructure & \texttt{revision} & Revisions and their traffic at collection time. & state \\
+Firewall & \texttt{network\_rule} & Connection decisions by address and port, with action, policy and rule. & address, port, time \\
+Firewall & \texttt{application\_rule} & Connection decisions by host name, with action, policy and rule. & host name, time \\
+Cloudflare & \texttt{request} & One record per Ray ID with edge and origin status and any security action. & Ray ID \\
+Cloudflare & \texttt{security\_event} & Security rule actions on all paths of the hostname. & Ray ID \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+An investigation has a scope: an endpoint path, a start and an end. The
+window may be at most 24 hours long. A request to the gateway names a
+source and a kind and may narrow the interval, filter fields, search
+text and limit the number of items. The gateway handles a request in the
+following order:
+
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item The source is connected for the run; otherwise the page is marked unavailable.
+\item The kind is visible in the current security view; otherwise the page is marked unavailable.
+\item The kind is known; otherwise the request is rejected with the list of known kinds.
+\item The requested interval is clipped to the investigation scope. An interval outside the scope is rejected.
+\item A filter on a field hidden by the security view is rejected.
+\item The back end is queried. Each source and kind is queried at most once per run, and later requests reuse the result.
+\item A failed, denied or unavailable query gives an empty page with that status.
+\item Fields hidden by the security view are removed.
+\item A filter on a field that does not exist is rejected.
+\item Items are matched against the time interval, exact or prefix filters and an optional text search.
+\item Items are ordered, newest first if requested.
+\item At most 50 items are returned.
+\item The returned items are recorded in the run's evidence ledger with the actor that first saw them.
+\item If nothing matched, a no-matches receipt with its own identifier is returned and recorded, so that absence can be cited.
+\item Text fields are cut to 500 characters.
+\end{enumerate}
+
+A page reports one of six statuses: \texttt{Success},
+\texttt{NoMatches}, \texttt{Partial}, \texttt{AccessDenied},
+\texttt{Failed} or \texttt{Unavailable}. A page also reports how many
+items matched and whether the back end truncated its result. The
+application source returns at most 2000 items per kind and the firewall
+source at most 5000, so a busy interval can be marked as truncated.
+
+\paragraph{Live and retained evidence.}
+In live mode the sources query Azure directly. For the experiments, each
+case was captured once with the runner's \texttt{capture} command. It
+waits until the window ended at least 15 minutes earlier, writes one file
+per source and kind, and finally writes a manifest with the scope, the
+system context version, and the status, item count and SHA-256 hash of
+each file. The retained source refuses a different scope, never falls
+back to live data and stops if a file's hash does not match. A kind that
+was not captured is reported as unavailable. Reduced-evidence variants
+remove a whole source, for example ``retained without Application''.
+
+\paragraph{Evidence ledger.}
+Each run has one ledger. It maps every evidence identifier returned in
+the run to its item and to the actor that first saw it: the rule-based
+method, the agent, the orchestrator or a named specialist. Every
+validator checks citations against this ledger.
+
+\section{Tools}
+\label{app:design:tools}
+
+The agents act only through the tools in Table~\ref{tab:design:tools}.
+A dispatcher checks every call before it runs. It refuses a call when no
+tool calls are left, rejects invalid JSON, unknown tools and a
+specialist's request for another source, and returns a request error to
+the model as text so that it can correct the call. Tool results are
+wrapped in a notice that they are data and must never be treated as
+instructions. No tool can change the investigated system.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Tools available to the agents]{Tools available to the agents. All parameters follow a strict JSON schema.}
+\label{tab:design:tools}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\toprule
+Tool & Parameters & Who may call it & Cost \\
+\midrule
+\texttt{get\_evidence} & Source, kind, optional interval, field filters, text search, order and limit (1--50). & Single agent; specialists for their own source. & 1 tool call \\
+\texttt{trace\_request} & Identifier of an application request already in the ledger. & Single agent and orchestrator. & 1 tool call \\
+\texttt{summarise\_firewall} & Interval and bucket size (1--60 minutes). & Single agent and firewall specialist, only with the summary view. & 1 tool call \\
+\texttt{ask\_specialist} & Source and question. & Orchestrator. & Specialist's model calls \\
+\texttt{submit\_finding} & Assessment, summary, observations with evidence identifiers, and gaps. & Specialists. & None \\
+\texttt{submit\_diagnosis} & The diagnosis record (Section~\ref{app:design:diagnosis}). & Single agent and orchestrator. & None; at most three failed attempts \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Correlation and Security Views}
+\label{app:design:correlation}
+
+The \texttt{trace\_request} tool and the rule-based method share one
+tracer. It starts from an application request that is already in the
+ledger and looks for related records at each hop
+(Table~\ref{tab:design:hops}). Each link is labelled with its basis, so
+that a link supported by an identifier can be told apart from one
+inferred from time alone. The Ray ID reaches the application through a
+small middleware that copies the Cloudflare request header into the
+request telemetry.
+
+\begin{table}[htbp]
+\centering\small
+\caption{How a request is followed along the path.}
+\label{tab:design:hops}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+Hop & Method & Link basis \\
+\midrule
+Cloudflare & Cloudflare request with the same Ray ID. & Identifier-supported if found, otherwise unobserved. \\
+Firewall & Records from 2 minutes before to 5 seconds after the request: application rules by host name where the inbound rule uses host names, otherwise network rules by destination address. & None: unobserved; one: inferred; several: ambiguous. \\
+Container platform & Platform events for the replica within 10 minutes of the request. & Inferred. \\
+Application & Logs, exceptions and dependency calls with the same operation identifier. & Identifier-supported. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Security views. The view is fixed for a run and recorded in its settings.}
+\label{tab:design:views}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+View & What the methods can see \\
+\midrule
+\texttt{ConnectionsOnly} & Firewall connections and Cloudflare requests without action, policy and rule fields. The Cloudflare security events are hidden, and the briefing explains which fields are missing. \\
+\texttt{WithDecision} & All fields. Default for the experiments and the host. \\
+\texttt{WithDecisionAndSummary} & All fields and the \texttt{summarise\_firewall} tool, which counts records, denials by reason and destination, allowed records by rule and denials per time bucket. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Rule-Based Procedure}
+\label{app:design:procedure}
+
+The rule-based method is a fixed decision graph stored as configuration.
+Version 2026-11-19.1 was frozen on 19 November 2026 with the SHA-256 hash
+\texttt{5cc9be71\ldots b217}, and the evaluation runner refuses a
+procedure that is not frozen. When the procedure is loaded, it is checked
+for consistency: every step uses a known check and leads to existing
+steps or conclusions, the graph has no loops, every fault conclusion
+names the failed hop and the checks that show it, every inconclusive
+conclusion names the missing evidence, and every check cited by a
+conclusion is asked on every path that leads to it.
+
+The method starts at the step \texttt{requests} and follows the answer of
+each check (Table~\ref{tab:design:checks}): true, false or unknown. A
+check is answered once and the answer is reused. The evidence behind
+true answers becomes the claims of the diagnosis, unknown answers and
+missing sources become evidence gaps, and the request path is taken from
+the tracer or marked as not observed when no request was recorded.
+Figures~\ref{fig:design:procedure-a} and~\ref{fig:design:procedure-b}
+show every step, Table~\ref{tab:design:conclusions} lists the
+conclusions and Table~\ref{tab:design:settings} the thresholds. Each
+conclusion also holds a fixed cause, evidence gap and suggested fix,
+which are not reproduced here.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{gfx/figures/fig-b-procedure-a.drawio.pdf}
+\caption[Rule-based procedure: requests recorded]{Rule-based procedure when the
+application recorded requests: the error branch and the latency and
+health branch.}
+\label{fig:design:procedure-a}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{gfx/figures/fig-b-procedure-b.drawio.pdf}
+\caption[Rule-based procedure: no requests recorded]{Rule-based procedure when the
+application recorded no requests: the path branch works outward from the
+revision to the edge.}
+\label{fig:design:procedure-b}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{The 17 checks of the rule-based procedure.}
+\label{tab:design:checks}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Check & Question \\
+\midrule
+\texttt{app\_requests\_seen} & Did the application record requests to the endpoint in the window? \\
+\texttt{server\_errors} & Did any of those requests fail with a server error (5xx)? \\
+\texttt{failed\_dependencies} & Did the failing requests make dependency calls that failed? \\
+\texttt{firewall\_denied\_dependency} & Did the firewall deny traffic from the app subnet to the failing dependency? \\
+\texttt{exceptions\_in\_failures} & Did the application throw exceptions in the failing requests? \\
+\texttt{error\_logs\_in\_failures} & Did the application log errors in the failing requests? \\
+\texttt{serving\_revision\_healthy} & Is the app running, with a healthy revision receiving traffic? \\
+\texttt{probe\_failures\_above\_normal} & Did health probes fail more often than in normal operation? \\
+\texttt{firewall\_denied\_inbound} & Did the firewall deny connections from the Cloudflare connector to the app? \\
+\texttt{ingress\_traffic} & Did any outside traffic reach the app's ingress in the window? \\
+\texttt{cloudflare\_stopped\_requests} & Did a Cloudflare rule stop requests to the endpoint before they were passed on? \\
+\texttt{cloudflare\_server\_errors} & Did Cloudflare answer requests to the endpoint with a server error (5xx)? \\
+\texttt{cloudflare\_requests\_seen} & Did Cloudflare receive requests to the endpoint in the window? \\
+\texttt{slow\_requests} & Were many requests to the endpoint much slower than normal? \\
+\texttt{slow\_dependencies} & Did the slow requests wait on slow dependency calls? \\
+\texttt{resource\_pressure} & Did the app's replicas run close to their CPU or memory limit? \\
+\texttt{replica\_restarts} & Did the app's replicas restart more often than in normal operation? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[htbp]
+\centering\footnotesize
+\caption[The 22 conclusions of the rule-based procedure]{The 22 conclusions of the rule-based procedure with outcome, component and fixed confidence.}
+\label{tab:design:conclusions}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.1\textwidth}@{}}
+\toprule
+Conclusion & Outcome & Component & Confidence \\
+\midrule
+\texttt{healthy} & No fault & -- & Medium \\
+\texttt{app\_exception} & Fault & Application & Medium \\
+\texttt{app\_error\_logged} & Fault & Application & Medium \\
+\texttt{dependency\_failure} & Fault & Dependency & Medium \\
+\texttt{firewall\_outbound\_denied} & Fault & Firewall (dependency hop) & High \\
+\texttt{dependency\_failure\_firewall\_unknown} & Inconclusive & Dependency & Low \\
+\texttt{platform\_probe\_failures} & Fault & Container platform & Medium \\
+\texttt{platform\_not\_serving} & Fault & Container platform & Medium \\
+\texttt{replicas\_restarting} & Fault & Container platform & Medium \\
+\texttt{platform\_resource\_pressure} & Fault & Container platform & Medium \\
+\texttt{errors\_without\_cause} & Inconclusive & Application & Low \\
+\texttt{dependency\_slow} & Fault & Dependency & Medium \\
+\texttt{app\_slow} & Fault & Application & Low \\
+\texttt{firewall\_inbound\_denied} & Fault & Firewall & High \\
+\texttt{firewall\_decision\_needed} & Inconclusive & Firewall & Low \\
+\texttt{cloudflare\_stopped} & Fault & Cloudflare & High \\
+\texttt{cloudflare\_stopped\_some} & Fault & Cloudflare & Medium \\
+\texttt{cloudflare\_could\_not\_reach\_app} & Fault & Cloudflare & Medium \\
+\texttt{edge\_answered\_without\_app} & Inconclusive & Cloudflare & Low \\
+\texttt{endpoint\_stopped\_before\_azure} & Inconclusive & Cloudflare & Low \\
+\texttt{nothing\_reached\_app} & Inconclusive & Cloudflare & Low \\
+\texttt{nothing\_at\_edge} & Inconclusive & Unknown & Low \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Thresholds of the frozen procedure.}
+\label{tab:design:settings}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.4\textwidth}@{}}
+\toprule
+Setting & Value \\
+\midrule
+Probe failures per hour regarded as normal & 3 \\
+Restarts per hour regarded as normal & 0 \\
+Revision states regarded as healthy & Running, RunningAtMaxScale \\
+Slow request & over 1000\,ms, at least 3 and at least 20\,\% of requests \\
+Slow dependency call & over 500\,ms \\
+Resource pressure & CPU or memory at 90\,\% or more \\
+Time allowed between a failed request and its dependency call & 2 minutes \\
+Cloudflare actions that stop a request & block, challenge, jschallenge, managedChallenge, connectionClose \\
+Evidence items cited per claim & at most 10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Agent Methods}
+\label{app:design:agents}
+
+\paragraph{Single agent.}
+The single agent receives a system prompt and a briefing with the
+symptom, the window, the endpoint, the connected sources and kinds, and
+any notes on the security view. It may use all evidence tools. Each
+model call may produce at most 6000 output tokens. The loop
+(Figure~\ref{fig:design:single}) has no fixed number of rounds. After
+each round the agent is told how many calls are left, and it is warned
+that it has its last chance when at most one call is left, when 80\,\%
+of the input budget is used, or when less than one call's worth of
+output tokens remains. At most three diagnoses may fail validation. If
+the run ends without an accepted diagnosis, the last submitted diagnosis
+is kept with its problems.
+
+\paragraph{Multi-agent.}
+The orchestrator receives the same briefing but cannot fetch evidence. It
+can ask a specialist, trace a request whose identifier it has seen and
+submit the diagnosis. There is one specialist per connected source. A
+specialist is created at the first question to its source and keeps its
+conversation for later questions. Its briefing and tools cover only its
+own source; the firewall specialist also receives the summary tool under
+the summary view. A specialist runs the same loop as the single agent,
+with at most six model calls per question, and answers with
+\texttt{submit\_finding}. A finding is rejected if it cites an
+identifier that is not in the ledger or comes from another source. All
+agents share one run budget, and a question is refused when only the two
+model calls reserved for the orchestrator are left. There is no other
+limit on the number of questions. The final diagnosis is validated as
+for the single agent.
+
+\paragraph{Prompts and versions.}
+Each run records the hashes of the prompts and of the tool definitions,
+the output limit per call, the number of submit attempts, the model API
+and the reasoning effort. For the multi-agent method, it also records the
+calls per question and the reserved calls. A test pins the single-agent
+values frozen for Experiment~1.
+
+\section{Diagnosis and Validation}
+\label{app:design:diagnosis}
+
+All methods produce the same diagnosis record
+(Figure~\ref{fig:design:diagnosis}): an outcome (fault found, no fault
+found, inconclusive), the component (Cloudflare, firewall, container
+platform, application, dependency or unknown), the cause and an optional
+configuration item, the request path as hops with a status (passed,
+failed, not observed) and evidence, claims with evidence identifiers,
+alternative causes with the check that would decide between them,
+evidence gaps, a confidence level with its reason and a suggested fix.
+A diagnosis is accepted only if:
+
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item every claim cites at least one identifier, and every cited
+identifier was returned in the same run;
+\item every hop that is not marked as not observed cites evidence;
+\item every alternative names a check that would decide it;
+\item a fault-found diagnosis names a component other than unknown, a
+cause, at least one claim and a suggested fix;
+\item a no-fault diagnosis has at least one claim showing normal
+behaviour;
+\item an inconclusive diagnosis names at least one evidence gap.
+\end{enumerate}
+
+The validator runs in the agent loop, so that the agent can correct its
+answer, and again when the run is stored, which sets the stop reason.
+The run record holds the investigation, the settings and versions, the
+start and end times, the stop reason, the diagnosis and any validation
+problems, every step with its actor, the token usage (input, cached
+input, output and reasoning) and the numbers of model and tool calls.
+
+\section{Budgets, Stopping and Model Access}
+\label{app:design:budgets}
+
+Table~\ref{tab:design:budgets} gives the budgets. Before each model call
+the budget checks that calls, input tokens and output tokens remain, and
+it caps the output of the call at what remains. Evidence tools consume
+the tool allowance. Table~\ref{tab:design:stops} lists the stop reasons.
+Whatever the reason, the run record is written.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Budgets per run]{Budgets per run. The same budget applies to every method in an experiment.}
+\label{tab:design:budgets}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}@{}}
+\toprule
+Limit & Host & Experiments 1, 2, security views & Pilot 1 & Pilot 2 \\
+\midrule
+Tool calls & 30 & 60 & 40 & 60 \\
+Model calls & 20 & 45 & 30 & 45 \\
+Input tokens & 300\,000 & 800\,000 & 500\,000 & 800\,000 \\
+Output tokens & 30\,000 & 60\,000 & 50\,000 & 60\,000 \\
+Time & 10 min & 10 min & 15 min & 20 min \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Stop reasons of a run.}
+\label{tab:design:stops}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Stop reason & Cause and effect \\
+\midrule
+\texttt{Finished} & A valid diagnosis was submitted. \\
+\texttt{InvalidDiagnosis} & The diagnosis failed validation three times. The diagnosis and its problems are kept but not counted as valid. \\
+\texttt{BudgetExhausted} & A tool, model-call, token or time limit was reached. A diagnosis submitted earlier is kept. \\
+\texttt{ModelError} & The model service failed, for example after the retries were used up. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The models are deployments in the Norlys AI Foundry account in Sweden
+Central with EU Data Zone processing, fixed model versions and no
+automatic upgrade. The system calls them with an Entra ID token from a
+managed identity that may call the models but not change the
+deployments; no API keys are used. A catalogue refuses any deployment
+that is not marked as EU Data Zone when real evidence is used. The
+Responses API is called with stored output disabled. The Chat
+Completions client retries up to four times on throttling, server
+errors and dropped connections; both clients use a five-minute timeout.
+No temperature or seed is set, and the GPT models use low reasoning
+effort. The model receives the briefing, the conversation and the
+evidence pages after field hiding and text shortening. Configuration is
+read as setting names only, without values.
+
+\section{Host}
+\label{app:design:host}
+
+The host is an ASP.NET Core web application in its own Container App
+(Figure~\ref{fig:design:host}). It serves a single page titled ``AI
+operations'' with a form for the endpoint path (default
+\texttt{/api/items}), the window and an optional symptom of at most 500
+characters, and a list of past investigations with their status and
+diagnosis. Its interface has four operations: start an investigation,
+list investigations, read one investigation and read the signed-in user.
+Starting returns at once with an identifier and the status queued. The
+request is refused if the window ends in the future or if five
+investigations are already waiting.
+
+Users sign in with Entra ID. The browser receives a secure, HTTP-only
+cookie valid for eight hours; scripts can use a bearer token instead.
+Every operation except the health check requires the app role
+\texttt{AiOperations.Investigate}, and users without the role cannot
+sign in. The host runs as a single replica. Its identity can read the
+monitoring workspace, the Activity Log and the investigated app, call
+the models, and write only to its own Blob container. Every file in that
+container is written once and never overwritten.
+
+\section{Evaluation Harness}
+\label{app:design:harness}
+
+A command-line runner captures the cases and runs the experiments
+(Table~\ref{tab:design:runner}). A case definition holds the layer and
+component of the fault, the condition, the endpoint, how the fault is
+injected, the expected outcomes and state checks that tell a faulty
+configuration from a healthy one. The case lifecycle is: save the
+definition, check the healthy state, inject the fault, wait until the
+state check confirms it, send the workload, wait until the evidence has
+arrived, check that the fault is still in place, capture the evidence,
+reset the fault and check the reset. Configuration faults are injected
+through a pipeline that only accepts settings on an allow-list; the
+Cloudflare and firewall faults were injected by hand. The cases are
+listed in Section~\ref{app:exp1:cases} and Section~\ref{app:exp2:cases}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Runner commands used to capture cases and run the experiments.}
+\label{tab:design:runner}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Command & Purpose \\
+\midrule
+\texttt{define-case} & Save a case definition with its expected outcomes and state checks. \\
+\texttt{run-case} & Run the whole case lifecycle described below; a rerun resumes. \\
+\texttt{capture} & Save every evidence kind for a case window with a manifest of hashes. \\
+\texttt{investigate} & Run one method on a case or on live evidence. \\
+\texttt{plan} & Create an evaluation plan with cases, methods, model, budget and seed. \\
+\texttt{evaluate} & Run or resume all runs of a plan. \\
+\texttt{export} & Export blinded answers and a separate key. \\
+\texttt{sample} & Draw a seeded sample of answers for a second rater. \\
+\texttt{summarise} & Produce result tables over one or more plans. \\
+\texttt{evidence-use} & Count which evidence kinds runs used and cited. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A plan names its cases, methods, model, budget, security view, symptom
+and seed. The seed shuffles the order of the runs. The first run of a
+plan writes the versions of the system context, the procedure, the
+prompts and the tools, and the runner refuses to continue if any of
+them later differs. Experiment~2 plans are also checked against the plan
+they were selected from, so that the model, budget, view and symptom
+cannot change. Answers are exported with random labels that hide the
+method and model, and the key is stored separately. The score sheet has
+one row per answer with the fields used in
+Section~\ref{sec:methodology:measures}.
+
+\section{Versions}
+\label{app:design:versions}
+
+The authoritative record of the versions used in each plan is the
+\texttt{versions.json} file written when the plan first ran. The
+procedure version and hash are given above. The prompts, the agent loop,
+the tool dispatcher and the validator did not change after
+1 December 2026, the day Experiment~1 was planned. Later changes touched
+the evidence sources, the tracer and the security views, which were
+needed to read the firewall decisions for case e-10.
+Chapter~\ref{cha:implementation} relates the code versions to the
+experiments.
+
+
+\FloatBarrier
 \section{Records and Security Evidence}
 \label{app:design:records}
+
+Table~\ref{tab:design:contracts} summarises the records exchanged
+between the components, and Table~\ref{tab:design:features} defines the
+security evidence that the gateway exposes.
 
 \begin{table}[htbp]
 \centering\small
@@ -55,8 +560,12 @@ Temporal distribution & Counts in fixed-duration intervals, preserving the sourc
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \section{Requirement Traceability}
 \label{app:design:trace}
+
+Table~\ref{tab:app:design:trace} links each requirement to the design
+element that meets it and to the place where it was checked.
 
 \begin{table}[htbp]
 \centering\small
@@ -81,6 +590,7 @@ N5 & Model access and capability & Responses and Chat Completions adapters, fixe
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \section{Requirements and Acceptance Evidence}
 \label{app:design:acceptance}
 

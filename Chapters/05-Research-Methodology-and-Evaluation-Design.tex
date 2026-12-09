@@ -296,7 +296,8 @@ coverage, access denial and query failure. Functional tests also covered
 the interface, its access permission, the history and access to the
 controls while the test API was unavailable.
 
-For the comparison, the scoped telemetry and configuration of each case
+Figure~\ref{fig:methodology:case-life} shows the life of a case. For the
+comparison, the scoped telemetry and configuration of each case
 were captured once into a fixed evidence collection, after the ingestion
 wait in Table~\ref{tab:methodology:parameters} and with the same
 selection rules for every case. It holds all bounded observations, not
@@ -305,6 +306,13 @@ tools of all methods queried this collection, so no method gained from
 running later. A query that matched nothing returned a citable
 no-matches receipt. Diagnosis time therefore excludes live ingestion
 delay.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-5-2-case-life.drawio.pdf}
+\caption[Life of a case]{Life of a case. Capture runs once against the live system and freezes the evidence. All three methods are then evaluated offline on the same collection. In Experiment~1, causes are scored without knowing the method (Section~\ref{sec:methodology:scoring}); Experiment~2 was scored by the engineer.}
+\label{fig:methodology:case-life}
+\end{figure}
 
 A run stopped at a submitted result or at the first budget limit, and
 the complete tool and model-call record, final output and stopping reason
@@ -413,6 +421,7 @@ and address, or was not observed. Link counts, path claims in individual
 answers and the failure kinds of wrong answers were not scored.
 
 \subsection{Scoring Procedure}
+\label{sec:methodology:scoring}
 
 \noindent\textbf{Experiment 1 and security views.}
 Scoring had an automatic and a manual part (decision D37). When the

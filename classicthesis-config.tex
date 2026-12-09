@@ -204,6 +204,7 @@
 % 4. Setup floats: tables, (sub)figures, and captions
 % ****************************************************************************************************
 \usepackage{longtable}
+\usepackage{placeins}
 \usepackage{tabularx} % better tables
     \setlength{\extrarowheight}{3pt} % increase table row height
 \newcommand{\tableheadline}[1]{\multicolumn{1}{c}{\spacedlowsmallcaps{#1}}}
@@ -241,6 +242,11 @@
     frame=single,
     rulecolor=\color{aublue}
 }
+\lstdefinelanguage{json}{morestring=[b]", stringstyle=\color{Maroon}, literate={\{}{{\{}}1 {\}}{{\}}}1}
+\lstdefinestyle{code}{basicstyle=\scriptsize\ttfamily, identifierstyle=, numbers=none,
+    keywordstyle=\bfseries\color{RoyalBlue}, stringstyle=\color{Maroon}, commentstyle=\color{Green}\itshape,
+    frame=lines, xleftmargin=0pt, framexleftmargin=0pt, aboveskip=\smallskipamount, captionpos=t}
+\renewcommand{\lstlistingname}{Listing}
 % ****************************************************************************************************             
 
 
