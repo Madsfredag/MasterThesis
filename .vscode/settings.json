@@ -1,5 +1,7 @@
 {
   "latex-workshop.latex.search.rootFiles.include": ["ClassicThesis.tex"],
+  "latex-workshop.latex.outDir": "%DIR%",
+  "latex-workshop.latex.auxDir": "%DIR%/build",
   "latex-workshop.latex.recipes": [
     { "name": "latexmk", "tools": ["latexmk"] }
   ],
@@ -7,8 +9,12 @@
     {
       "name": "latexmk",
       "command": "/Library/TeX/texbin/latexmk",
-      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-pdf", "-outdir=%OUTDIR%", "%DOC%"],
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-pdf", "-outdir=%OUTDIR%", "-auxdir=%AUXDIR%", "%DOC%"],
       "env": { "PATH": "/Library/TeX/texbin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
     }
-  ]
+  ],
+  "files.exclude": {
+    "build": true,
+    "*.synctex.gz": true
+  }
 }

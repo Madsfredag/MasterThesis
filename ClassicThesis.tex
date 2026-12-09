@@ -36,8 +36,6 @@
 %********************************************************************
 % Note: Make all your adjustments in here
 %*******************************************************
-\usepackage{xr-hyper}
-\externaldocument[]{Appendices}
 \input{classicthesis-config}
 \usepackage[
     a4paper,
@@ -98,6 +96,20 @@
 % Back matter
 \cleardoublepage
 \include{FrontBackmatter/Bibliography}
+
+% Appendices (not counted in the page limit)
+\cleardoublepage
+\appendix
+\addtocontents{toc}{\protect\vspace{\bigskipamount}}
+\addcontentsline{toc}{part}{Appendices}
+\input{Appendices/A-Systematic-Literature-Review}
+\input{Appendices/B-Design-Specification}
+\input{Appendices/C-Pilots-and-Model-Selection}
+\input{Appendices/D-Experiment-1}
+\input{Appendices/E-Security-Views}
+\input{Appendices/F-Experiment-2}
+\input{Appendices/G-Decision-Log}
+\input{Appendices/H-Glossary}
 
 \include{FrontBackmatter/Declaration}
 

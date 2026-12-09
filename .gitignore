@@ -11,3 +11,4 @@
 ClassicThesis.pdf
 *.lof
 *.lot
+build/

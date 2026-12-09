@@ -77,7 +77,7 @@ chosen model are not independent of the choice.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Model selection on Experiment~1. Supported-correct score on the
+\caption[Model selection on Experiment~1]{Model selection on Experiment~1. Supported-correct score on the
 seven fault cases per agent method and combined, share of full-evidence
 agent runs whose evidence was fully supported, mean cost per run, and faults asserted on
 the healthy controls (six runs per method). Ranked by the combined
@@ -137,7 +137,7 @@ the multi-agent system were equal on all seven cases.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment~1, supported-correct score per fault case,
+\caption[Experiment~1, supported-correct score per fault case]{Experiment~1, supported-correct score per fault case,
 gpt-6.1-sol-eu. Each value is the share of runs of the case that were
 supported-correct (rule-based one value per case, agents three runs).
 Jointly correct gave the same values. Per-case results for all models are
@@ -238,7 +238,7 @@ run was partly correct.
 \legend{Correct, Partly correct, Incorrect, Abstained}
 \end{axis}
 \end{tikzpicture}
-\caption{Experiment~1, outcome kinds per method on the seven fault cases,
+\caption[Experiment~1, outcome kinds per method]{Experiment~1, outcome kinds per method on the seven fault cases,
 gpt-6.1-sol-eu. Rule-based 7 runs, agents 21 runs each. No run ended in an
 operational failure.}
 \label{fig:results:outcomes}
@@ -291,7 +291,7 @@ median run took 124\,s against 42.5\,s.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment~1 resource use per run, gpt-6.1-sol-eu, all 13
+\caption[Experiment~1, resource use per run]{Experiment~1 resource use per run, gpt-6.1-sol-eu, all 13
 variants. Medians, with minimum and maximum for time and input tokens.
 The rule-based procedure uses no model. Details are in
 Table~\ref{tab:app:exp1:resources}.}
@@ -362,7 +362,7 @@ stops, errors or invalid output. The median run took 29.1\,s on e-09 and
 
 \begin{table}[htbp]
 \centering\small
-\caption{Security views, single agent, gpt-6.1-sol-eu, ten runs per row.
+\caption[Security views, single agent]{Security views, single agent, gpt-6.1-sol-eu, ten runs per row.
 In e-09 a Cloudflare rule blocked the requests, and in e-10 the firewall.
 Input tokens are medians with minimum and maximum. For the withheld rows,
 the count is of appropriate answers.}
@@ -431,7 +431,7 @@ scores.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment~2 scores against the key of the Norlys engineer,
+\caption[Experiment~2 scores against the engineer's key]{Experiment~2 scores against the key of the Norlys engineer,
 gpt-6.1-sol-eu. The outcome kind is given in brackets where it differs
 from the score. Full answers are summarised in
 Table~\ref{tab:app:exp2:scores}.}

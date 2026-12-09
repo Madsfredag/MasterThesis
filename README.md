@@ -19,7 +19,7 @@ The review does not claim exhaustive coverage or a universally best agent.
 See [the decisions from 21 October 2026](SUPERVISOR-MEETING-2026-10-21.md).
 The emphasis is on evidence for evaluation criteria and then agent design.
 
-Build the report with `latexmk -pdf ClassicThesis.tex`.
+Build the report with `latexmk -pdf -auxdir=build ClassicThesis.tex`. The appendices are part of the same PDF, after the bibliography. Helper files go in `build/`.
 The existing template uses the BibTeX backend configured in
 `classicthesis-config.tex`.
 

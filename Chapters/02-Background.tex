@@ -47,7 +47,7 @@ resulting observation and change boundaries.
         height=0.82\textheight,
         keepaspectratio
     ]{gfx/figures/fig-2-1-request-path.drawio.pdf}
-    \caption{A generic request path and examples of the telemetry that each
+    \caption[A generic request path and its telemetry]{A generic request path and examples of the telemetry that each
     layer can produce. Each layer observes only its own part of the request.}
     \label{fig:background-request-path}
 \end{figure}
@@ -437,7 +437,7 @@ steps can build on \parencite{sumers2024coala}.
 \draw[flow] (model) -- node[lab, left, text width=2.6cm, align=right]
   {no further call, or budget reached} (answer);
 \end{tikzpicture}
-\caption{The agent loop. The model requests tool calls, the application
+\caption[The agent loop]{The agent loop. The model requests tool calls, the application
 executes them and returns the results, until the model gives a final
 answer or a budget is reached.}
 \label{fig:background:agent-loop}
@@ -493,7 +493,7 @@ calls.
 \draw[flow] (s1) -- (u1); \draw[flow] (s2) -- (u2); \draw[flow] (s3) -- (u3);
 \draw[dashed, gray] (4.0,1.1) -- (4.0,-2.9);
 \end{tikzpicture}
-\caption{A single agent with all tools (left) and a multi-agent system in
+\caption[Single agent and multi-agent system]{A single agent with all tools (left) and a multi-agent system in
 which a coordinator delegates to specialists that each hold a subset of
 the tools (right). The tools shown are examples.}
 \label{fig:background:single-multi}

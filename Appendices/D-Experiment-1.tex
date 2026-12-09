@@ -16,7 +16,7 @@ tables follow.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment~1 cases. Case e-04 (CPU pressure) was dropped because
+\caption[Experiment~1 cases]{Experiment~1 cases. Case e-04 (CPU pressure) was dropped because
 the reduced CPU and memory did not slow the I/O-bound application: even
 256 parallel requests had a median response time of 0.48\,s, below the
 1\,s limit for a slow response.}
@@ -49,7 +49,7 @@ remaining evidence shows.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Model ranking under the pre-registered rule. Correctness is the mean
+\caption[Model ranking under the pre-registered rule]{Model ranking under the pre-registered rule. Correctness is the mean
 supported-correct score over fault cases, averaged over both agent methods.
 Evidence supported is the share of full-evidence agent runs with fully
 supported evidence.}
@@ -78,7 +78,7 @@ score is lower.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Supported-correct score per case for gpt-6.1-sol-eu. Agent methods
+\caption[Supported-correct score per case for gpt-6.1-sol-eu]{Supported-correct score per case for gpt-6.1-sol-eu. Agent methods
 have three runs per case. The baseline result is counted once.}
 \label{tab:app:exp1:percase}
 \begin{tabular}{@{}llrrr@{}}
@@ -137,7 +137,7 @@ Multi-agent & 6 & 0 & 0 & 6 \\
 
 \begin{table}[htbp]
 \centering\small
-\caption{Reduced-evidence variants for gpt-6.1-sol-eu. An unsupported
+\caption[Reduced-evidence variants for gpt-6.1-sol-eu]{Reduced-evidence variants for gpt-6.1-sol-eu. An unsupported
 assertion is a fault or no-fault answer whose evidence was not scored as
 fully supported.}
 \label{tab:app:exp1:reduced}
@@ -159,7 +159,7 @@ e-10 without Firewall & All methods & 7 & 7 & 0 \\
 
 \begin{table}[htbp]
 \centering\small
-\caption{Resource use for gpt-6.1-sol-eu over all non-ablation runs. Values
+\caption[Resource use for gpt-6.1-sol-eu]{Resource use for gpt-6.1-sol-eu over all non-ablation runs. Values
 are medians with minimum and maximum. No run hit a budget limit or failed.}
 \label{tab:app:exp1:resources}
 \begin{tabularx}{\textwidth}{@{}lrXXrr@{}}
