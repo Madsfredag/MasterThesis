@@ -1,0 +1,43 @@
+% Appendices to the thesis, compiled as a separate PDF.
+\RequirePackage{fix-cm}
+\documentclass[ oneside,openany,titlepage,numbers=noenddot,headinclude,%
+                footinclude=true,cleardoublepage=empty,abstractoff,%
+                BCOR=5mm,paper=a4,fontsize=11pt,%
+                ngerman,british,%
+                ]{scrreprt}
+\usepackage{xr-hyper}
+\externaldocument[]{ClassicThesis}
+\input{classicthesis-config}
+\usepackage[a4paper,left=28.5mm,right=28.5mm,top=25mm,bottom=25mm,includeheadfoot]{geometry}
+\addbibresource{Bibliography.bib}
+\def\mySubtitle{Appendices\xspace}
+
+\begin{document}
+\frenchspacing
+\raggedbottom
+\selectlanguage{british}
+
+\hypersetup{pageanchor=false}
+\input{FrontBackmatter/Titlepage}
+
+\cleardoublepage
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\pagestyle{scrheadings}
+\include{FrontBackmatter/Contents}
+
+\cleardoublepage
+\pagenumbering{arabic}
+\appendix
+\input{Appendices/A-Systematic-Literature-Review}
+\input{Appendices/B-Design-Specification}
+\input{Appendices/C-Pilots-and-Model-Selection}
+\input{Appendices/D-Experiment-1}
+\input{Appendices/E-Security-Views}
+\input{Appendices/F-Experiment-2}
+\input{Appendices/G-Decision-Log}
+\input{Appendices/H-Glossary}
+
+\cleardoublepage
+\include{FrontBackmatter/Bibliography}
+\end{document}

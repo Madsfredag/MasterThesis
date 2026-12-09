@@ -232,7 +232,7 @@ behaviour, rather than rely only on absent errors. Any confidence
 indication shall explain its basis and shall not be treated as a
 probability of correctness without validation.
 
-\noindent\textbf{F8: Operator interaction and history.}
+\noindent\textbf{F5: Operator interaction and history.}
 A dedicated PoC web interface shall allow an operator to send test requests
 through the configured application hostname and inspect their responses,
 timestamps and durations. It shall accept an endpoint and time window for
@@ -241,7 +241,7 @@ Past investigations shall remain accessible in the investigation history.
 Access shall require an Entra ID permission. These controls preserve the
 investigation workflow in Norlys AC-6 within the dedicated interface.
 
-\noindent\textbf{F9: Repeatable cases and independent evaluation.}
+\noindent\textbf{F6: Repeatable cases and independent evaluation.}
 A fault-injection harness shall provide repeatable setup and reset of
 authorised faults. Known development faults and healthy cases shall support
 implementation checks and refinement of the diagnostic approaches. Final
@@ -369,9 +369,9 @@ F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-
 \addlinespace
 F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
 \addlinespace
-F8 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
+F5 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
 \addlinespace
-F9 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and final cases are separate. Methods are fixed before testing on cases hidden from the developer. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and incomplete-evidence cases. \\
+F6 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and final cases are separate. Methods are fixed before testing on cases hidden from the developer. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and incomplete-evidence cases. \\
 \addlinespace
 N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
 \addlinespace
