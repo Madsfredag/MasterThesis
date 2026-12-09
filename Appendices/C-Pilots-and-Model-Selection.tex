@@ -1,0 +1,130 @@
+\chapter{Model Selection and Pilots}
+\label{app:pilots}
+\automark[section]{chapter}
+
+This appendix documents how the five candidate models were selected and
+how the three pilot runs fixed the budget, the repetitions and the
+harness before Experiment~1. The rules for turning pilot results into
+values were written down before each pilot was run.
+
+\section{Model Eligibility}
+\label{app:pilots:eligibility}
+
+The comparison was made on 16 November 2026 against the Azure AI Foundry
+catalogue for Sweden Central, which is where the project resource is
+located. The other seven EU regions were also checked. The unit is a
+catalogue entry, meaning a model name with a version. An earlier funnel
+from 11 November used three filters that did not follow from any
+requirement: support after July 2027, general availability only and
+removal of superseded versions. It was replaced, and these properties
+were recorded as attributes instead.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hard requirements for an eligible model.}
+\label{tab:app:pilots:req}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+ID & Requirement & Basis \\
+\midrule
+R1 & Inference stays in the EU on a pay-per-token deployment (Data Zone Standard EU or regional Standard) & N2, Norlys direction \\
+R2 & Generates text and supports tool calling & N5, tool loop \\
+R3 & Can be newly deployed now, not deprecated or retiring before the evaluation & Practical \\
+R4 & One fixed model per deployment, no request routing & N5, reproducibility \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Model funnel, Sweden Central, 16 November 2026.}
+\label{tab:app:pilots:funnel}
+\begin{tabularx}{\textwidth}{@{}lrrX@{}}
+\toprule
+Step & Entries & Removed & Note \\
+\midrule
+Text-generating entries & 130 & & 104 model names \\
+R1 EU pay-per-token & 35 & 95 & 91 with no EU option, 4 EU only as reserved capacity \\
+R2 text and tools & 32 & 3 & Two rerankers and one model without tool calling \\
+R3 deployable now & 25 & 7 & Four models retiring 19 November 2026, three deprecated \\
+R4 fixed model & 22 & 3 & Model-router versions \\
+Pilot shortlist & 5 & 17 & Price tiers and more than one publisher \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+R1 is the binding constraint. All Anthropic, xAI, Meta and Microsoft
+models, among others, had no EU pay-per-token option in the catalogue.
+Only OpenAI, DeepSeek and Mistral AI models remained. This limits how far
+the results generalise to other model families. Reserved-capacity
+deployments also keep processing in the EU, but they are billed per hour
+whether used or not, at roughly \$13,000 per month for a small deployment,
+so they were not shortlisted for cost.
+
+The shortlist covers three price tiers and three publishers:
+gpt-6-luna (low cost, also the development model), gpt-6.1-terra (mid),
+gpt-6.1-sol (high), DeepSeek-V4-Flash (non-OpenAI, low cost) and
+Mistral-Large-3 (EU-headquartered publisher). gpt-6-astra was eligible but
+costs about one hundred times as much per investigation as gpt-6-luna and
+would only have been added if the pilot had shown a ceiling effect. The
+two non-OpenAI models needed a second API adapter, which was treated as
+engineering work, not as a reason to exclude them.
+
+\section{Pilots}
+\label{app:pilots:runs}
+
+All pilots used the five development cases d-01 to d-05, all three
+methods unless noted, and the same neutral symptom for every case:
+\enquote{Users report that GET /api/items is not working as expected.}
+Case d-01 is healthy and works as a control.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Pilot runs on 30 November and 1 December 2026.}
+\label{tab:app:pilots:pilots}
+\begin{tabularx}{\textwidth}{@{}lrXX@{}}
+\toprule
+Pilot & Runs & Outcome & Consequence \\
+\midrule
+pilot-1 & 160 & All 30 Mistral runs failed on message order. 85 of 150 agent runs had evidence requests refused because of rounding at the window edge. Many runs hit the generous limits. & Two harness faults fixed. Numbers not used for any value. Limits raised. \\
+pilot-2 & 160 & 129 finished, 17 refused as invalid diagnoses, 14 stopped at the budget. No model errors. & Budget, repetitions and baseline repetitions fixed by the rules. Absence claims could not cite evidence, a harness gap. \\
+pilot-3 & 50 & Agent methods only, one repetition, final budget. 46 finished, 3 stopped at a limit, 1 dropped connection. No invalid diagnoses, 200 cited no-match receipts. & Fix confirmed. All five models kept. Retry added for dropped model calls. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The budget rule took, for each limit, the highest value in a finished
+pilot-2 agent run, multiplied it by 1.5, rounded it up and capped it at
+the pilot-2 limit. Table~\ref{tab:app:pilots:budget} shows the result.
+Three of the five limits are capped, so model calls and input tokens can
+still stop a run. Twelve of the 14 budget stops in pilot-2 were DeepSeek
+runs. Such stops count as operational failures in Experiment~1.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Budget derived from pilot-2 and used in all later experiments.}
+\label{tab:app:pilots:budget}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Limit & Highest in pilot-2 & $\times$1.5 rounded & Used \\
+\midrule
+Tool calls & 45 & 70 & 60 \\
+Model calls & 45 & 70 & 45 \\
+Input tokens & 777,490 & 1,170,000 & 800,000 \\
+Output tokens & 34,777 & 60,000 & 60,000 \\
+Duration & 363~s & 10~min & 10~min \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The median pilot-2 run took 91.9 seconds. With three repetitions per
+agent run, Experiment~1 would stay below the 48-hour limit as long as it
+had at most 58 case variants, so three repetitions were kept. Both
+baseline runs gave the same diagnosis for every development case, so the
+baseline repeatability check uses two runs. The firewall view
+\texttt{WithDecision} was fixed beforehand, because the development cases
+contain no firewall fault and cannot compare views.
+
+The model for Experiment~2 and the security-view comparison was chosen
+from the Experiment~1 results, not from the pilots. The pilots only
+decided which models could finish a run (Appendix~\ref{app:experiment-1}).

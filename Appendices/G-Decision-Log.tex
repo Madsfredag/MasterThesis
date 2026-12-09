@@ -1,0 +1,162 @@
+\chapter{Decision Log}
+\label{app:decision-log}
+\automark[section]{chapter}
+
+This appendix lists the material decisions behind the thesis in the
+order they were made. Each row names the decision, the alternatives that
+were considered, the evidence or event that triggered it and what it
+changed. The phase column uses short labels: Scope for problem and requirements work, Build for implementation, Model for model selection and Exp.\ for experiments. Routine engineering is left out unless it changed the research.
+Dates marked c.\ are approximate and are inferred from the dated working
+notes around them. The working notes, meeting minutes and pull requests
+behind each row are kept in the project archive.
+
+\section{How the Decisions Connect}
+\label{app:decision-log:thread}
+
+The supervisors narrowed a broad project idea (D01) and pointed the
+literature review at how agents are evaluated (D02). This led to a design
+in which all methods share tools, evidence and budget (D10). The Norlys
+requirement for EU processing turned model choice into a documented
+funnel and a five-model shortlist (D14, D17, D18), which made the model a
+variable in Experiment~1 (D22). The need to find the best method before
+testing it independently created two experiments (D20), and the
+supervisors asked for all three methods in both and for measures agreed in
+advance (D25, D26, D28). Removing remediation left four research
+questions on diagnosis only (D29).
+
+Pilot data set the budget and repetitions (D33). Time and token limits
+led to a smaller case set and simpler blind scoring (D36, D37). The
+security cases depended on infrastructure the author did not control.
+e-10 was dropped, restored with help from the network team and became
+measurable only after the evidence layer read application-rule denies
+(D38, D40, D41). With e-09 this made the security-view comparison
+possible (D44, D45). Experiment~2 was captured blind (D47) and scored
+against a Norlys engineer's key (D50, D51). Finally, the process itself
+became a thread of the thesis (D53).
+
+\section{Decisions}
+\label{app:decision-log:table}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+\caption{Decision log.}\label{tab:app:decision-log}\\
+\toprule
+ID & Date & Phase & Decision & Alternatives & Trigger or evidence & Consequence \\
+\midrule
+\endfirsthead
+\toprule
+ID & Date & Phase & Decision & Alternatives & Trigger or evidence & Consequence \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+D01 & 31 Aug--1 Sep 2026 & Scope & Narrow the broad project idea to its most interesting part, and frame it as a problem statement split into research questions. Start with research on existing work (PRISMA) and with the data Norlys can actually provide. & The full vision: collect logs from Cloudflare, firewall, platform and application, show them in Grafana or Cybertron, and let AI fix faults and open pull requests with a human in the loop. & Supervisors said the idea was too broad for a thesis. Norlys asked the author to start from their task description and to check available data with Prashanth. & The thesis became a narrow, deep study with a problem statement and RQs, and data access shaped the scope from the start. \\
+\addlinespace
+D02 & 21 Oct 2026 & SLR & Use the approved review question on how LLM-based agents use operational telemetry to diagnose faults, and prioritise how agents are evaluated. The full SLR goes in an appendix, with key results in the main text. & A fixed set of 5--15 core studies (rejected as a cap). Agent design as the main focus. & Supervisor meeting: the review should give concrete criteria to compare and choose an agent method. & Evaluation methods, baselines, measures and limitations became the main extraction items, and later shaped the measures in Chapter 5. \\
+\addlinespace
+D03 & 21 Oct 2026 & SLR & Keep a single agent and a coordinator with specialists as provisional candidates, not a fixed comparison or winner. Consider traditional ML as an alternative or at least analyse it. & Committing to one architecture. Replacing the LLM approach with ML. & Supervisor meeting, with a recommendation from Christian on ML. & The method comparison was kept open until the evidence supported it. It later became rule-based versus single agent versus multi-agent (D25). \\
+\addlinespace
+D04 & c. 29 Oct 2026 & SLR & Report unretrieved reports as ``not retrieved'' under PRISMA 2020 and declare them as a limitation, instead of excluding them with exclusion codes. & Exclude them with codes. Retrieve the on-theme ones. & PRISMA 2020 reporting rules. & The SLR flow diagram and Appendix A report retrieval honestly, with a stated limitation. \\
+\addlinespace
+D05 & c. 30 Oct 2026 & SLR & Check AI-assisted screening with an author-check workbook and a ``Reviewed'' safeguard. The author checked 113 full-text and 176 title/abstract decisions and changed none. Keep one honest declaration of Copilot tool use. & Accept the assisted decisions without a check. Leave out the declaration. & Supervisor-style audit of the SLR. & The screening is traceable to the author. SLR0331 was recoded as E3 and SLR0445 as E2 during the check. \\
+\addlinespace
+D06 & c. 30 Oct 2026 & SLR & Count a network as in scope when it carries or hosts cloud services, but not optical transport-layer control. Treat records SLR0057 and SLR0266 as separate studies, following the Cochrane Handbook. & Broader or narrower network scope. Merging the two records. & Borderline records found during the spot-check. & Inclusion rules are stated and reproducible in Appendix A. \\
+\addlinespace
+D07 & c. 31 Oct--5 Nov 2026 & Scope & Handle the ``non-production'' wording with care, because the app is non-production but the network telemetry comes from production firewalls (about 7.4M rows a day). Drop Global Secure Access from the framing. & Keep calling the whole setting non-production. & Feasibility check of Chapter 4 against the landing zone. & Led to the later problem statement without ``non-production'' (D28) and to the change boundary text in Chapters 1 and 4. \\
+\addlinespace
+D08 & c. 5 Nov 2026 & Scope & Common-thread rule: every design decision must cite the SLR finding or Norlys requirement behind it, and state any departure. Add missing SLR lessons (evidence representation, hypothesis verification, backbone model matters more than framework). & Design from engineering judgement alone. & Gap between Chapter 3 findings and the planned design. & Design chapters link each choice to evidence. This later became the process thread in the thesis (D53). \\
+\addlinespace
+D09 & c. 5 Nov 2026 & Design & Keep the app on Application Insights rather than the OpenTelemetry collector. & Route app telemetry through the OTel collector. & Norlys spec AC-3. & The application evidence source is Application Insights for all methods. \\
+\addlinespace
+D10 & c. 5--11 Nov 2026 & Design & Build the proof of concept ``as an experiment'': all methods share the same tools, evidence and budget, and the shared tool layer and budget are built first. & Build each method with its own tools and limits. & Fair comparison requirement, and the SLR finding that budget-matched comparisons are rare. & Differences between methods can be attributed to the method, not to tools or budget. \\
+\addlinespace
+D11 & c. 5 Nov 2026 & Design & Multi-agent design follows the spec: an orchestrator plus one specialist per evidence source. & The Chapter 6 two-specialist grouping, kept as an untested alternative. & Norlys spec. & Defines the multi-agent method used in both experiments. The alternative grouping is a stated limitation. \\
+\addlinespace
+D12 & c. 5 Nov 2026 & Design & Inject faults through the GitHub settings pipeline with allowlisted settings. Cloudflare faults are manual with a written instruction. & Manual changes in the portal. & Reproducibility and a clean reset. & Each case has a defined injection and reset. \\
+\addlinespace
+D13 & c. 10--11 Nov 2026 & Design & Store evidence and runs in Blob storage with a private endpoint. Table storage was rejected because of its 1 MiB limit. Resource Health was dropped as an evidence source. & Table storage. Local files first, Blob later. Keeping Resource Health. & Table entity limit. Resource Health is not supported for Container Apps. Blob storage was chosen directly. & Captured evidence is stored once and replayed by every method. \\
+\addlinespace
+D14 & 11 Nov 2026 & Model & Choose the model by a documented comparison of the Azure catalogue, not by preference. The first funnel went from 184 entries to 6 candidates and excluded Claude because it had no EU processing option. & Pick a familiar model. & Need for an evidence-backed choice. & Model choice became a thesis item with its own evidence. Superseded by D17. \\
+\addlinespace
+D15 & c. 12 Nov 2026 & Build & Use only synthetic data for model calls while the deployment was GlobalStandard. The runner refuses real evidence for any non-EU deployment. & Send real telemetry to the Global deployment. & Processing location was not yet confirmed as EU. & Protects Norlys data and enforces the EU rule in code. \\
+\addlinespace
+D16 & c. 12 Nov 2026 & Build & Do not add a per-specialist tool cap after the first multi-agent pilot, where the Application specialist used 11 of 12 tool calls. & Add a cap for the multi-agent system only. & Pilot observation. & Avoids tuning one method more than the others. \\
+\addlinespace
+D17 & 16 Nov 2026 & Model & Make EU processing a hard requirement and replace the old filters with requirements R1--R4. Lifecycle, preview status and superseded versions are recorded, not used to exclude. 130 entries gave 22 eligible models. & The 11 November funnel with its ``supported after July 2027'', ``GA only'' and ``latest version only'' filters. & The Norlys project lead said EU processing depends on the model and asked for an EU-hosted model. Requirement N2. & Model eligibility is traceable to thesis requirements. \\
+\addlinespace
+D18 & 16 Nov 2026 & Model & Use gpt-6-luna on DataZoneStandard for development, and take five models to the pilot: gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol, DeepSeek-V4-Flash and Mistral-Large-3. & Choosing the final model from the catalogue alone. & Catalogue does not show diagnostic quality, a pilot is needed. & All five models later ran in Experiment 1 (D22). \\
+\addlinespace
+D19 & 17 Nov 2026 & Model & No masking of evidence fields. Secrets, authentication headers and cookies are still never collected. & Masking fields before they reach the model. & Decision by Norlys on 17 November. & Evidence reaches the EU Data Zone deployment unmasked, which keeps the evidence complete. \\
+\addlinespace
+D20 & 18 Nov 2026 & Design & Run two experiments. Experiment 1 compares methods and models on the author's own cases. Experiment 2 tests the result on unseen faults written by Norlys. & One experiment on the custodian's cases only. & The best method had to be found before it could be tested independently. & Created the structure of RQ3 and RQ4. \\
+\addlinespace
+D21 & c. 12--19 Nov 2026 & Design & Use the author's own written procedure as the rule-based baseline, with thresholds from live data (normal is at most 3 warnings per hour). After review it was found optimistic, extended with checks for slow requests, resource pressure and restarts, and frozen with a hash as version 2026-11-19.1. Its build cost is reported. & A baseline reviewed or written by Norlys. Leaving the baseline unfrozen. & Review of the baseline against the cases. & The baseline is a fixed, documented comparison point and its limits are stated. \\
+\addlinespace
+D22 & c. 18 Nov 2026 & Model & Test all five shortlisted models in Experiment 1 with both agent methods. & Pick one model before Experiment 1. & Model choice could matter more than the framework (SLR lesson in D08). & RQ3 includes how much the model affects the two agent methods. \\
+\addlinespace
+D23 & 19 Nov 2026 & Design & Fix the case catalogue: development cases d-01..d-05 for the pilot only, Experiment 1 cases e-01..e-10 with e-10 conditional on a firewall rule. e-05 uses an audit crash because memory faults were unreliable. A failing health probe was ruled out. No case may be reused across plans. & Out-of-memory fault for e-05. A health-probe fault. NSG and certificate faults. & Feasibility checks. Microsoft Learn on revisions. Landing zone ownership. & Defines the fault set for RQ3 and keeps pilot and experiment cases apart. \\
+\addlinespace
+D24 & 20 Nov 2026 & Pilots & Treat strict tool schemas as a harness fix, not a model result. After the fix, Mistral stays in the pilot. & Dropping DeepSeek and Mistral after the first model check. & Both failed partly because tool schemas were not strict, a harness confound. & Model results are not confounded by the harness. \\
+\addlinespace
+D25 & 25 Nov 2026 & Design & Run all three methods in Experiment 2, lock the methods before it and agree the measures in advance. & Run only the best method in Experiment 2. & Supervisors' reply (AD1, AD2). & The question became whether the ranking holds on a Norlys engineer's faults (RQ4). The measures list was written down before Experiment 1. \\
+\addlinespace
+D26 & 25 Nov 2026 & Model & Use one shared model for later work, chosen by a rule fixed before Experiment 1: best supported-correct averaged over both agent methods, then evidence support, then cost, then median time. & A separate model per method. Choosing the model by judgement. & Need for a fair and pre-registered choice. & The model choice is reproducible (D43). \\
+\addlinespace
+D27 & 25 Nov 2026 & RQ2 views & Run the firewall evidence comparison (RQ2) after the model is chosen, with that model and the single agent. & Running it with all models or both agent methods. & Keep RQ2 focused on the evidence. & RQ2 became a separate study after Experiment 1 (D44). \\
+\addlinespace
+D28 & 25 Nov 2026 & Writing & Rewrite the problem statement as P-B, which does not assume that a multi-agent system is the answer and drops ``non-production''. & P-A (built around the comparison) and P-C (short, open). Keeping the multi-agent wording. & The old statement assumed the result Experiment 1 was meant to find. Supervisors allowed the change (AD2). & The problem statement and RQs match the two experiments. \\
+\addlinespace
+D29 & 25--26 Nov 2026 & Writing & Remove remediation completely from the thesis and the proof of concept. RQ5 is deleted. Title T1 chosen, author-year citations used. & Keep RQ5. Keep a narrower remediation allowlist of Container App changes through the pipeline (decided 19 Nov). & A supervisor said remediation did not fit the rest and was filler. Norlys approved the removal. & Four RQs remain. Remediation text, three remediation requirements and the remediation code in the proof of concept were removed. \\
+\addlinespace
+D30 & 25--26 Nov 2026 & Writing & State as a limitation that only the chosen model runs in Experiment 2, so nothing can be said about the other models on a Norlys engineer's faults. & Running all models in Experiment 2. & Supervisor remark at the meeting. & Limitation added to the thesis. \\
+\addlinespace
+D31 & 27 Nov 2026 & Build & Capture each case at least 15 minutes after the fault requests and before the reset, using a single run-case command. & Capture after reset or immediately. & ARM snapshots show current state, so a late capture would miss the fault. & Captured evidence reflects the fault state. \\
+\addlinespace
+D32 & 27--30 Nov 2026 & Pilots & The pilot checks that every model can finish a run and sets budget and repetitions. It does not choose the model. & Use pilot results to choose the model. & Keep model choice for the pre-registered rule (D26). & Pilot cases d-01..d-05 do not influence the model choice. \\
+\addlinespace
+D33 & 30 Nov--1 Dec 2026 & Pilots & Set the Experiment 1 budget from pilot 2: 60 tool calls, 45 model calls, 800k input tokens, 60k output tokens and 10 minutes. 3 repetitions for agents, 2 for the baseline, and WithDecision as the default firewall view. & Pilot 1 budget of 40/\allowbreak 30/\allowbreak 500k/\allowbreak 50k/\allowbreak 15 min. & Pilot 1 showed harness faults and runs stopping on budget. Pilot 2 ran with a larger budget. Mistral single agent had 11 of 15 runs invalid. & Budget and repetitions are justified by pilot data. \\
+\addlinespace
+D34 & 30 Nov 2026 & Writing & Background (Chapter 2) must not contain SLR findings. Diagrams are drawn once the system is locked. RQ4 is worded as ``previously unseen faults designed independently at Norlys''. & Mixing background and state of the art. & Chapter 2 review and thread map. & Clear split between Chapter 2 and Chapter 3, and one fixed RQ4 wording across chapters. \\
+\addlinespace
+D35 & 1 Dec 2026 & Exp.~1 & Get written Norlys permission for the two security faults and scope them narrowly: e-09 to \texttt{poc.\allowbreak monitoring.\allowbreak norlys.dev} and \texttt{/api/items}, e-10 to the test path, both removed after capture. & Keep the change boundary and drop e-09 and e-10, which would leave Experiment 1 without a security fault. & Thread map found that e-09 and e-10 broke the stated change boundary. & Chapters 1 and 4 reworded. RQ2 keeps security faults. \\
+\addlinespace
+D36 & 1 Dec 2026 & Exp.~1 & Reduce Experiment 1 to 10 cases plus 4 robustness variants. Make absence of evidence citable with a no-matches receipt, checked in a short pilot 3 (agents only, 1 repetition). & About 48 hours of runs. & Time and token budget. & Experiment 1 fits the schedule, and ``no data'' answers can be scored. \\
+\addlinespace
+D37 & 1 Dec 2026 & Exp.~1 & Use simple scoring: outcome, component and decisive evidence are checked automatically, and the author hand-marks ``cause correct'' blind to method and model. & A manual Norlys reviewer. A full automatic scorer (started, then abandoned as too comprehensive). & Token budget (about 10\% used) and time pressure. & Scoring is feasible and blind. The cause judgement rests on one scorer, which is a limitation. \\
+\addlinespace
+D38 & 1 Dec 2026 & Exp.~1 & Drop e-10. First it was redesigned as an ingress block because the private endpoint bypasses the firewall, then dropped because the author has no write rights and self-service allows only Allow rules. e-09 was confirmed feasible. & Outbound dependency block (original e-10). & Pre-check of the traffic path and of rights in the firewall policy. & Experiment 1 temporarily had only one security fault. Reversed by D40. \\
+\addlinespace
+D39 & 2 Dec 2026 & Exp.~1 & Drop e-04 (CPU limit). Split Experiment 1 into 1a (288 runs) and 1b (e-09). Prices taken from the Azure retail prices API. & Keep e-04. Run everything as one plan. & The CPU limit caused no slowness because the app is I/O-bound. The Cloudflare change could not be approved that evening. & Nine fault and healthy cases remained before e-10 came back. The split explains the plan names in the results. \\
+\addlinespace
+D40 & 2--3 Dec 2026 & Exp.~1 & Restore e-10 after the network team offered a temporary rule change. Because the app shared its ingress IP with the OTel collector, move the app temporarily to cpManResQA-D and capture e-10 there as plan 1c. & Move the collector instead (declined). A combined block. & Network team offer. A block on the shared IP would also stop Logpush. & e-10 is captured under a different system context, which is recorded with the case. \\
+\addlinespace
+D41 & 3 Dec 2026 & Exp.~1 & Read firewall denies from application-rule logs as well as network-rule logs, for both the agents and the baseline. e-10 is injected by removing the Allow application rule, so the default deny appears. & Assume spoke traffic bypasses the firewall and ask for routing changes. & Reading the hub config showed the traffic passes the firewall as an application rule, whose logs have no destination IP. The earlier ``bypass'' diagnosis was wrong. & e-10 captured with 35 deny records. The evidence change applies equally to all methods. Infrastructure reverted. \\
+\addlinespace
+D42 & 3--4 Dec 2026 & Exp.~1 & e-06 scoring rule: accept answers that name \texttt{itemz} or the table-name setting, score a generic TableNotFound as no, and score the diagnosis separately from the suggested fix. Keep the rule generic in Chapter 5. & A case-specific sentence in the thesis. & Borderline answers found while hand-scoring. & Hand scoring follows one stated rule. \\
+\addlinespace
+D43 & 4 Dec 2026 & Model & Choose gpt-6.1-sol-eu by the model rule. Correctness 0.57, ahead of deepseek-v4-flash-eu 0.55, gpt-6.1-terra-eu 0.52, gpt-6-luna-eu 0.50 and mistral-large-3-eu 0.40. & The other four models. & Experiment 1 results (416 runs over 1a, 1b, 1c). & The chosen model is used in the security-view study and Experiment 2. \\
+\addlinespace
+D44 & 3--6 Dec 2026 & RQ2 views & Strengthen RQ2 with a security-view study on e-09 (hiding the Cloudflare decision field) and e-10 (firewall views from plan 1c), 10 repetitions each, no second fault, plus a descriptive evidence-use analysis of Experiment 1. State that these parts were defined after Experiment 1 scoring but before any security-view run. & One firewall comparison on e-10 only, or on 1a cases, which held only Allow records. Adding a second fault. & The protocol pointed the comparison at plan 1a by mistake. A one-case comparison was thin. The author wanted a comparison that could answer examiner questions. & Both cases scored 0.00 with connections only and 1.00 when the decision field was shown. The timing of the design is reported honestly. \\
+\addlinespace
+D45 & c. 6 Dec 2026 & RQ2 views & Run the security views with the single agent only. RQ2 is about evidence, so only the evidence may vary. In the multi-agent system, delegation and hand-over would also shape a view's effect. & Adding the multi-agent system. Justifying the choice by cost or runtime. & With gpt-6.1-sol-eu both methods were 3 of 3 on e-09 and e-10 in Experiment 1. & A reasoned scope choice written into Chapter 5 and the protocol. \\
+\addlinespace
+D46 & 8 Dec 2026 & Exp.~2 & Move the app permanently to cpManResQA-D and leave it there. & Switching the route back and forth between environments. & A Norlys Norlys engineer needed the route to point at the test app in that landing zone before the tests. & Experiment 2 runs in a different environment from Experiment 1, stated as a validity point in Chapter 5. \\
+\addlinespace
+D47 & 8 Dec 2026 & Exp.~2 & Capture Experiment 2 cases blind: a Norlys engineer injects each fault by hand, the author captures and runs all three methods without knowing the fault, and a Norlys engineer supplies the keys and groups afterwards. One plan per case (2a, 2b, 2c). & A Norlys engineer runs capture with a private case file. One plan for all cases. & A Norlys engineer had already injected fault 1 by hand. The runner never shows the case definition to the methods, so a blind case file is valid. & Experiment 2 is blind to the developer, which supports RQ4. \\
+\addlinespace
+D48 & 8 Dec 2026 & Exp.~2 & Do not run a human-check arm. An AI-assisted human check was considered, but it could not be reported as an unaided human result. A disclosed human-plus-assistant arm was planned and then dropped. & An undisclosed AI-assisted human result. A disclosed assisted arm. & A Norlys engineer's blind human-baseline tester guide asked for a human baseline. & Only the rule-based, single agent and multi-agent methods remain in Experiment 2. The human baseline is reported as a scope difference. \\
+\addlinespace
+D49 & 8 Dec 2026 & Exp.~2 & Do not re-run n-02 with a longer time window. Keep the old app running so all three faults run under the same conditions. Offer only an optional, clearly labelled non-blind sensitivity analysis. & Re-run n-02 with a wider capture window. & The change query did not cover the DNS zone at all, the case was no longer blind, and conditions had to stay consistent. & The blind results stand as captured, and evidence-coverage gaps are reported as findings. \\
+\addlinespace
+D50 & 9 Dec 2026 & Exp.~2 & Score Experiment 2 against a Norlys engineer's key (correct, partly correct, incorrect). Parts of the key about detection, alerting, recovery and a human baseline are reported as a scope difference. & Score only with the thesis protocol. & The key describes a full monitoring product, which is out of scope. & n-01 and n-02: rule-based incorrect, both AI methods inconclusive. Tokens per run show multi-agent costing about twice the single agent. \\
+\addlinespace
+D51 & 9 Dec 2026 & Exp.~2 & Rescore n-03 as correct for all 8 runs, based on a Norlys engineer's expert judgement that what matters is that the Container App itself has the fault. The strict reading of the key (``partly correct'') is kept as a sensitivity note. & Keep the strict reading of the written key as the primary score. & The key's author judged the answers correct after reading a multi-agent diagnosis. & n-03 counts as correct for every method, with the strict reading reported alongside. \\
+\addlinespace
+D52 & 9 Dec 2026 & Writing & Plan the thesis completion around a hard cap of 80 pages excluding appendices and a deadline of 5 January 2027. Move the full SLR and the full design specification to appendices, add a short Chapter 7 Implementation, and move the glossary to an appendix with a list of abbreviations in the front matter. & Keep the full SLR and design in the main text. A glossary in the main report. & The supervisor rule that everything needed to understand the thesis is in the main text. Chapters 1--6 already took 61 pages. & Main text is cut to what the argument needs. \\
+\addlinespace
+D53 & 9 Dec 2026 & Writing & Make the research process a main thread: process overview in Chapter 1, a process figure in Chapter 5, alternatives and evidence for each design choice in Chapters 6--7, results in process order, process reflection in Chapter 9, and this decision log as an appendix. & A plan focused only on results and the system. & The first completion plan focused on results, but the supervisors value the research process. & This log and the chapter audit check that the decision trail is visible. \\
+\addlinespace
+\end{longtable}
+\endgroup

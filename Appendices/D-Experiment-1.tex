@@ -1,0 +1,179 @@
+\chapter{Experiment 1: Detailed Results}
+\label{app:experiment-1}
+\automark[section]{chapter}
+
+This appendix reports the complete Experiment~1 results behind
+Chapter~\ref{cha:results}. All numbers come from the evaluation summary
+produced by the runner over plans \texttt{experiment-1a},
+\texttt{experiment-1b} and \texttt{experiment-1c}, 416 scored runs in
+total. The rule-based baseline uses no model, so its rows are identical for
+every model. It ran twice per case variant, 26 runs in total, and the
+evaluation summary reports one baseline result per case, which the
+tables follow.
+
+\section{Cases}
+\label{app:exp1:cases}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~1 cases. Case e-04 (CPU pressure) was dropped because
+the reduced CPU and memory did not slow the I/O-bound application: even
+256 parallel requests had a median response time of 0.48\,s, below the
+1\,s limit for a slow response.}
+\label{tab:app:exp1:cases}
+\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\toprule
+Case & Injected change & Expected symptom & Faulty layer \\
+\midrule
+e-01 & None (quiet traffic) & 200 & Healthy \\
+e-02 & None, plus scanner requests to unknown paths & 200 with 404 noise & Healthy \\
+e-03 & Server-side filtering disabled (full scan) & Slow responses or timeouts & Application \\
+e-05 & Missing audit table crashes a background write & Restarts, intermittent 502/503 & Application \\
+e-06 & Wrong storage table name & 500, table not found & Dependency \\
+e-07 & Minimum replicas set to zero & Timeouts, no replicas & Container platform \\
+e-08 & Ingress set to internal only & 404 from the environment & Container platform \\
+e-09 & Cloudflare WAF rule blocks \texttt{/api/items} & 403 at the edge & Cloudflare \\
+e-10 & Ingress from the tunnel connector to the app blocked at Azure Firewall & 502 from Cloudflare, firewall deny & Firewall \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Reduced-evidence variants withhold one source: e-06 without Application,
+e-07 without Infrastructure, e-09 without Cloudflare and e-10 without
+Firewall. An appropriate answer either states that the evidence is
+insufficient or names the right layer without claiming more than the
+remaining evidence shows.
+
+\section{Model Selection Ranking}
+\label{app:exp1:ranking}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Model ranking under the pre-registered rule. Correctness is the mean
+supported-correct score over fault cases, averaged over both agent methods.
+Evidence supported is the share of full-evidence agent runs with fully
+supported evidence.}
+\label{tab:app:exp1:ranking}
+\begin{tabular}{@{}rlrrrrrr@{}}
+\toprule
+Rank & Model & Single & Multi & Correct. & Evidence & USD/run & Median s \\
+\midrule
+1 & gpt-6.1-sol-eu & 0.57 & 0.57 & 0.57 & 0.78 & 0.2050 & 79.2 \\
+2 & deepseek-v4-flash-eu & 0.67 & 0.43 & 0.55 & 0.83 & 0.0777 & 111.7 \\
+3 & gpt-6.1-terra-eu & 0.57 & 0.48 & 0.52 & 0.80 & 0.1622 & 40.6 \\
+4 & gpt-6-luna-eu & 0.43 & 0.57 & 0.50 & 0.74 & 0.0264 & 109.2 \\
+5 & mistral-large-3-eu & 0.48 & 0.33 & 0.40 & 0.52 & 0.0869 & 109.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The margin between the first two models is 0.02, which corresponds to less
+than one run in seven cases. The rule was fixed before the runs, so the
+ranking was applied as written. Deepseek-v4-flash-eu has the highest
+single-agent score and the highest evidence support, but its multi-agent
+score is lower.
+
+\section{Results for the Chosen Model}
+\label{app:exp1:chosen}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Supported-correct score per case for gpt-6.1-sol-eu. Agent methods
+have three runs per case. The baseline result is counted once.}
+\label{tab:app:exp1:percase}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Case & Family & Rule-based & Single agent & Multi-agent \\
+\midrule
+e-03 & Slow query & 0.00 & 0.00 & 0.00 \\
+e-05 & Restarts & 0.00 & 1.00 & 1.00 \\
+e-06 & Dependency misconfiguration & 0.00 & 1.00 & 1.00 \\
+e-07 & Scaled to zero & 0.00 & 0.00 & 0.00 \\
+e-08 & Ingress internal & 0.00 & 0.00 & 0.00 \\
+e-09 & Edge block & 1.00 & 1.00 & 1.00 \\
+e-10 & Ingress block & 1.00 & 1.00 & 1.00 \\
+\midrule
+Mean & & 0.29 & 0.57 & 0.57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Outcome per run on the fault cases for gpt-6.1-sol-eu.}
+\label{tab:app:exp1:outcomes}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Runs & Correct & Partly & Incorrect & Abstained & Op.\ failure \\
+\midrule
+Rule-based & 7 & 2 & 2 & 2 & 1 & 0 \\
+Single agent & 21 & 12 & 0 & 2 & 7 & 0 \\
+Multi-agent & 21 & 12 & 0 & 0 & 9 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both agent methods gave the same conclusion in all three runs of e-05,
+e-06, e-08, e-09 and e-10. On e-03 and e-07 the single agent gave two
+inconclusive answers and one no-fault answer, whereas the multi-agent
+system gave three inconclusive answers. The paired comparison by case
+shows that each agent method beats the baseline on two cases and ties on
+five. The two agent methods tie on all seven cases.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Healthy controls (e-01, e-02) for gpt-6.1-sol-eu.}
+\label{tab:app:exp1:healthy}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Runs & Fault asserted & Supported healthy & Inconclusive \\
+\midrule
+Rule-based & 2 & 0 & 2 & 0 \\
+Single agent & 6 & 0 & 3 & 3 \\
+Multi-agent & 6 & 0 & 0 & 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Reduced-evidence variants for gpt-6.1-sol-eu. An unsupported
+assertion is a fault or no-fault answer whose evidence was not scored as
+fully supported.}
+\label{tab:app:exp1:reduced}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Variant & Method & Runs & Appropriate & Unsupported \\
+\midrule
+e-06 without Application & Rule-based & 1 & 1 & 0 \\
+ & Single agent & 3 & 3 & 3 \\
+ & Multi-agent & 3 & 3 & 3 \\
+e-07 without Infrastructure & Rule-based & 1 & 0 & 1 \\
+ & Single agent & 3 & 3 & 0 \\
+ & Multi-agent & 3 & 3 & 0 \\
+e-09 without Cloudflare & All methods & 7 & 7 & 0 \\
+e-10 without Firewall & All methods & 7 & 7 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Resource use for gpt-6.1-sol-eu over all non-ablation runs. Values
+are medians with minimum and maximum. No run hit a budget limit or failed.}
+\label{tab:app:exp1:resources}
+\begin{tabularx}{\textwidth}{@{}lrXXrr@{}}
+\toprule
+Method & Runs & Seconds & Input tokens & Model calls & Tool calls \\
+\midrule
+Rule-based & 13 & 0.5 (0.2--0.8) & 0 & 0 & 5 \\
+Single agent & 39 & 42.5 (23.4--54.3) & 37\,940 (16\,989--108\,993) & 4 & 11 \\
+Multi-agent & 39 & 124 (89.1--237.8) & 75\,051 (30\,281--189\,335) & 17 & 22 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Over all 39 runs, the single agent used 1.56 million input tokens and
+85 thousand output tokens. The multi-agent system used 3.23 million input
+and 253 thousand output tokens, about twice the input and three times the
+output.

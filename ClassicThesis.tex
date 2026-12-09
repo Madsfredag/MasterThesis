@@ -30,12 +30,14 @@
 \documentclass[ oneside,openany,titlepage,numbers=noenddot,headinclude,%1headlines,% letterpaper a4paper
                 footinclude=true,cleardoublepage=empty,abstractoff, % <--- obsolete, remove (todo)
                 BCOR=5mm,paper=a4,fontsize=11pt,%11pt,a4paper,%
-                ngerman,american,%
+                ngerman,british,%
                 ]{scrreprt}
 
 %********************************************************************
 % Note: Make all your adjustments in here
 %*******************************************************
+\usepackage{xr-hyper}
+\externaldocument[]{Appendices}
 \input{classicthesis-config}
 \usepackage[
     a4paper,
@@ -62,7 +64,7 @@
 \begin{document}
 \frenchspacing
 \raggedbottom
-\selectlanguage{american}
+\selectlanguage{british}
 
 % Cover
 \hypersetup{pageanchor=false}
@@ -88,15 +90,14 @@
 \input{Chapters/04-Problem-Analysis-and-Requirements}
 \input{Chapters/05-Research-Methodology-and-Evaluation-Design}
 \input{Chapters/06-System-Design}
+\input{Chapters/07-Implementation}
+\input{Chapters/08-Results}
+\input{Chapters/09-Discussion}
+\input{Chapters/10-Conclusion}
 
 % Back matter
 \cleardoublepage
 \include{FrontBackmatter/Bibliography}
-
-% Appendices
-\cleardoublepage
-\appendix
-\input{Appendices/A-Systematic-Literature-Review}
 
 \include{FrontBackmatter/Declaration}
 

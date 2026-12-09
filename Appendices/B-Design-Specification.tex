@@ -1,0 +1,136 @@
+\chapter{Design Specification}
+\label{app:design}
+\automark[section]{chapter}
+
+This appendix holds the detailed design tables referred to in
+Chapter~\ref{cha:design} and traces each requirement from
+Chapter~\ref{cha:requirements} to the design element that meets it and
+to the evidence that it was met.
+
+\section{Records and Security Evidence}
+\label{app:design:records}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Core records exchanged between components.}
+\label{tab:design:contracts}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Record & Essential content \\
+\midrule
+Investigation & Identifier, endpoint, interval, reported symptom, expected behaviour, strategy, evidence mode and limits. \\
+\addlinespace
+Evidence item & Identifier, source, resource, event time, available correlation fields, typed observations and provenance. \\
+\addlinespace
+Query result & Status, applied scope, evidence references, coverage, truncation, continuation information and retrieval time. \\
+\addlinespace
+Path link & Related items or components, matching basis, supporting references and ambiguity or missing information. \\
+\addlinespace
+Diagnosis & Outcome, primary component and cause, claim-to-evidence links, alternatives, evidence gaps, uncertainty explanation and, for a diagnosed fault, a suggested fix. \\
+\addlinespace
+Run record & Configuration versions, tool and model calls, usage, final result and termination reason. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Security evidence exposed by the gateway. Missing coverage is
+reported separately from a measured zero.}
+\label{tab:design:features}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Evidence or feature & Definition and interpretation \\
+\midrule
+Decision context & Recorded action, rule identifier, policy context and intended permission for the scoped traffic. A denial is not itself proof of misconfiguration. \\
+\addlinespace
+Denied-record count & Number of matching deny records, grouped by firewall, target and rule where available. It is not a count of failed HTTP requests. \\
+\addlinespace
+Denied-record fraction & Deny records divided by matching records with a known allow or deny action, within the same group. An empty denominator gives no value. \\
+\addlinespace
+Edge outcome counts & Cloudflare request records grouped by recorded action or response status for the selected hostname and interval. Sampling and absent fields remain visible. \\
+\addlinespace
+Temporal distribution & Counts in fixed-duration intervals, preserving the source and unit. These indicate when observations concentrate, without establishing causation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Requirement Traceability}
+\label{app:design:trace}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Requirements, design elements and where they were checked.}
+\label{tab:app:design:trace}
+\begin{tabularx}{\textwidth}{@{}lp{0.2\textwidth}XX@{}}
+\toprule
+ID & Requirement & Design element & Checked in \\
+\midrule
+F1 & Scoped retrieval & Bounded typed tools, explicit query outcomes, \texttt{no\_matches} receipts & Pilots 1--3, Appendix~\ref{app:pilots} \\
+F2 & Traceable correlation & Shared correlation outside the model, classified path links & Path-link scoring in Experiment~1 \\
+F3 & Security evidence & Decision fields, firewall summary, view projection at the evidence boundary & Security-view comparison, Appendix~\ref{app:security-views} \\
+F4 & Checkable diagnosis & Diagnosis record with claim-to-evidence links, validator & Supported-correct scoring, Experiments 1 and 2 \\
+F5 & Interface and history & Operator interface and stored investigations & Implementation, Chapter~\ref{cha:implementation} \\
+F6 & Development and evaluation cases & Separate development, Experiment~1 and Norlys-designed Experiment~2 cases, frozen versions & Appendices~\ref{app:experiment-1} and~\ref{app:experiment-2} \\
+N1 & Isolation and least privilege & Read-only tools, no mutation tools, separate fault injection & Implementation, Chapter~\ref{cha:implementation} \\
+N2 & Data protection & EU Data Zone deployment, field policy, no masking by Norlys decision & Model eligibility, Appendix~\ref{app:pilots} \\
+N3 & Auditability & Run records with versions, evidence and calls & All scored runs \\
+N4 & Limits and accounting & Shared budget, usage per run including retries & Pilot budget rule, resource results \\
+N5 & Model access and capability & Responses and Chat Completions adapters, fixed model version & Pilots 1--3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Requirements and Acceptance Evidence}
+\label{app:design:acceptance}
+
+Table~\ref{tab:requirements:traceability} gives the source, research
+question, acceptance criterion and verification method for each
+requirement in Chapter~\ref{cha:requirements}.
+
+\begin{landscape}
+\begingroup
+\fontsize{9.5}{11}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.045\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-10\tabcolsep\relax}@{}}
+\caption{Requirements, rationale and acceptance evidence.}
+\label{tab:requirements:traceability}\\
+\toprule
+ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l}{\tablename~\thetable\ continued}\\
+\toprule
+ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r@{}}{Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Test each source, query scope and retrieval outcome. \\
+\addlinespace
+F2 & Traceable correlation & Section~\ref{sec:state-of-the-art:correlation}. Different link strengths. & RQ1, RQ3 & Each link retains its records and matching basis. Ambiguous and missing links remain visible. & Compare known links, competing requests and gaps with case records. \\
+\addlinespace
+F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-3. Decisions need context. & RQ2 & Fields and gaps are explicit. Features have traceable inputs, units, filters and time windows. & Inspect events, recalculate features and assess their diagnostic relevance. \\
+\addlinespace
+F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
+\addlinespace
+F5 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
+\addlinespace
+F6 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are frozen before the independent faults, which are hidden from the author. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and reduced-evidence cases (Experiment~1 only). \\
+\addlinespace
+N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
+\addlinespace
+N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
+\addlinespace
+N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
+\addlinespace
+N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Test stopping and failures. Reconcile usage and inspect shared comparison conditions. \\
+\addlinespace
+N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect ownership and settings. Test valid and invalid requests and outputs. \\
+\end{longtable}
+\endgroup
+\end{landscape}

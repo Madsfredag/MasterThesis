@@ -1,0 +1,59 @@
+\chapter{Security Views: Detailed Results}
+\label{app:security-views}
+\automark[section]{chapter}
+
+This appendix reports the security-view comparison for RQ2. Only the
+single agent with gpt-6.1-sol-eu was run, with ten repetitions for each
+view. The two cases are not pooled because they concern different
+controls.
+
+\section{Views}
+
+\begin{description}
+\item[ConnectionsOnly] The agent sees firewall and Cloudflare records
+without the allow or deny decision and without the matched rule.
+\item[WithDecision] The records include the decision and the matched rule.
+\item[WithDecisionAndSummary] As WithDecision, plus a derived firewall
+summary that counts records by action, rule and destination. Only tested
+on e-10, because e-09 has no firewall involvement.
+\end{description}
+
+Each case was also run with its security source withheld completely, to
+check that the agent states that evidence is missing rather than guessing.
+
+\section{Results}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Supported-correct score by view, single agent, gpt-6.1-sol-eu,
+ten runs per row. Input tokens are medians with minimum and maximum.}
+\label{tab:app:sv:results}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Case & View & Supported correct & Input tokens \\
+\midrule
+e-09 (Cloudflare block) & ConnectionsOnly & 0/10 & 15\,809 (14\,205--16\,453) \\
+ & WithDecision & 10/10 & 18\,882 (13\,765--26\,623) \\
+ & Cloudflare withheld & 10/10 appropriate & -- \\
+\midrule
+e-10 (firewall block) & ConnectionsOnly & 0/10 & 32\,815 (28\,273--43\,442) \\
+ & WithDecision & 10/10 & 39\,241 (32\,579--47\,802) \\
+ & WithDecisionAndSummary & 10/10 & 31\,903 (24\,825--43\,248) \\
+ & Firewall withheld & 10/10 appropriate & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 70 runs finished without budget stops, errors or invalid output. The
+full-evidence runs took a median of 29.1\,s on e-09 and 34.9\,s on e-10.
+
+\section{Check of the Firewall Summary}
+\label{app:sv:summary-check}
+
+The derived summary was checked independently before the runs. For the
+e-10 capture window (16:37:44 to 16:44:52 UTC on 3 December 2026), three
+methods gave the same counts: the agent's own summary function, a separate
+Python count over the downloaded records and a KQL query against the Log
+Analytics workspace. All three found 56 records. Of these, 35 were
+application-rule denies with the default action (no rule matched) for
+HTTPS from the tunnel connector subnet to the app, and 21 were network-rule allows to Azure Monitor.

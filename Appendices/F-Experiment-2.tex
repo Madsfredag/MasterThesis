@@ -1,0 +1,111 @@
+\chapter{Experiment 2: Cases, Key and Detailed Results}
+\label{app:experiment-2}
+\automark[section]{chapter}
+
+This appendix documents the three independent faults used in Experiment~2.
+A Norlys engineer designed and injected them without telling the author
+what they were. The cases were captured with the frozen collectors and
+run with the frozen methods, model and budget from Experiment~1. Only
+after all runs of a case were saved did the author receive the engineer's
+description of the fault and his written key.
+
+\section{Cases and Answer Key}
+\label{app:exp2:cases}
+
+The engineer's key describes each scenario, the expected detection and
+alerting, the expected root cause and a rating scale of correct,
+partially correct and incorrect. Detection, alerting, time to alert and
+recovery are outside this thesis, because cases are captured after the
+fault is injected and no method sends alerts. Only the root-cause part
+of the key is used.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~2 cases mapped to the engineer's scenarios.}
+\label{tab:app:exp2:cases}
+\begin{tabularx}{\textwidth}{@{}lp{0.27\textwidth}XX@{}}
+\toprule
+Case & Key scenario & Injected fault & Visible symptom \\
+\midrule
+n-01 & 2. A pipeline reverts the Cloudflare Tunnel path & Tunnel origin mapping changed so requests reach no app & Origin 404 on all paths through the tunnel \\
+n-02 & 3. Private DNS A record points to the wrong IP & A records \texttt{*} and \texttt{@} changed from 10.224.200.20 to 10.224.200.21 & Cloudflare 502 after the connector times out \\
+n-03 & 1. Container App fails while liveness returns 200 & Stored documents changed so the name field is an object & HTTP 500 on \texttt{/api/items}, liveness still 200 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Scores}
+\label{app:exp2:scores}
+
+The rule-based baseline ran twice per case and the agent methods three
+times, all with gpt-6.1-sol-eu. Every run finished on its first attempt.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~2 scores against the engineer's key.}
+\label{tab:app:exp2:scores}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+Case & Rule-based (2 runs) & Single agent (3 runs) & Multi-agent (3 runs) \\
+\midrule
+n-03 & Correct 2/2. Application, JSON conversion error at \texttt{\$[0].name}. Medium confidence, generic fix. & Correct 3/3. Application, \texttt{\$[0].name} is an object where text is expected, storage read succeeded. High confidence, concrete fix. & Correct 3/3. Same diagnosis as the single agent. High confidence. \\
+n-01 & Incorrect 2/2. Inconclusive answer pointing at Cloudflare, low confidence. & Inconclusive 3/3. All three named the tunnel route and Host header as the deciding check. & Inconclusive 3/3. Two of three named the tunnel host mapping. \\
+n-02 & Incorrect 2/2. Fault asserted at Cloudflare with medium confidence, an unsupported claim. & Inconclusive 3/3. All three suggested checking DNS, one named 10.224.200.20. & Inconclusive 3/3. Two of three suggested DNS, one named 10.224.200.20. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Scoring of n-03.} Read strictly, the written key for scenario~1
+also expects the answer to note that liveness still returned 200. No run
+mentioned this, which would give \emph{partially correct}. The engineer
+read a multi-agent diagnosis and judged it correct, stating that what
+matters is that the fault lies in the Container App itself. The thesis
+reports the engineer's judgement as the primary score and the strict
+reading as a sensitivity check. Under the strict reading all eight runs
+are partially correct, so the ranking of the methods does not change.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mean tokens per run (input plus output, thousands).}
+\label{tab:app:exp2:tokens}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Case & Rule-based & Single agent & Multi-agent \\
+\midrule
+n-01 & 0 & 47 & 95 \\
+n-02 & 0 & 54 & 133 \\
+n-03 & 0 & 75 & 121 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Why n-01 and n-02 Could Not Be Diagnosed}
+\label{app:exp2:coverage}
+
+After all runs were saved, the author checked each fault directly in the
+environment. This check is not part of the scoring.
+
+\paragraph{n-01.} Cloudflare logs show origin 404 responses on all paths,
+served through the tunnel. The firewall shows the tunnel subnet opening
+allowed HTTPS connections to the correct app host name throughout. The
+app received no requests. Sending a request to the app host name with a
+wrong Host header reproduces the same 404 page from Container Apps
+ingress. The captured evidence could not show this because the collected
+Cloudflare fields lack content type and body size, the capture scope
+covers only the endpoint path, and there is no tunnel configuration and
+no Container Apps environment log. The author also had no access to the
+tunnel configuration or its audit log, so the exact change remains
+unconfirmed.
+
+\paragraph{n-02.} The activity log shows the private DNS zone change at
+12:42:53~UTC. The capture window was 13:21 to 13:33~UTC. The change query
+in the evidence layer covers only the Container App resource, not the
+DNS zone, and only the capture window, which started 39 minutes after the
+change. The firewall application-rule log records the allowed host name
+but not the resolved destination address, so the wrong address is not
+visible. There are no tunnel connector logs.
+
+\paragraph{Validity note.} The infrastructure console-log query filters on
+the app name only. During Experiment~2 it also returned lines from an
+older app with the same name in another environment. This did not affect
+any scored conclusion, but it is a weakness of the collector.

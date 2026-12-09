@@ -128,21 +128,128 @@ outside the scope. Section~\ref{sec:state-of-the-art:ml-llm} explains this choic
 The security-related investigation concerns misconfigured controls that
 block or disrupt legitimate requests along the same path, such as an
 incorrect firewall or web application firewall rule. Attack detection is
-outside the evaluation scope. The findings will be interpreted in
-relation to the available data, the selected environment and the scenarios
-examined. These boundaries also frame the assessment of diagnostic
-effectiveness.
+outside the evaluation scope. The findings are interpreted in relation
+to the available data, the selected environment and the cases examined.
 
 
 \section{Main Contributions}
 \label{sec:introduction:contributions}
 
-\thesisTODO{Write the main contributions after implementation and
-evaluation. Include only contributions supported by the results.}
+The thesis makes the following contributions. Each is limited to the
+path, cases and model examined.
 
+\begin{enumerate}
+
+    \item \textbf{A controlled comparison on a real cloud path.} A
+    rule-based procedure, a single LLM agent and a multi-agent LLM system
+    diagnosed faults on a Norlys Cloudflare-to-Azure request path. All
+    three read the same captured telemetry through the same tools and
+    worked under the same budget per run. Differences in the results can
+    therefore be attributed to the method rather than to unequal evidence
+    or resources.
+
+    \item \textbf{Agent methods were limited by what the failing requests
+    left behind.} On the faults designed by the author, both agent
+    methods reached a higher mean supported-correct score than the
+    rule-based procedure (0.57 against 0.29). With the chosen model, the multi-agent
+    system was never better than the single agent, while it used about twice as many
+    input tokens. The faults that every method missed left few or no
+    failed request records. In Experiment~1 the deciding configuration was
+    available for two of them but was not used to reach a conclusion. In
+    Experiment~2 the deciding evidence was outside what was captured, and
+    the agents stayed inconclusive rather than guess.
+
+    \item \textbf{Security evidence must expose the decision.} For the
+    two misconfigured security controls, the single agent reached a
+    supported-correct diagnosis in 0 of 10 runs per case when it saw only
+    connection records.
+    It succeeded in 10 of 10 runs when the allow or deny decision was
+    visible. This answers RQ2 for the cases examined.
+
+    \item \textbf{An external check on independently designed faults.}
+    A Norlys engineer injected three faults and wrote the answer key.
+    One fault was diagnosed correctly by all methods. For the other two,
+    the rule-based procedure was incorrect, once with a confident wrong
+    claim, while both agent methods stayed inconclusive and most named
+    the check that would decide the cause. With three faults and
+    unblinded expert scoring, this is a check of the earlier results,
+    not a general test.
+
+    \item \textbf{A documented and reproducible process.} The literature
+    review, requirements, pilots, model selection and both experiments
+    are recorded with their protocols, frozen versions and a decision log
+    that links each choice to the evidence behind it.
+
+\end{enumerate}
+
+\section{Research Process}
+\label{sec:introduction:process}
+
+The work followed the sequence in Figure~\ref{fig:introduction:process}.
+Each step produced evidence that fixed a choice in the next. The
+literature review set the comparison criteria and showed that
+budget-matched comparisons are rare. The requirements turned the Norlys
+specification and the available data into F1--F6 and N1--N5. Three pilots
+checked the harness and fixed the budget and repetitions. The EU
+processing requirement (N2) and further eligibility checks reduced the
+model catalogue to five candidates, and a rule fixed in advance chose the final model from the Experiment 1 results.
+Experiment 1 compared the three methods on the author's faults. A
+security-view study then varied only the security evidence, and
+Experiment 2 tested the locked methods on faults designed at Norlys.
+Chapter~\ref{cha:methodology} describes the process in detail, and
+Appendix~\ref{app:decision-log} records each decision with its
+alternatives and evidence.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  procstep/.style={draw, rounded corners=2pt, align=center, font=\scriptsize,
+               text width=1.45cm, minimum height=1.0cm, inner sep=2pt},
+  flow/.style={->, >=stealth, thick},
+  where/.style={font=\scriptsize\itshape, align=center, text width=1.6cm}]
+\foreach \name/\txt/\where [count=\i] in {
+    slr/{Literature review}/{Ch.~3, App.~A},
+    req/{Require\-ments}/{Ch.~4},
+    pil/{Pilots}/{Ch.~5, App.~C},
+    mod/{Model choice}/{Ch.~5, App.~C},
+    ex1/{Experi\-ment~1}/{Ch.~8, App.~D},
+    sec/{Security views}/{Ch.~8, App.~E},
+    ex2/{Experi\-ment~2}/{Ch.~8, App.~F}} {
+  \node[procstep] (\name) at ({(\i-1)*2.05},0) {\txt};
+  \node[where] at ({(\i-1)*2.05},-0.9) {\where};
+}
+\foreach \a/\b in {slr/req, req/pil, pil/mod, mod/ex1, ex1/sec, sec/ex2}
+  \draw[flow] (\a) -- (\b);
+\end{tikzpicture}
+\caption{Research process. Each step fixed choices used in the next.
+The labels below the steps give the chapters and appendices that report
+them.}
+\label{fig:introduction:process}
+\end{figure}
 
 \section{Outline of the Thesis}
 \label{sec:introduction:outline}
 
-\thesisTODO{Write a short overview of the chapters once the report
-structure is final. Explain what each chapter covers.}
+Chapter~\ref{cha:background} explains the request path, telemetry,
+correlation, security controls, LLM agents and the evaluation concepts
+used in the thesis. Chapter~\ref{cha:state-of-the-art} compares the
+research evidence on LLM-based fault diagnosis and its evaluation, and
+identifies the gap the thesis addresses.
+Chapter~\ref{cha:requirements} analyses the Norlys use case and states
+the requirements. Chapter~\ref{cha:methodology} describes the research
+methodology, the cases, the pilots, the model selection and the measures.
+Chapter~\ref{cha:design} presents the system design and the reasons for
+its main choices. Chapter~\ref{cha:implementation} describes what was
+built. Chapter~\ref{cha:results} reports the results of Experiment~1,
+the security-view study and Experiment~2. Chapter~\ref{cha:discussion}
+interprets the results, answers the research questions and discusses
+the limitations. Chapter~\ref{cha:conclusion} summarises the conclusions
+and suggests further work.
+
+The appendices are a separate document. Appendix~\ref{app:systematic-literature-review}
+contains the systematic literature review, Appendix~\ref{app:design} the
+design specification and Appendix~\ref{app:pilots} the model selection
+and pilots. Appendices~\ref{app:experiment-1}, \ref{app:security-views}
+and \ref{app:experiment-2} give the detailed results of Experiment~1, the
+security-view study and Experiment~2. Appendix~\ref{app:decision-log}
+is the decision log and Appendix~\ref{app:glossary} the glossary.

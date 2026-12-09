@@ -1,378 +1,325 @@
 \chapter{Problem Analysis and Requirements}
 \label{cha:requirements}
 
-A failed endpoint gives an operator a symptom, but rarely a complete
-explanation. The same visible error can result from a security rule, a
-network connection, the hosting environment or the application itself.
-Resolving the failure requires connecting these observations, identifying
-a cause and determining which change would restore the intended behaviour.
-An automated investigator must make that reasoning inspectable if an
-operator is to rely on it.
-
-This chapter defines the operational use case and its boundaries, then
-analyses the challenges of gathering evidence and diagnosing failures.
-The analysis leads to functional requirements,
-non-functional constraints and acceptance criteria that make the expected
-behaviour of the proof of concept explicit.
+A failed endpoint gives an operator a symptom, but rarely an explanation.
+The same visible error can result from a security rule, a network
+connection, the hosting environment or the application itself. An
+automated investigator must connect these observations and make its
+reasoning inspectable if an operator is to rely on it. This chapter
+defines the Norlys use case and its boundaries, analyses the main
+diagnostic challenges and derives the functional requirements,
+constraints and acceptance criteria for the proof of concept (PoC).
 
 \section{Norlys Use Case and Project Boundary}
 \label{sec:requirements:context}
 
 The intended user is a Cloud Platform operations engineer investigating a
-reported endpoint failure. Norlys describes a troubleshooting process in
-which the engineer searches Cloudflare, Azure Firewall, Azure infrastructure
-and application telemetry separately, then connects the observations
-manually. The requested capability is to support this investigation from a
-single interface and provide an actionable explanation supported by
-evidence \parencite[User Story, Background]{norlys_operations_agents}.
+reported endpoint failure. Norlys describes a process in which the
+engineer searches Cloudflare, Azure Firewall, Azure infrastructure and
+application telemetry separately and then connects the observations by
+hand. The requested capability is to support this investigation from a
+single interface and give an actionable explanation supported by evidence
+\parencite[User Story, Background]{norlys_operations_agents}.
 
-The test API is the subject of the investigation. It receives application
-requests and produces observable responses and telemetry. The investigator
-retrieves and interprets that telemetry, while the operator interface
-provides controls for sending test requests and reviewing investigations.
-These responsibilities must remain distinguishable even though they belong
-to the same PoC.
-
-The investigation begins when the operator supplies an endpoint and a time
+An investigation begins when the operator supplies an endpoint and a time
 window. The system retrieves relevant observations, reconstructs the
 observable request path and identifies the component or condition that
-best explains the failure. The operator reviews the diagnosis and its
-evidence. An investigation can also conclude that the endpoint behaves as
-expected or that the evidence is insufficient
+best explains the failure. It can also conclude that the endpoint behaves
+as expected or that the evidence is insufficient
 \parencite[AC-4, AC-6]{norlys_operations_agents}. The Norlys specification
 also describes approved repairs (AC-5). Remediation is outside the scope
 of the thesis (Section~\ref{sec:introduction:scope}), so the investigation
-ends with the diagnosis.
+ends with the diagnosis. The test API is the subject of the investigation.
+The investigator and the operator interface are separate parts of the
+same PoC.
 
-The test application runs in a designated Norlys development landing zone
-and is addressed through a test hostname. Cloudflare Tunnel provides the configured
-connection between Cloudflare and the internal Azure Container Apps
-environment hosting the application. The tunnel connector and Azure
-firewalls involved in this connectivity are shared production components.
-The application and its development resources therefore provide a
-non-production experimental subject within a partly production request
-path. The environment is not an isolated replica of the entire Norlys
-network.
+The test application runs in a Norlys development landing zone and is
+addressed through a test hostname. Requests pass Cloudflare, Cloudflare
+Tunnel and the hub Azure Firewall before they reach the Azure Container
+Apps environment that hosts the application. The tunnel connector and the
+firewall are shared production components. The application is therefore
+a non-production subject within a partly production request path, not an
+isolated replica of the Norlys network.
 
-This distinction creates two boundaries. The \emph{observation boundary}
-covers relevant evidence from the four operational layers, including
-production network telemetry filtered to the test application's traffic.
-The \emph{change boundary} covers where faults may be injected. Faults
-are injected only into authorised test resources: the test Container App
-and its storage account, in a landing zone used by nothing else, and the
-test hostname. One case also needs a rule in a shared component: a Cloudflare WAF
-custom rule that matches only the test hostname and one API path. The
-rule is authorised by Norlys, is temporary and is removed after the
-evidence has been captured. The hub Azure Firewall policy can only be
-changed by the Norlys network team, so no fault is injected there. The
-application reaches its storage account through a private endpoint in its
-own virtual network, so that traffic does not pass the hub firewall. Nothing
-else in the shared components, including the tunnel connector, is changed.
-Read access to a shared component does not grant permission to change it,
-and the investigator has no authority to change any component
+This creates two boundaries. The \emph{observation boundary} covers
+evidence from the four operational layers, including production network
+telemetry filtered to the test application's traffic. The \emph{change
+boundary} covers where faults may be injected: the test Container App,
+its storage account and the test hostname. Two security cases needed a
+temporary change in a shared component. Case e-09 used a Cloudflare WAF
+custom rule that matched only the test hostname and one API path. Case
+e-10 removed the hub-firewall rule that lets the tunnel connector reach
+the application, and the Norlys network team removed and restored it.
+Norlys authorised both changes, and each was reverted as soon as the
+requests had been sent (decisions D35 and D40 in
+Appendix~\ref{app:decision-log}). Nothing else in the shared components
+was changed. Eight of the nine Experiment~1 cases ran while the
+application was hosted in an earlier environment in the development
+subscription. Case e-10 and Experiment~2 ran in the landing-zone
+environment, where the firewall matches the connector's traffic by the
+application's host name. The investigator has read access only and no
+authority to change any component
 \parencite[Scope, AC-1]{norlys_operations_agents}.
 
-The PoC is a bounded part of the wider Centralized Observability Platform.
-That initiative owns platform-wide ingestion, normalisation, protection of
-sensitive data and retention \parencite{norlys_observability_spec}. The PoC
-consumes prepared telemetry or uses direct source queries where the parent
-platform does not provide the required access
+The PoC is a bounded part of the wider Centralized Observability Platform,
+which owns platform-wide ingestion, normalisation, protection of sensitive
+data and retention \parencite{norlys_observability_spec}. The PoC consumes
+prepared telemetry or queries sources directly where the parent platform
+does not yet provide access
 \parencite[Relationship to the Parent Story]{norlys_operations_agents}.
-Its responsibility is to select, relate and interpret evidence for the
-investigation. Direct access does not remove the obligation to protect
-sensitive fields.
+Its own responsibility is to select, relate and interpret evidence.
 
 Security-related failures mean misconfigured controls that disrupt
-legitimate requests, such as an incorrect firewall or web application
-firewall rule. Attack detection, production service operation, additional
-telemetry sources and model training are outside scope. The focus on
-LLM-based investigation follows the task-fit analysis in
-Section~\ref{sec:state-of-the-art:ml-llm}. Developing a separate conventional
-ML diagnosis model is excluded, while statistical summaries can support
-the diagnostic tools.
-
-The PoC provides a dedicated web interface within the project. This adapts
-Norlys AC-6, which specifies integration into Cybertron, by retaining the
-investigation and history workflow in a standalone interface
-\parencite[AC-6]{norlys_operations_agents}. Integration into the existing
-Cybertron portal is excluded from this PoC.
+legitimate requests, such as an incorrect firewall or WAF rule. Attack
+detection, production operation, additional telemetry sources and model
+training are outside scope. The LLM focus follows the task-fit analysis
+in Section~\ref{sec:state-of-the-art:ml-llm}. A separate conventional ML
+diagnosis model is not developed, although statistical summaries can
+support the diagnostic tools. Norlys AC-6 specifies integration into the
+Cybertron portal. The PoC instead keeps the investigation and history
+workflow in a dedicated web interface
+\parencite[AC-6]{norlys_operations_agents}.
 
 \section{Analysis of the Main Challenges}
 \label{sec:requirements:analysis}
 
 \noindent\textbf{Connecting different views of the same failure.}
-The four telemetry layers describe different events. An application record
-can describe an HTTP request, while a firewall record describes a network
-connection. A permitted connection does not establish that an application
-request completed successfully. Likewise, an application failure does not
-establish which earlier network observations belong to that request.
+The four telemetry layers describe different events. An application
+record describes an HTTP request, while a firewall record describes a
+network connection. A permitted connection does not show that a request
+succeeded, and an application failure does not show which network records
+belong to it. In the tunnel-based path, the firewall sees the connector's
+connection to the application, not the client's. Concurrent requests can
+share addresses and destination, so matching timestamps and addresses
+identifies candidate records without identifying one HTTP request. A
+Cloudflare Ray ID recorded by the application can strengthen a link, but
+it must be checked against the request details
+(Section~\ref{sec:background:correlation}).
 
-This distinction is particularly relevant to the tunnel-based path. The
-connector establishes a connection towards the internal application, so
-the firewall observes connector-to-application traffic rather than the
-original client connection. Concurrent requests can share the same
-addresses and destination. Matching timestamps and addresses can therefore
-identify relevant candidate records without uniquely identifying an HTTP
-request. A Cloudflare Ray ID recorded by the application can strengthen
-correlation, but it must be checked alongside request details, as explained
-in Section~\ref{sec:background:correlation}.
-
-The studies reviewed in Section~\ref{sec:state-of-the-art:correlation}
-show why correlation depends on both recorded identifiers and knowledge
-of component relationships. For this project, the system must preserve
-how each link was established. Identifier-supported links, inferred links
-and gaps cannot be presented as equivalent evidence. The presence of a
-telemetry table also does not establish coverage of the selected hostname
-or time window. A blocked request, missing collection, denied access and
-an empty query result require different interpretations.
+The studies in Section~\ref{sec:state-of-the-art:correlation} show that
+correlation depends on both recorded identifiers and knowledge of how
+components relate. The system must therefore keep how each link was
+made. Identifier-supported links, inferred links and gaps are not
+equivalent evidence. The presence of a telemetry table also does not show
+that it covers the hostname and time window. A blocked request, missing
+collection, denied access and an empty query result need different
+interpretations.
 
 \noindent\textbf{Selecting evidence that explains a security failure.}
-Shared production logs contain activity unrelated to the test application.
-A denial close to the reported failure may concern another destination or
-an expected security restriction. Relevant evidence must identify the
-affected traffic, the applied action and the rule or policy context where
-available. Diagnosing a misconfiguration also requires knowing that the
-request was intended to be permitted.
-
-Section~\ref{sec:state-of-the-art:security} motivates interpreting security
-features in their operational context. For example, a count of denied
-connections to the test destination can show a pattern, but its meaning
-depends on the query filters and time interval. A denial proportion also
-needs a defined denominator, such as all matching connection records in
-that interval. These are connection-level observations and must not be
-reported as counts of failed HTTP requests. The system therefore needs
-both traceable individual records and clearly defined summaries.
+Shared production logs contain activity unrelated to the test
+application. A denial close to the failure may concern another
+destination or an intended restriction. Relevant evidence must identify
+the affected traffic, the applied action and, where available, the rule.
+A misconfiguration can only be diagnosed if the request was meant to be
+permitted. Section~\ref{sec:state-of-the-art:security} motivates
+interpreting security features in this operational context. A count of
+denied connections depends on its filters and time interval, and a denial
+fraction needs a defined denominator. These are connection-level
+observations, not counts of failed HTTP requests. The system therefore
+needs both traceable records and clearly defined summaries.
 
 \noindent\textbf{Producing a diagnosis that can be checked.}
 Locating a symptom, identifying its cause and supporting that cause with
-evidence are separate achievements. An application may return an error
-because of its own configuration or a dependency failure. Merely naming
-the application is then insufficient. Equally, a correct cause supported
-by unrelated records remains an inadequately justified diagnosis.
+evidence are separate achievements. Naming the application is not enough
+when the error comes from its configuration or a dependency. A correct
+cause supported by unrelated records is not an adequately justified
+diagnosis. The distinctions in Section~\ref{sec:state-of-the-art:evaluation}
+require separate assessment of component, cause and evidence support, and
+explicit healthy and inconclusive outcomes. Missing observations do not
+establish health, and agreement between agents does not validate their
+conclusion.
 
-The distinctions in Section~\ref{sec:state-of-the-art:evaluation} require
-separate assessment of component identification, cause identification and
-evidence support. They also require explicit healthy and inconclusive
-outcomes. Missing observations do not establish health, and agreement
-between agents does not independently validate their conclusion.
-Uncertainty must remain visible in the result rather than disappear when
-observations are summarised.
-
-Evaluation also needs separation from development. A method adjusted using
-known faults may recognise those cases without being equally effective on
-unseen cases. The distinction between development and evaluation evidence
-in Section~\ref{sec:state-of-the-art:evaluation} therefore motivates known
-development faults and a separate set of independently prepared evaluation
-cases. Both sets require verified reference answers.
-
-Agent organisation adds a further methodological challenge.
-Section~\ref{sec:state-of-the-art:agents} does not establish a general
-advantage for collaboration under comparable conditions. Additional agents
-may also receive more evidence or consume more resources. The system must
-therefore make evidence access, outputs and total resource use comparable,
-so that the value of the investigation can be assessed without assuming
-that more agents produce better diagnoses.
+\noindent\textbf{Comparing methods fairly.}
+A method adjusted on known faults may recognise those cases without being
+equally effective on unseen ones. The evaluation therefore needs known
+development faults and separately prepared evaluation cases, both with
+reference answers. Section~\ref{sec:state-of-the-art:agents} does not
+establish a general advantage for agent collaboration. Additional agents
+may also receive more evidence or use more resources. Evidence access,
+outputs and resource use must therefore be comparable across methods.
 
 \section{Functional Requirements}
 \label{sec:requirements:functional}
 
-The requirements below translate the operational needs and literature
-findings into observable behaviour. The Norlys specification groups its
-company acceptance criteria under AC-1--AC-7. These references identify
-the organisational basis for the requirements, while the research findings
-add criteria for evidence quality and valid comparison.
+The requirements translate the operational needs and literature findings
+into observable behaviour. References to AC-1--AC-7 identify the Norlys
+acceptance criteria behind them. The research findings add criteria for
+evidence quality and fair comparison.
 
 \noindent\textbf{F1: Scoped investigation and telemetry access.}
-The system shall accept an endpoint and time window, assign an investigation
-identifier and retrieve relevant evidence from Cloudflare, Azure Firewall,
-Azure infrastructure and the application. Source coverage shall include
+The system shall accept an endpoint and time window, assign an
+investigation identifier and retrieve evidence from Cloudflare, Azure
+Firewall, Azure infrastructure and the application. Coverage shall include
 Cloudflare requests, WAF events and origin errors, firewall network and
-application rule events, infrastructure health, metrics, activity and
-diagnostic settings, and application requests, logs and traces
-\parencite[AC-3, AC-4]{norlys_operations_agents}.
-Each connector shall be independently testable. Queries shall restrict both
-time and the relevant hostname, resources or network connections. Results
-shall distinguish matching observations, no matches, unavailable coverage,
-access denial and query failure.
+application rule events, infrastructure health, metrics and activity,
+and application requests, logs and traces
+\parencite[AC-3, AC-4]{norlys_operations_agents}. Each connector shall be
+testable on its own. Queries shall restrict both time and the relevant
+hostname, resources or connections. Results shall distinguish matching
+observations, no matches, unavailable coverage, access denial and query
+failure.
 
 \noindent\textbf{F2: Traceable correlation.}
-Retrieved observations shall retain their source, resource, timestamp and
-available request or operation identifiers. Every link in the reconstructed
-path shall reference its supporting records and state its matching basis.
-Inferred, ambiguous and unobserved segments shall remain distinguishable
-from identifier-supported links. The system shall not turn a connection
-match into a unique request match without supporting evidence.
+Retrieved observations shall keep their source, resource, timestamp and
+available request or operation identifiers. Every link in the
+reconstructed path shall reference its supporting records and state its
+matching basis. Inferred, ambiguous and unobserved segments shall remain
+distinguishable from identifier-supported links. A connection match shall
+not be turned into a unique request match without supporting evidence.
 
 \noindent\textbf{F3: Interpretable security evidence.}
-Security evidence shall expose recorded timestamps, addresses, ports,
-request targets, response status, actions and rule identifiers relevant to
-the investigation. Missing fields and inaccessible policy context shall
-be represented explicitly. Each derived feature shall specify its
-definition, unit of observation, filters, time window and underlying
-records. Counts and rates shall preserve the distinction between requests
-and connections. A reported policy violation shall be assessed against
-the intended behaviour of the legitimate test request.
+Security evidence shall expose timestamps, addresses, ports, request
+targets, response status, actions and rule identifiers. Missing fields and
+inaccessible policy context shall be explicit. Each derived feature shall
+state its definition, unit, filters, time window and underlying records.
+Counts and rates shall keep requests and connections apart. A reported
+policy violation shall be assessed against the intended behaviour of the
+legitimate test request.
 
 \noindent\textbf{F4: Structured diagnosis and uncertainty.}
-The diagnostic result shall separate the suspected faulty component,
-proposed cause, supporting evidence and unresolved alternatives. It shall
-support a diagnosed fault, no fault found within the investigated scope,
-and insufficient evidence. Evidence references shall resolve to retained
-observations. A healthy conclusion shall include evidence of expected
-behaviour, rather than rely only on absent errors. Any confidence
-indication shall explain its basis and shall not be treated as a
-probability of correctness without validation.
+The result shall separate the suspected component, proposed cause,
+supporting evidence and unresolved alternatives. It shall support a
+diagnosed fault, no fault found within the investigated scope, and
+insufficient evidence. Evidence references shall resolve to retained
+observations. A healthy conclusion shall cite evidence of expected
+behaviour rather than rely on absent errors. A confidence indication
+shall explain its basis and shall not be read as a probability of
+correctness.
 
-\noindent\textbf{F8: Operator interaction and history.}
-A dedicated PoC web interface shall allow an operator to send test requests
-through the configured application hostname and inspect their responses,
-timestamps and durations. It shall accept an endpoint and time window for
-investigation and display the reconstructed path, diagnosis and evidence.
-Past investigations shall remain accessible in the investigation history.
-Access shall require an Entra ID permission. These controls preserve the
-investigation workflow in Norlys AC-6 within the dedicated interface.
+\noindent\textbf{F5: Operator interaction and history.}
+A dedicated web interface shall let an operator send test requests to the
+application hostname and inspect responses, timestamps and durations. It
+shall accept an endpoint and time window, display the reconstructed path,
+diagnosis and evidence, and keep past investigations in a history. Access
+shall require an Entra ID permission. This preserves the workflow of
+Norlys AC-6 in the dedicated interface.
 
-\noindent\textbf{F9: Repeatable cases and independent evaluation.}
-A fault-injection harness shall provide repeatable setup and reset of
-authorised faults. Known development faults and healthy cases shall support
-implementation checks and refinement of the diagnostic approaches. Final
-evaluation shall use a separate set of cases prepared by Norlys coworkers,
-with the exact fault conditions withheld from the developer until all
-compared outputs have been recorded. This implements the independent
-fault-injection requirement in Norlys AC-7
-\parencite[AC-7]{norlys_operations_agents}.
+\noindent\textbf{F6: Repeatable cases and independent evaluation.}
+A fault-injection harness shall set up and reset authorised faults
+repeatably. Known development cases shall support implementation checks
+and refinement. The comparison of the methods on the author's own cases
+shall include healthy cases, cases with a decisive source removed and
+repeated runs. A separate set of faults designed and injected by a Norlys
+engineer shall test whether the comparison holds, with the fault withheld
+from the author until all outputs have been saved. This implements the
+independent fault injection of Norlys AC-7
+\parencite[AC-7]{norlys_operations_agents}. Code, rules, prompts, tools and
+the evaluation procedure shall be versioned and frozen before the
+independent faults are used. No method shall receive the reference answer
+or a cause-revealing label, while realistic symptoms remain available.
+Results on the author's cases and on the independent faults shall be
+reported separately.
 
-The compared configurations, including code, rules, prompts and tools,
-and the evaluation procedure shall be versioned and fixed before the
-reserved cases are used. Each case shall have an independent record of its
-condition and verified system effect. All diagnostic approaches shall
-receive operational observations without the reference answer or
-cause-revealing test labels. Realistic symptoms shall remain available.
-The evaluation shall include healthy cases, missing or ambiguous evidence
-and repeated runs. Development results
-shall be reported separately from results on the reserved cases.
-
-The Norlys fault catalogue spans Cloudflare origin, WAF and DNS faults,
-firewall rules, infrastructure health and configuration, and application
-exceptions, dependencies and configuration
-\parencite[AC-7]{norlys_operations_agents}. Each evaluated case shall
-identify its layer, injection target and reset procedure. Coverage shall
-be reported against this catalogue without extending fault injection
-beyond the change boundary in Section~\ref{sec:requirements:context}. Results from one layer shall not be taken
-as evidence of effectiveness on untested layers.
+The independent set as carried out was smaller than the comparison on
+the author's cases. It contained three faults, each run two or three
+times per method, with no healthy case and no reduced-evidence variant.
+Its answer key followed the engineer's own format
+(Section~\ref{sec:methodology:cases}). Healthy cases and
+reduced-evidence variants exist only in Experiment~1. The Norlys fault catalogue spans
+Cloudflare origin, WAF and DNS faults, firewall rules, infrastructure
+health and configuration, and application exceptions, dependencies and
+configuration \parencite[AC-7]{norlys_operations_agents}. Each case
+records its layer and injection target, and coverage is reported against
+this catalogue. Results from one layer are not taken as evidence for
+untested layers.
 
 \section{Non-functional Requirements and Constraints}
 \label{sec:requirements:constraints}
 
 \noindent\textbf{N1: Isolation and least privilege.}
 Investigation access shall be read-only. Fault injection shall use a
-separate identity whose write permissions are limited to the change
-boundary in Section~\ref{sec:requirements:context}
+separate identity limited to the change boundary
 \parencite[AC-1]{norlys_operations_agents}. Azure access shall use
-identity-based authentication where supported. Necessary source credentials
-shall be narrowly scoped and protected, and excluded from model inputs,
-reports and source control.
-The operator interface and investigation records shall remain accessible
-when a controlled failure makes the test API unavailable. Fault injection
-shall not disable the controls needed to inspect the incident.
+identity-based authentication where supported. Necessary source
+credentials shall be narrowly scoped and kept out of model inputs,
+reports and source control. The operator interface and investigation
+records shall remain available when a fault makes the test API
+unavailable.
 
 \noindent\textbf{N2: Controlled disclosure and retention.}
-Queries, model inputs and investigation records shall contain only the
-information needed for the authorised investigation. Sensitive fields shall
-be omitted or masked according to Norlys' data-handling rules, including
-when evidence is retrieved directly. Model processing locations, access
-to retained evidence and retention periods shall comply with the
-applicable policy. The location of an Azure resource shall not be treated
-as proof of where model inference is processed.
+Queries, model inputs and records shall contain only the information
+needed for the investigation. Model processing location, access to
+retained evidence and retention shall follow Norlys policy. The location
+of an Azure resource is not proof of where model inference is processed.
+Norlys decided that evidence fields are not masked, while secrets,
+authentication headers and cookies are never collected (decision D19).
+Norlys did not formally confirm which data fields may reach the model.
+This is a limitation of the PoC rather than an open requirement.
 
 \noindent\textbf{N3: Reproducibility and auditability.}
-Agent code, prompts, tools and configuration shall be versioned.
-Infrastructure shall be defined as code and deployed through the established
-pipeline
-\parencite[AC-1, AC-2]{norlys_operations_agents}. An investigation record
-shall identify the relevant versions, inputs, queries, retained evidence,
-tool outcomes and final result. The record shall support inspection after the
-source logs expire, within the permitted retention period. Reusing a
-configuration shall not be assumed to guarantee identical model output.
+Agent code, prompts, tools and configuration shall be versioned, and
+infrastructure shall be defined as code and deployed through the
+established pipeline \parencite[AC-1, AC-2]{norlys_operations_agents}. An
+investigation record shall identify the versions, inputs, queries,
+retained evidence, tool outcomes and final result, so that it can be
+inspected after the source logs expire. Reusing a configuration does not
+guarantee identical model output.
 
 \noindent\textbf{N4: Bounded operation and comparable resource accounting.}
 Investigations shall have configurable stopping limits and record elapsed
-time, model calls, input and output tokens, and tool calls. Accounting
-shall include every participating agent, failed attempt and retry. Cost
-estimates shall identify their usage and pricing assumptions. A common
-evidence interface and result format shall support comparison under the
-same model version, tools, cases, evidence access and total resource limits
-when agent organisation is varied. Timeouts and invalid outputs shall
-remain part of the results.
+time, model calls, input and output tokens and tool calls. Accounting
+shall include every agent, failed attempt and retry, and cost estimates
+shall state their prices. A common evidence interface and result format
+shall allow comparison under the same model version, tools, cases,
+evidence access and total limits. Timeouts and invalid outputs remain
+part of the results.
 
 \noindent\textbf{N5: Model access and capability.}
-The model deployment shall be controlled within the designated Norlys
-development landing zone. The model and its integration shall support
-tool-directed investigation and structured diagnostic output. Tool
-arguments and results shall be checked against defined formats, with
-invalid requests and outputs rejected and recorded. The model version,
-deployment settings and usage limits shall be identifiable for each
-evaluation configuration. These requirements establish selection criteria
-without assuming diagnostic effectiveness from model availability.
+The model deployment shall be controlled within the Norlys development
+landing zone. The model shall support tool calling and structured
+diagnostic output. Tool arguments and results shall be checked against
+defined formats, and invalid requests and outputs rejected and recorded.
+The model version, deployment settings and limits shall be identifiable
+for each evaluation configuration. These are selection criteria, not
+evidence of diagnostic effectiveness.
 
 \section{Acceptance Criteria and Traceability}
 \label{sec:requirements:acceptance}
 
-Table~\ref{tab:requirements:traceability} connects each requirement to its
-source, research questions and verification method. The distinction
-between operational capability and diagnostic effectiveness is central.
-A valid evidence reference can be checked automatically, but whether that
-record supports the asserted cause requires assessment against the case.
+Operational capability and diagnostic effectiveness are assessed
+separately. A valid evidence reference can be checked automatically, but
+whether that record supports the asserted cause must be judged against
+the case. Component identification, cause identification, evidence
+support, healthy-case behaviour, consistency and resource use therefore
+remain separate outcomes. A system can satisfy its operational controls
+while its diagnostic limits stay visible.
+Table~\ref{tab:requirements:summary} summarises how each requirement is
+verified. The full table with sources, acceptance criteria and
+verification methods is Table~\ref{tab:requirements:traceability} in
+Appendix~\ref{app:design:acceptance}.
 
-The acceptance criteria therefore identify observable behaviour and the
-evidence needed to assess it. Component identification, cause identification,
-evidence support, healthy-case behaviour, consistency and resource use
-remain separate evaluation outcomes. This allows a system to satisfy its operational controls while its diagnostic limitations remain
-visible.
-
-\begin{landscape}
-\begingroup
-\fontsize{9.5}{11}\selectfont
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.0}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.045\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-10\tabcolsep\relax}@{}}
-\caption{Requirements, rationale and acceptance evidence.}
-\label{tab:requirements:traceability}\\
+\begin{table}[htbp]
+\centering\small
+\caption{Requirements, research questions and verification.}
+\label{tab:requirements:summary}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.27\textwidth}l>{\raggedright\arraybackslash}X@{}}
 \toprule
-ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
+ID & Requirement & RQ & Verified by \\
 \midrule
-\endfirsthead
-\multicolumn{6}{@{}l}{\tablename~\thetable\ continued}\\
-\toprule
-ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
-\midrule
-\endhead
-\midrule
-\multicolumn{6}{r@{}}{Continued on next page}\\
-\endfoot
+F1 & Scoped retrieval & RQ1 & Connector and query-outcome tests \\
+F2 & Traceable correlation & RQ1, RQ3 & Path links compared with case records \\
+F3 & Security evidence & RQ2 & Security-view comparison, recounted summary \\
+F4 & Checkable diagnosis & RQ3 & Output validation and scoring against answer keys \\
+F5 & Interface and history & RQ3 & Workflow tests with and without the permission \\
+F6 & Development and evaluation cases & RQ1--4 & Case separation, frozen versions, reference records \\
+N1 & Isolation and least privilege & RQ1--4 & Review of scopes and temporary rules \\
+N2 & Data protection & RQ1--4 & Inputs and records checked against policy \\
+N3 & Auditability & RQ1--4 & Diagnoses traced to observations \\
+N4 & Limits and accounting & RQ3 & Stopping tests, reconciled usage \\
+N5 & Model access and capability & RQ1, RQ3 & Deployment settings, format tests \\
 \bottomrule
-\endlastfoot
-F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Test each source, query scope and retrieval outcome. \\
-\addlinespace
-F2 & Traceable correlation & Section~\ref{sec:state-of-the-art:correlation}. Different link strengths. & RQ1, RQ3 & Each link retains its records and matching basis. Ambiguous and missing links remain visible. & Compare known links, competing requests and gaps with case records. \\
-\addlinespace
-F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-3. Decisions need context. & RQ2 & Fields and gaps are explicit. Features have traceable inputs, units, filters and time windows. & Inspect events, recalculate features and assess their diagnostic relevance. \\
-\addlinespace
-F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
-\addlinespace
-F8 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
-\addlinespace
-F9 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and final cases are separate. Methods are fixed before testing on cases hidden from the developer. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and incomplete-evidence cases. \\
-\addlinespace
-N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
-\addlinespace
-N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, masking, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
-\addlinespace
-N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
-\addlinespace
-N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Test stopping and failures. Reconcile usage and inspect shared comparison conditions. \\
-\addlinespace
-N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect ownership and settings. Test valid and invalid requests and outputs. \\
-\end{longtable}
-\endgroup
-\end{landscape}
+\end{tabularx}
+\end{table}
+
+
+\section*{Summary}
+
+Norlys needed help diagnosing faults on the path from Cloudflare through
+the tunnel and Azure Firewall to the container application, where the
+evidence is spread over several sources. The analysis turned this need
+into six functional requirements, F1--F6, and five non-functional
+requirements, N1--N5. Processing in the EU (N2) and read-only, scoped
+access (N1) were hard constraints. Table~\ref{tab:requirements:summary}
+links each requirement to a research question and to how it was
+verified. Chapter~\ref{cha:methodology} describes how the methods were
+compared against these requirements.
