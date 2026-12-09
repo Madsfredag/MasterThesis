@@ -80,3 +80,57 @@ N5 & Model access and capability & Responses and Chat Completions adapters, fixe
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Requirements and Acceptance Evidence}
+\label{app:design:acceptance}
+
+Table~\ref{tab:requirements:traceability} gives the source, research
+question, acceptance criterion and verification method for each
+requirement in Chapter~\ref{cha:requirements}.
+
+\begin{landscape}
+\begingroup
+\fontsize{9.5}{11}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.045\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.28\linewidth-10\tabcolsep\relax}@{}}
+\caption{Requirements, rationale and acceptance evidence.}
+\label{tab:requirements:traceability}\\
+\toprule
+ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l}{\tablename~\thetable\ continued}\\
+\toprule
+ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verification method \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r@{}}{Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Test each source, query scope and retrieval outcome. \\
+\addlinespace
+F2 & Traceable correlation & Section~\ref{sec:state-of-the-art:correlation}. Different link strengths. & RQ1, RQ3 & Each link retains its records and matching basis. Ambiguous and missing links remain visible. & Compare known links, competing requests and gaps with case records. \\
+\addlinespace
+F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-3. Decisions need context. & RQ2 & Fields and gaps are explicit. Features have traceable inputs, units, filters and time windows. & Inspect events, recalculate features and assess their diagnostic relevance. \\
+\addlinespace
+F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
+\addlinespace
+F5 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
+\addlinespace
+F6 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are frozen before the independent faults, which are hidden from the author. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and reduced-evidence cases (Experiment~1 only). \\
+\addlinespace
+N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
+\addlinespace
+N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
+\addlinespace
+N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
+\addlinespace
+N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Test stopping and failures. Reconcile usage and inspect shared comparison conditions. \\
+\addlinespace
+N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect ownership and settings. Test valid and invalid requests and outputs. \\
+\end{longtable}
+\endgroup
+\end{landscape}

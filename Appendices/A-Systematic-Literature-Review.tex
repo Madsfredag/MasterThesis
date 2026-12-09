@@ -518,3 +518,144 @@ SLR0328 & \href{https://www.researchgate.net/publication/405785833_AgentQE-Bench
 SLR0613 & \href{https://arxiv.org/pdf/2309.05833v3}{LM-PACE: Confidence Estimation by Large Language Models for Effective Root Causing of Cloud Incidents}\par\emph{Retrieval-assisted confidence calibration} & Pseudo-label dependence and private data. Reported split sizes sum to 103,308, not the stated 121,308 total. \\
 \end{longtable}
 \endgroup
+
+\section{Diagnostic Workflows and Design Patterns}
+\label{sec:slr:workflows}
+
+This section holds the detailed discussion of diagnostic workflows that
+Section~\ref{sec:state-of-the-art:agents} summarises.
+
+\subsection{Workflows and What Their Evaluations Measure}
+
+Operational LLM systems differ in how they obtain information. RCACopilot
+gathers evidence through fixed incident handlers. Alongside micro-F1, the
+study reports macro-F1, which averages the F1 scores of the categories
+equally. Its macro-F1 of 0.533 is lower than its micro-F1 of 0.766,
+suggesting weaker performance on rarer incident categories. The paper
+reports three repeated rounds only as bounds on these scores. Its
+ablation also finds that adding more incident-related information does
+not necessarily improve the prediction
+\parencite[Sections~5.1--5.6]{chen2024rcacopilot}.
+
+RCAgent's controller instead chooses tools as the investigation develops.
+Its evaluation uses 161 selected Apache Flink jobs showing abnormal
+behaviour, with diagnostic annotations reviewed by engineers. It assesses
+generated causes, solutions and evidence, as well as tool-use behaviour.
+An ablation using more general query tools produces substantially more
+invalid actions. This supports careful tool design, but does not isolate
+agent count, because the system changes tool interfaces, output
+validation, observation handling and agent organisation together
+\parencite[Sections~4--5]{wang2024rcagent}.
+
+The two evaluations measure different outcomes. RCACopilot's category F1
+cannot be ranked against RCAgent's text-similarity measures or
+LLM-assigned scores. The TimeRAG preprint illustrates the same point. Its
+multiple-choice diagnosis accuracy and its LLM-judged report win rate give
+different pictures. On SockShop, its accuracy is lower than the strongest
+baseline in the same table, although its report comparisons are
+favourable \parencite[Sections~4--6, Tables~2--3]{park2026timerag}.
+
+Live benchmarks expose further difficulties. AIOpsLab distinguishes fault
+detection, localisation, root-cause analysis and mitigation, and finds
+that additional steps can increase cost without consistently improving
+success. It describes repeated tool calls, invalid commands and difficulty
+using large telemetry outputs
+\parencite[Sections~3.2--3.6]{chen2025aiopslab}. The SREGym preprint
+separates diagnostic and mitigation outcomes across 90 scenarios, with
+three runs per agent--model configuration. Added background disturbances
+reduce diagnosis success for every evaluated configuration. It uses a
+structured diagnosis rubric checked against a human evaluator
+\parencite[Sections~2.5--3]{clark2026sregym}.
+
+\subsection{Recurring Design Choices}
+
+Of the 76 retained reports, 25 place an LLM step inside a fixed workflow
+and 17 present a multi-agent system. Eight use a single agent that
+selects tools, four prompt an LLM directly and four fine-tune a model.
+The remaining 18 are benchmarks or evaluation frameworks.
+Table~\ref{tab:state:patterns} groups the supporting design choices by
+their role in an investigation. The categories overlap, so the counts sum
+to more than 76.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Recurring diagnostic design choices and the comparison each requires.
+Counts are retained reports using the choice. Study IDs refer to
+Table~\ref{tab:slr:catalogue}.}
+\label{tab:state:patterns}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}r>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Design choice & $n$ & Examples & Evaluation implication \\
+\midrule
+Evidence representation & 45 & Representation-aware RCA (SLR0563), LogTwin (SLR0009) & Compare diagnostic information retained per unit of input. \\
+Tool-using investigation & 38 & RCAgent (SLR0619), KRCA (SLR0595) & Count invalid and repeated tool calls as well as final accuracy. \\
+Workflow and role separation & 30 & Flow-of-Action (SLR0612), mABC (GS1-44) & Match tools and budgets when testing coordination. \\
+Historical retrieval & 27 & RCACopilot (SLR0593), LogTwin (SLR0009) & Separate benefits of prior cases from the reasoning workflow. \\
+Graph-guided investigation & 23 & GALA (SLR0600), CausalRCA (SLR0048) & Test missing or incorrect component connections with the same evidence access. \\
+Hypothesis verification & 19 & VeriTrail-RCA (SLR0057), VerifyRCA (SLR0167), VerifyOps (SLR0183) & Measure unsupported claims and incorrect rejections as well as final accuracy. \\
+Fine-tuning or reinforcement learning & 9 & DBAgent (SLR0696), Ahmed and colleagues (SLR0359) & Give baselines the same training data or report the difference. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Graph-guided designs depend on topology quality, meaning whether the
+component map is accurate and complete, for example whether it includes
+each firewall on the request path. In their study of representation-aware
+root-cause analysis, \textcite{wen2026representation} vary telemetry
+representation while keeping the model and prompt fixed. Their
+exploratory experiments show why input preparation should be evaluated
+separately from agent organisation
+\parencite[Section~6]{wen2026representation}.
+
+Three verification approaches make the evidence requirement explicit.
+VeriTrail-RCA checks supporting and contradicting observations, VerifyRCA
+tests hypotheses under a query budget and VerifyOps introduces controlled
+tool and telemetry noise
+\parencite{hu2026veritrail,ma2026verifyrca,ren2026verifyops}. VerifyRCA
+reports top-one accuracy of 0.72, against 0.39 without verification, but
+the ablation also removes evidence queries, so it does not isolate
+checking from information acquisition
+\parencite[Table~I]{ma2026verifyrca}. VeriOps-Agent adds an evidence gate
+before any fix is applied. Its top-one diagnostic accuracy is 0.58 with
+the gate and 0.57 without it, and the main benefit is fewer wrong fixes,
+partly through escalation \parencite[Table~II]{zheng2026veriops}.
+
+\subsection{Details of the Collaboration Evidence}
+
+mABC combines specialised roles, a workflow and weighted voting. Its
+root-cause measure is $\mathrm{RA}=(A_c-0.1A_i)/A_t$, where $A_c$ and $A_i$
+are correct and incorrect proposed causes and $A_t$ is the total number of
+reference causes. This penalises incorrect proposals and differs from
+incident-level accuracy. The TrainTicket ablation reports 54.4 for the
+complete GPT-4-Turbo system and 38.4 without multi-agent collaboration,
+without matching inference cost \parencite[Section~3.2, Table~7]{zhang2024mabc}.
+
+SuperDRI uses a graph built from past incidents to guide a coordination
+agent, an action planner and a Kusto agent in cloud database
+troubleshooting. It reports 735 successful first attempts out of 957 KQL
+queries and an average of 2.39 actions matching engineers' actions over
+61 held-out incidents. These measure tool execution and process
+agreement, not whether the final root cause is correct
+\parencite[Section~2.2, Figure~2, Table~1]{zhu2026superdri}.
+
+DBAgent combines telemetry analysis, retrieval and a trained reasoning
+policy. Its success criterion jointly checks a root-cause label and a
+remedy, and its overall results include a consultation task. DBAgent
+receives supervised and reinforcement learning, whereas its main
+comparison agents use prompting, so the difference cannot be attributed
+to agent organisation alone \parencite[Sections~4--6]{chen2026dbagent}.
+
+Agent-MIRUPD, a staged single-agent preprint, tests the consequences of
+incorrect information passed between diagnosis stages. This is relevant
+to a multi-agent pipeline, where an early mistake can become a later
+agent's assumed fact. Its comparison with the published single-agent
+ReAct configurations of \emph{Between Promise and Pain}
+\parencite[Section~2, Table~1]{cornacchia2025promise} reuses their
+reported scores instead of rerunning them, so it is not a controlled
+demonstration of superiority
+\parencite[Sections~6.3--6.4]{rasouli2026agentmirupd}.
+
+The trajectory study of ten framework and model configurations attributes
+performance differences to whether an agent re-queries telemetry as
+evidence emerges. The multi-agent mABC, which does not iterate over
+evidence, ranks lowest \parencite[Section~5.1]{lu2026trajectory}.

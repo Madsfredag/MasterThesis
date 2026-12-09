@@ -33,7 +33,7 @@ e-06 & Wrong storage table name & 500, table not found & Dependency \\
 e-07 & Minimum replicas set to zero & Timeouts, no replicas & Container platform \\
 e-08 & Ingress set to internal only & 404 from the environment & Container platform \\
 e-09 & Cloudflare WAF rule blocks \texttt{/api/items} & 403 at the edge & Cloudflare \\
-e-10 & Outbound dependency blocked at Azure Firewall & 500, firewall deny & Firewall \\
+e-10 & Ingress from the tunnel connector to the app blocked at Azure Firewall & 502 from Cloudflare, firewall deny & Firewall \\
 \bottomrule
 \end{tabularx}
 \end{table}

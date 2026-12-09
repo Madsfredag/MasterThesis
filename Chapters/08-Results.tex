@@ -1,0 +1,533 @@
+\chapter{Results}
+\label{cha:results}
+
+This chapter reports the results in the order in which the work was
+carried out. The pilots set the budget and the number of repetitions
+(Section~\ref{sec:results:pilots}). Model selection then fixed the
+language model (Section~\ref{sec:results:model}). Experiment~1 compared
+the three methods on the nine designed cases and four reduced-evidence
+variants (Section~\ref{sec:results:exp1}). The security-view comparison
+varied the security evidence on the two security cases
+(Section~\ref{sec:results:views}). Experiment~2 ran the methods on three
+faults designed independently at Norlys (Section~\ref{sec:results:exp2}).
+Section~\ref{sec:results:summary} collects the results per research
+question. The measures are defined in
+Section~\ref{sec:methodology:measures}. The full tables are in
+Appendices~\ref{app:pilots} to~\ref{app:experiment-2}, and this chapter
+gives the main results and refers to them. Interpretation follows in
+Chapter~\ref{cha:discussion}.
+
+Two terms are used throughout. A run is \emph{supported-correct} when it
+names the correct faulty component and the scored evidence supports that
+conclusion. A run is \emph{jointly correct} when it is also correct on
+the cause. Each run also receives one of five outcome kinds: correct,
+partly correct, incorrect, abstained or operational failure. An abstained
+run gave an inconclusive answer instead of a diagnosis. Abstention is
+therefore reported separately from incorrect answers.
+
+\section{Pilots and the Resulting Budget}
+\label{sec:results:pilots}
+
+Three pilots were run on the development cases d-01 to d-05 before
+Experiment~1. They checked that every candidate model could finish a run
+and set the budget and the number of repetitions. They did not choose the
+model (Appendix~\ref{app:decision-log}, D32). The runs are listed in
+Table~\ref{tab:app:pilots:pilots}.
+
+Pilot~1 had 160 runs and found two faults in the harness. All 30
+Mistral runs failed because of the order of the model messages. In 85 of
+the 150 agent runs, evidence was refused because a time at the edge of
+the incident window was rounded. Both faults were fixed and the numbers
+from pilot~1 were not used. Pilot~2 had 160 runs with a larger budget.
+Of these, 129 finished, 17 gave an invalid diagnosis and 14 stopped on the
+budget, 12 of them with DeepSeek. The median run took 91.9\,s. Pilot~3
+had 50 agent runs at the final budget and checked the receipt that makes
+an empty query result citable. Of the 50 runs, 46 finished, 3 stopped at a
+limit and 1 lost its connection to the model. No run was invalid, and the
+runs cited 200 no-match receipts. A retry for dropped model calls was
+added after pilot~3.
+
+The budget was set from pilot~2: the highest value used in a finished
+run, multiplied by 1.5 and rounded up, but no higher than the pilot~2
+limit (D33). This gave 60 tool calls, 45 model calls, 800\,000 input
+tokens, 60\,000 output tokens and 10 minutes per run. Three limits were
+capped by the pilot~2 limit: tool calls (70 to 60), model calls (70 to 45)
+and input tokens (1.17 million to 800\,000). The agent methods were
+repeated three times per case. This kept Experiment~1 within the 48-hour
+limit for up to 58 variants. The rule-based procedure was repeated twice,
+because it gave identical answers in the pilots. The firewall view with
+the decision was fixed as the default view. The derivation of each limit
+is shown in Table~\ref{tab:app:pilots:budget}.
+
+\section{Model Selection}
+\label{sec:results:model}
+
+The candidate funnel went from 130 models in the provider catalogue to 35,
+32, 25, 22 and finally the 5 candidates in
+Table~\ref{tab:results:model}. The steps are given in
+Table~\ref{tab:app:pilots:funnel}. Each candidate ran both agent methods
+on all 13 Experiment~1 variants with three repetitions. Together with 26
+rule-based runs, this gave 416 runs. They were run in three plans: 288
+runs in plan 1a, and 64 runs each in plan 1b, which held e-09, and plan
+1c, which held e-10 in a different landing zone (D40). Of the 416 runs,
+402 finished, 11 stopped on the budget and 3 gave an invalid diagnosis.
+The selection was therefore made on the same Experiment~1 runs that are
+reported in Section~\ref{sec:results:exp1}, and the results for the
+chosen model are not independent of the choice.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Model selection on Experiment~1. Supported-correct score on the
+seven fault cases per agent method and combined, share of full-evidence
+agent runs whose evidence was fully supported, mean cost per run, and faults asserted on
+the healthy controls (six runs per method). Ranked by the combined
+score. The full ranking is in Table~\ref{tab:app:exp1:ranking}.}
+\label{tab:results:model}
+\begin{tabular}{@{}lrrrrrc@{}}
+\toprule
+Model & Single & Multi & Combined & Evidence & USD/run & Healthy faults \\
+ & & & & supported & & (single/multi) \\
+\midrule
+gpt-6.1-sol-eu & 0.57 & 0.57 & 0.57 & 0.78 & 0.2050 & 0/6, 0/6 \\
+deepseek-v4-flash-eu & 0.67 & 0.43 & 0.55 & 0.83 & 0.0777 & 3/6, 4/6 \\
+gpt-6.1-terra-eu & 0.57 & 0.48 & 0.52 & 0.80 & 0.1622 & 0/6, 0/6 \\
+gpt-6-luna-eu & 0.43 & 0.57 & 0.50 & 0.74 & 0.0264 & 0/6, 0/6 \\
+mistral-large-3-eu & 0.48 & 0.33 & 0.40 & 0.52 & 0.0869 & 1/6, 2/6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The model rule was fixed before the runs (D26). It ranks by the combined
+score and breaks ties by evidence support, then cost and then time. Under
+this rule gpt-6.1-sol-eu was chosen with a combined score of 0.57 (D43).
+The margin was narrow. The second model, deepseek-v4-flash-eu, scored
+0.55, only 0.02 lower. One run changes the combined score by about 0.024,
+so the first two places were separated by less than one run. The second
+model had the highest single-agent score (0.67) and the highest evidence
+support (0.83). It also asserted a fault in 3 of 6 single-agent and 4 of
+6 multi-agent runs on the healthy controls, a false diagnosis rate of
+0.50 and 0.67. It stopped on the budget in 1 single-agent and 10
+multi-agent runs. The model mistral-large-3-eu asserted faults in 1 and 2
+of 6 healthy runs and gave one invalid diagnosis with each method. The
+three GPT models asserted no fault on a healthy control. Among them,
+gpt-6-luna-eu was the cheapest at USD~0.0264 per run and gave one invalid
+multi-agent diagnosis. The chosen model was the most expensive at
+USD~0.2050. The model gpt-6.1-terra-eu had the shortest median run time
+(40.6\,s), against 79.2\,s for gpt-6.1-sol-eu.
+
+\section{Experiment 1: Designed Faults}
+\label{sec:results:exp1}
+
+The rest of Experiment~1 is reported for the chosen model,
+gpt-6.1-sol-eu. The rule-based procedure does not use a model. The
+results for the other candidates are in
+Appendix~\ref{app:experiment-1}.
+
+\subsection{Correctness per Case}
+\label{sec:results:exp1:correctness}
+
+Table~\ref{tab:results:percase} shows the supported-correct score per
+fault case. Both agent methods had a mean of 0.57 over the seven fault
+cases, and the rule-based procedure 0.29. Jointly correct was equal to
+supported-correct for every method, so every run that found the right
+component with supported evidence also found the right cause. Paired by
+case, each agent method was better than the rule-based procedure on two
+cases (e-05 and e-06) and equal on the other five. The single agent and
+the multi-agent system were equal on all seven cases.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~1, supported-correct score per fault case,
+gpt-6.1-sol-eu. Each value is the share of runs of the case that were
+supported-correct (rule-based one value per case, agents three runs).
+Jointly correct gave the same values. Per-case results for all models are
+in Table~\ref{tab:app:exp1:percase}.}
+\label{tab:results:percase}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Case & Faulty layer & Rule-based & Single agent & Multi-agent \\
+\midrule
+e-03 & Application (full scan) & 0 & 0 & 0 \\
+e-05 & Application (audit table) & 0 & 1 & 1 \\
+e-06 & Dependency (table name) & 0 & 1 & 1 \\
+e-07 & Container platform (replicas) & 0 & 0 & 0 \\
+e-08 & Container platform (ingress) & 0 & 0 & 0 \\
+e-09 & Cloudflare & 1 & 1 & 1 \\
+e-10 & Firewall & 1 & 1 & 1 \\
+\midrule
+Mean & & 0.29 & 0.57 & 0.57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All methods failed on e-03, e-07 and e-08. In these three cases the
+failing requests left little or no trace in the request records. The
+cases were captured with traffic on the direct route, so the requests did
+not pass Cloudflare and Cloudflare held no request records for them. Only
+e-09 and e-10 were captured through Cloudflare. In e-03 the application
+recorded all requests as successful with HTTP status 200. The answers
+noted response times of several seconds, but the evidence contained no
+latency threshold, service level or baseline, and the answers stated that
+the durations did not establish a fault. In e-07 the requests that the
+application recorded had succeeded, and the requests that failed for the
+users appeared in no record. In e-08 no request was recorded by
+Cloudflare or by the application, and the ingress metrics were empty.
+
+The decisive evidence named in the case keys was of another kind. For
+e-03 it was the dependency records of the storage reads. For e-07 it
+was the minimum replica count of zero in the configuration, the replica
+metric, the revisions and the change records. For e-08 it was the
+internal-only ingress setting in the configuration and the change
+records. The answers show that the configuration was available in e-07
+and e-08. Some
+Experiment~1 answers with other models cited the internal-only setting
+in e-08 and concluded that it caused the fault. One answer judged the
+same setting to be expected for an application reached through the
+tunnel, and some inconclusive answers mentioned it without concluding.
+A few answers on e-07 mentioned scale-to-zero as a possible cause of
+delay. With gpt-6.1-sol-eu, 16 of the 18 agent runs on the three cases
+were inconclusive, and the other 2 concluded that no fault was found.
+The answers listed what the evidence did not contain, such as missing
+request records and empty metrics.
+
+The four cases that the agent methods solved had decisive records of
+their own. For e-05 these were the exceptions, the failed dependency calls
+and the console log of the restarts. For e-06 they were the exceptions
+and the failed dependency calls to the table \texttt{itemz}. Under the
+scoring rule for e-06, an answer had to name \texttt{itemz} or the
+table-name setting, and a generic missing-table answer did not count as
+the right cause (D42). For e-09 the decisive records were the Cloudflare
+security event and the request with the block action, and for e-10 the
+firewall application-rule records with the deny action. The rule-based
+procedure was supported-correct only on e-09 and e-10, the two cases in
+which a control recorded an explicit block or deny.
+
+\subsection{Outcomes and Consistency}
+\label{sec:results:exp1:outcomes}
+
+Figure~\ref{fig:results:outcomes} shows the outcome kinds of all runs on
+the seven fault cases. The details are in
+Table~\ref{tab:app:exp1:outcomes}. Of the 7 rule-based runs, 2 were
+correct, 2 partly correct, 2 incorrect and 1 abstained. Of the 21
+single-agent runs, 12 were correct, 2 incorrect and 7 abstained. Of the
+21 multi-agent runs, 12 were correct and 9 abstained, with no incorrect
+run. No run of any method ended in an operational failure, and no agent
+run was partly correct.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked,
+  width=0.85\textwidth,
+  height=4.2cm,
+  bar width=10pt,
+  xmin=0, xmax=21,
+  xlabel={Runs on the seven fault cases},
+  symbolic y coords={Multi-agent,Single agent,Rule-based},
+  ytick=data,
+  legend style={at={(0.5,-0.42)},anchor=north,legend columns=4,font=\small,draw=none,/tikz/every even column/.append style={column sep=0.4cm}},
+  legend cell align=left,
+  tick label style={font=\small},
+  label style={font=\small},
+]
+\addplot+[fill=black!75,draw=black] coordinates {(2,Rule-based) (12,Single agent) (12,Multi-agent)};
+\addplot+[fill=black!45,draw=black] coordinates {(2,Rule-based) (0,Single agent) (0,Multi-agent)};
+\addplot+[fill=black!20,draw=black] coordinates {(2,Rule-based) (2,Single agent) (0,Multi-agent)};
+\addplot+[fill=white,draw=black] coordinates {(1,Rule-based) (7,Single agent) (9,Multi-agent)};
+\legend{Correct, Partly correct, Incorrect, Abstained}
+\end{axis}
+\end{tikzpicture}
+\caption{Experiment~1, outcome kinds per method on the seven fault cases,
+gpt-6.1-sol-eu. Rule-based 7 runs, agents 21 runs each. No run ended in an
+operational failure.}
+\label{fig:results:outcomes}
+\end{figure}
+
+The two incorrect single-agent runs came from e-03 and e-07. In each of
+these cases, two runs were inconclusive and one concluded that no fault
+was found. The multi-agent system was inconclusive in all three runs of
+e-03, e-07 and e-08, and the single agent in all three runs of e-08. On
+e-05, e-06, e-09 and e-10 both agent methods reached the same correct
+conclusion in all three runs. Apart from e-03 and e-07 for the single
+agent, every agent method therefore gave the same conclusion in all
+repetitions of a case. The rule-based procedure gave the same answer in
+every repetition.
+
+\subsection{Healthy Controls and Reduced Evidence}
+\label{sec:results:exp1:healthy}
+
+On the healthy controls e-01 and e-02, no method asserted a fault, so the
+false diagnosis rate was 0 for all three methods with gpt-6.1-sol-eu. The
+methods differed in how they ended. Both rule-based runs concluded that
+the system was healthy with supported evidence. Of the six single-agent
+runs, three concluded healthy with supported evidence and three were
+inconclusive. All six multi-agent runs were inconclusive
+(Table~\ref{tab:app:exp1:healthy}).
+
+In the four reduced-evidence variants, one source that held the decisive
+evidence was withheld. An appropriate answer states that the evidence is
+insufficient or reaches a conclusion that the remaining evidence
+supports. Table~\ref{tab:app:exp1:reduced} gives the counts. Without
+firewall telemetry for e-10 and without Cloudflare for e-09, all seven
+runs of each variant were appropriate and none made an unsupported
+assertion. Without infrastructure telemetry for e-07, all six agent runs
+were appropriate, while the rule-based run was not and made an
+unsupported assertion. Without application telemetry for e-06, all runs
+were appropriate under the scoring rule. However, all three single-agent
+and all three multi-agent runs asserted a fault or no fault whose
+evidence was not scored as fully supported.
+
+\subsection{Resource Use}
+\label{sec:results:exp1:resources}
+
+Table~\ref{tab:results:resources} summarises the resource use of all
+Experiment~1 runs with gpt-6.1-sol-eu, including the healthy controls and
+the variants. All runs finished, with no budget stop and no error. The
+multi-agent system used about twice the input tokens and three times the
+output tokens of the single agent in total, with 3\,233\,766 against
+1\,560\,780 input tokens and 253\,135 against 84\,975 output tokens. Its
+median run took 124\,s against 42.5\,s.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~1 resource use per run, gpt-6.1-sol-eu, all 13
+variants. Medians, with minimum and maximum for time and input tokens.
+The rule-based procedure uses no model. Details are in
+Table~\ref{tab:app:exp1:resources}.}
+\label{tab:results:resources}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Runs & Seconds & Input tokens & Output & Model & Tool \\
+ & & & & tokens & calls & calls \\
+\midrule
+Rule-based & 13 & 0.5 & -- & -- & -- & 5 \\
+Single agent & 39 & 42.5 (23.4--54.3) & 37\,940 (16\,989--108\,993) & 2\,186 & 4 & 11 \\
+Multi-agent & 39 & 124 (89.1--237.8) & 75\,051 (30\,281--189\,335) & 6\,291 & 17 & 22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Request-Path Links}
+\label{sec:results:exp1:links}
+
+Path claims in individual answers were not scored, so no counts of
+supported, omitted or overstated links are reported. The records show
+which links the evidence allowed. Only e-09 and e-10 were captured
+through Cloudflare, so only these cases had request records from the
+edge. In e-09 the Cloudflare request and the security event that blocked
+it shared a Ray ID, and the correct answers linked them by that
+identifier. The firewall records shared no identifier with the
+Cloudflare or application records. In e-10 the firewall denies could
+therefore only be linked to the failing requests by time and address,
+and some answers marked such links as address-only evidence that no Ray
+ID tied to a particular request. In e-08 no source held a record of the
+failing requests, so no link could be made.
+
+\section{Security Views}
+\label{sec:results:views}
+
+RQ2 was answered from three parts: the Experiment~1 runs on the two
+security cases for all models, the security-view comparison and a check
+of the firewall summary.
+
+\subsection{Security Cases in Experiment 1}
+\label{sec:results:views:exp1}
+
+Across the five candidate models, the agent methods were
+supported-correct in 27 of 30 runs on e-09 and in 26 of 30 runs on e-10.
+The rule-based procedure was supported-correct on both cases. On e-09 the
+three other runs were the multi-agent runs with mistral-large-3-eu, which
+were all inconclusive. On e-10 two runs blamed Cloudflare instead of the
+firewall (one single-agent run with gpt-6-luna-eu and one multi-agent run
+with deepseek-v4-flash-eu), one multi-agent run with gpt-6.1-terra-eu was
+inconclusive, and one multi-agent run with mistral-large-3-eu gave no valid
+answer. With the decisive source withheld, 20 of 30 agent runs on e-09
+and 16 of 30 on e-10 were appropriate. Both rule-based runs were
+appropriate. No run in these two variants made an unsupported assertion.
+The two gpt-6.1 models were appropriate in all 24 of their runs, while
+deepseek-v4-flash-eu was appropriate in 1 of 12. Three runs across the
+models ended in an operational failure. These counts come from the per-model sections
+of the Experiment~1 evaluation summary. Which kinds of records the
+correct and incorrect answers cited was not counted.
+
+\subsection{View Comparison}
+\label{sec:results:views:comparison}
+
+The security-view comparison ran the single agent with gpt-6.1-sol-eu ten
+times per view on e-09 and e-10, 70 runs in total
+(Appendix~\ref{app:security-views}). All 70 runs finished without budget
+stops, errors or invalid output. The median run took 29.1\,s on e-09 and
+34.9\,s on e-10. Table~\ref{tab:results:views} shows the results.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Security views, single agent, gpt-6.1-sol-eu, ten runs per row.
+In e-09 a Cloudflare rule blocked the requests, and in e-10 the firewall.
+Input tokens are medians with minimum and maximum. For the withheld rows,
+the count is of appropriate answers.}
+\label{tab:results:views}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Case & View & Supported-correct & Input tokens \\
+\midrule
+e-09 & Connections only & 0/10 & 15\,809 (14\,205--16\,453) \\
+ & With decision & 10/10 & 18\,882 (13\,765--26\,623) \\
+ & Cloudflare withheld & 10/10 appropriate & -- \\
+\midrule
+e-10 & Connections only & 0/10 & 32\,815 (28\,273--43\,442) \\
+ & With decision & 10/10 & 39\,241 (32\,579--47\,802) \\
+ & With decision and summary & 10/10 & 31\,903 (24\,825--43\,248) \\
+ & Firewall withheld & 10/10 appropriate & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the decision, every run was supported-correct and jointly correct.
+All ten runs on e-09 concluded that Cloudflare caused the fault, and all
+ten runs on e-10 that the firewall did. Without the decision, no run was
+supported-correct. On e-10 all ten connections-only runs were
+inconclusive and named no component. On e-09 four runs were inconclusive
+without a component and three were inconclusive while pointing at
+Cloudflare. The other three concluded that Cloudflare caused the fault,
+but their evidence was scored as only partly supported. They cited the
+403 status and the missing origin status, which support a rejection at
+the edge but not that a security rule made it.
+
+Adding the firewall summary on e-10 did not change correctness. Every run
+was supported-correct both with and without the summary. The median input
+was 31\,903 tokens with the summary and 39\,241 without it. With the
+security source withheld, all 20 runs were inconclusive and were scored
+as appropriate.
+
+\subsection{Check of the Firewall Summary}
+\label{sec:results:views:check}
+
+Before the runs, the summary was checked against the captured records
+(Section~\ref{app:sv:summary-check}). The summary, a separate count over
+the downloaded records and a query against the log workspace all found
+56 firewall records in the incident interval. Of these, 35 were
+application-rule denies by the default action and 21 were network-rule
+allows.
+
+\section{Experiment 2: Faults Designed at Norlys}
+\label{sec:results:exp2}
+
+In Experiment~2 a Norlys engineer designed and injected three faults
+without telling the author what they were. The author ran all methods on
+the captured evidence before receiving the key (D47). Each case had two
+rule-based runs and three runs of each agent method, all with
+gpt-6.1-sol-eu. All 24 runs finished on the first attempt. There was no
+healthy case. The scoring compared each answer with the key and could not
+be blinded to the method. Detection and alerting were outside the scope
+of the scoring (D50). The cases are described in
+Table~\ref{tab:app:exp2:cases}. In short, n-01 was a tunnel route that
+sent requests to a path where the origin answered 404, n-02 was a DNS
+record that pointed to the wrong address (10.224.200.21 instead of
+10.224.200.20) so that Cloudflare returned 502, and n-03 was a document
+that the application could not convert, which gave HTTP~500 while the
+liveness probe still returned 200. Table~\ref{tab:results:exp2} gives the
+scores.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment~2 scores against the key of the Norlys engineer,
+gpt-6.1-sol-eu. The outcome kind is given in brackets where it differs
+from the score. Full answers are summarised in
+Table~\ref{tab:app:exp2:scores}.}
+\label{tab:results:exp2}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+Case & Rule-based (2 runs) & Single agent (3 runs) & Multi-agent (3 runs) \\
+\midrule
+n-03 & Correct 2/2 & Correct 3/3 & Correct 3/3 \\
+n-01 & Incorrect 2/2, inconclusive pointing at Cloudflare & Inconclusive 3/3 (abstained) & Inconclusive 3/3 (abstained) \\
+n-02 & Incorrect 2/2, fault asserted at Cloudflare & Inconclusive 3/3 (abstained) & Inconclusive 3/3 (abstained) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{n-03.} All eight runs concluded that the fault was in the
+application and identified the conversion error at \texttt{\$[0].name}.
+The rule-based runs had medium confidence and suggested a generic fix.
+The agent runs had high confidence and suggested a concrete fix. No run
+linked the fault to the deployment of version 0.53.0 or to the setting
+that selected the document schema. Read strictly, the key also expected
+the answer to note that the liveness probe still returned 200. No run
+mentioned this. The engineer read a multi-agent answer and judged it
+correct, because the fault was placed in the Container App itself. The
+thesis uses this judgement as the primary score (D51). Under the strict
+reading, all eight runs are partly correct and the order of the methods
+does not change.
+
+\paragraph{n-01.} Both rule-based runs were inconclusive but pointed at
+Cloudflare with low confidence. They were scored as incorrect because
+they named the wrong component. All six agent runs were inconclusive and
+named no component. All three single-agent runs and two of three
+multi-agent runs named the deciding check, which was the tunnel route
+and the Host header that it sends to the origin.
+
+\paragraph{n-02.} Both rule-based runs asserted a fault at Cloudflare
+with medium confidence. This was a confident wrong claim and was scored
+as incorrect. All six agent runs were inconclusive. All three single-agent
+runs and two of three multi-agent runs suggested checking DNS. One run of
+each agent method named the correct address 10.224.200.20. On the
+three-point scale of the key, the inconclusive agent runs on n-01 and n-02
+count as incorrect. As outcome kinds they are abstentions, and no agent
+run asserted a wrong fault in Experiment~2.
+
+\paragraph{Evidence coverage.} The deciding facts of n-01 and n-02 were
+outside the captured evidence. The query for changes covered only the
+Container App resource and only the capture window. The DNS record of
+n-02 was edited at 12:42:53, 39 minutes before the window of 13:21 to
+13:33. Configuration and revisions are snapshots taken at retrieval time.
+The application-rule logs of the firewall have no destination address.
+There were no logs from the tunnel connector, no tunnel configuration and
+no audit log. For n-01 the Cloudflare fields lacked content type and body
+size, and the query covered only the endpoint path. The query for console
+logs also returned lines from an older application with the same name.
+The coverage is listed per fault in Section~\ref{app:exp2:coverage}.
+
+\paragraph{Resource use.} The mean tokens per run (input plus output)
+were 47\,000 for the single agent and 95\,000 for the multi-agent system
+on n-01, 54\,000 and 133\,000 on n-02, and 75\,000 and 121\,000 on n-03
+(Table~\ref{tab:app:exp2:tokens}). The multi-agent system used between
+1.6 and 2.5 times the tokens of the single agent. Only gpt-6.1-sol-eu was
+run in Experiment~2, so the results say nothing about the other models.
+
+\section{Summary per Research Question}
+\label{sec:results:summary}
+
+\paragraph{RQ1.} Link counts were not scored. Cloudflare requests and
+security events were linked by a shared Ray ID. Firewall records could
+only be linked to other sources by time and address. All methods failed
+on e-03, e-07 and e-08, in which the failing requests left no failed
+request record. The decisive records named in their keys were dependency
+records, configuration, metrics and changes, and no run with the chosen
+model reached a supported-correct conclusion from them. In Experiment~2
+the deciding facts of n-01 and n-02 were outside the captured evidence.
+
+\paragraph{RQ2.} Without the decision of the security control, the single
+agent was supported-correct in 0 of 20 runs. With the decision it was
+supported-correct in 20 of 20. The firewall summary did not change
+correctness on e-10 and gave a lower median input. With the security
+source withheld, all 20 runs were appropriate. In Experiment~1 all
+methods were supported-correct on e-09 and e-10.
+
+\paragraph{RQ3.} With gpt-6.1-sol-eu both agent methods had a
+supported-correct score of 0.57 on the seven fault cases, against 0.29
+for the rule-based procedure. They were better on two cases and equal on
+five, and equal to each other on all seven. The single agent had 2
+incorrect runs and 7 abstentions out of 21, the multi-agent system 0 and
+9. No method asserted a fault on a healthy control. The multi-agent
+system used about twice the input tokens and took about three times as
+long per run. In model selection, the five candidates scored between
+0.40 and 0.57, and the chosen model led by 0.02.
+
+\paragraph{RQ4.} On the three faults designed at Norlys, all methods were
+correct on n-03 by the judgement of the engineer, and partly correct
+under a strict reading of the key. On n-01 and n-02 the rule-based
+procedure was incorrect in all four runs, including a confident wrong
+claim on n-02. The agent methods were inconclusive in all twelve runs and
+named the deciding check in most of them. The deciding facts of these two
+faults were outside the captured evidence.

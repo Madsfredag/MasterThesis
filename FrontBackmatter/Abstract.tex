@@ -1,20 +1,82 @@
 %*******************************************************
-% Abstract
+% Abstract and Danish resume
 %*******************************************************
-%\renewcommand{\abstractname}{Abstract}
 \pdfbookmark[1]{Abstract}{Abstract}
 \begingroup
 \let\clearpage\relax
 \let\cleardoublepage\relax
-\let\cleardoublepage\relax
 
 \chapter*{Abstract}
-\thesisTODO{Write the abstract after completing the evaluation.
-Summarise the problem, research method, main results and conclusion.}
+When a request to a cloud service fails, engineers must work out where along
+the request path the failure arose and why. At Norlys, a request passes
+Cloudflare, a Cloudflare Tunnel, Azure Firewall and Azure Container Apps
+before it reaches the application, and the evidence is spread across several
+telemetry sources. Large language model (LLM) agents are often proposed for
+this kind of diagnosis, and multi-agent designs in particular, but the
+literature rarely compares them with simpler methods under equal conditions.
 
+This thesis compares three methods for diagnosing controlled faults on this
+path: a rule-based procedure, a single LLM agent and a multi-agent LLM system.
+All three received the same evidence and the same budget, and both agent
+methods used the same model, chosen through a documented selection process.
+A systematic literature review shaped the requirements and the evaluation
+design. Pilots fixed the run budget. Experiment~1 used nine fault cases
+designed by the author, including two healthy controls, with repeated runs.
+A second comparison varied how security-control evidence was presented, and
+Experiment~2 used three faults injected independently by a Norlys engineer.
+
+In Experiment~1, both agent methods reached a supported-correct diagnosis in
+4 of 7 faulty cases, against 2 of 7 for the rule-based procedure, and with the
+chosen model no method claimed a fault on the healthy controls. The multi-agent system was
+never more accurate than the single agent and used about twice the time and
+tokens. Firewall evidence only helped when the allow or deny decision was
+exposed: without it the agent diagnosed the security faults in none of its runs, with it in all of them. In
+Experiment~2 all methods diagnosed one of the three faults. For the other two
+the agents were inconclusive and named the missing check, while the
+rule-based procedure gave wrong answers. The faults that every method
+missed left few or no failed request records, and in Experiment~2 their
+deciding evidence was not captured. The thesis concludes that the evidence
+an investigator can reach, and how directly it shows a failure, matters more
+than adding agents.
 
 \vfill
+\endgroup
 
-\endgroup			
+\cleardoublepage
+\begin{otherlanguage*}{danish}
+\pdfbookmark[1]{Resumé}{Resume}
+\chapter*{Resumé}
+Når en forespørgsel til en cloudtjeneste fejler, skal en ingeniør finde ud
+af, hvor på forespørgslens vej fejlen opstod, og hvorfor. Hos Norlys passerer
+en forespørgsel Cloudflare, en Cloudflare Tunnel, Azure Firewall og Azure
+Container Apps, før den når applikationen, og sporene ligger spredt i flere
+logkilder. Sprogmodelbaserede agenter foreslås ofte til denne type
+fejlfinding, især systemer med flere agenter, men de sammenlignes sjældent
+med simplere metoder under lige vilkår.
 
-\vfill
+Specialet sammenligner tre metoder til at finde kontrollerede fejl på denne
+vej: en regelbaseret procedure, en enkelt agent og et system med flere
+agenter. Alle tre fik de samme data og det samme budget, og begge
+agentmetoder brugte den samme sprogmodel, valgt gennem en dokumenteret
+proces. Et systematisk litteraturstudie lå til grund for kravene og
+evalueringsdesignet. Pilotforsøg fastlagde budgettet. Eksperiment~1 brugte
+ni fejltilfælde designet af forfatteren, heraf to uden fejl, med gentagne
+kørsler. En ekstra sammenligning ændrede, hvordan firewalldata blev vist, og
+Eksperiment~2 brugte tre fejl, som en ingeniør hos Norlys indførte uafhængigt.
+
+I Eksperiment~1 fandt begge agentmetoder den korrekte og underbyggede årsag i
+4 af 7 fejltilfælde mod 2 af 7 for den regelbaserede procedure, og med den
+valgte model påstod ingen metode en fejl i tilfældene uden fejl. Systemet med flere agenter var
+aldrig mere præcist end den enkelte agent og brugte omkring dobbelt så meget
+tid og data. Firewalldata hjalp kun, når det fremgik, om forbindelsen blev
+tilladt eller afvist: uden det fandt agenten fejlen i ingen af kørslerne,
+med det i dem alle. I Eksperiment~2 fandt alle metoder én af de tre fejl. For de
+to andre konkluderede agenterne ikke, men pegede på den manglende kontrol,
+mens den regelbaserede procedure gav forkerte svar. De fejl, som ingen metode
+fandt, efterlod få eller ingen spor af fejlende forespørgsler, og i
+Eksperiment~2 var de afgørende data ikke indsamlet. Specialet konkluderer,
+at de data, en metode kan nå, og hvor tydeligt de viser fejlen, betyder mere
+end at tilføje flere agenter.
+\end{otherlanguage*}
+
+\cleardoublepage

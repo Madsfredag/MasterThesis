@@ -9,7 +9,7 @@ The central design problem is therefore to connect evidence collection,
 diagnostic reasoning and operator decisions while keeping their
 responsibilities distinct.
 
-The proposed system separates the application being investigated from the
+The system separates the application being investigated from the
 investigation workflow. A common evidence interface supports three
 diagnostic strategies. This chapter specifies the component boundaries,
 data contracts, investigation process and operator interface that realise
@@ -85,27 +85,15 @@ retains the specification's coordinator-and-specialist organisation
 without requiring a deployment for each role
 \parencite[Architecture Sketch]{norlys_operations_agents}.
 
-Within each service, controllers validate incoming requests, application
-services implement use cases, and repositories handle external input and
-output. Domain records represent evidence and diagnoses without
-depending on Azure or model-client types. An investigation service owns
-the run loop and calls strategy components and repository interfaces.
-Provider-specific responses are translated at the boundary. This permits
-the model client or evidence source to change without changing the
-diagnostic result expected by the interface and evaluator.
+Domain records for evidence and diagnoses do not depend on Azure or
+model-client types, so the model client or an evidence source can change
+without changing the result format. Starting an investigation returns
+an identifier, and a background worker advances the run. The PoC
+processes one investigation at a time, which also keeps comparison runs
+from competing for model quota.
 
-The browser communicates with the host over authenticated HTTPS using
-JSON records. Starting an investigation returns its identifier and a
-pending status, allowing the browser to retrieve progress without holding
-one long request open. A background worker advances the run and persists
-its state. Cancellation prevents new diagnostic calls. An interrupted run
-is recorded as interrupted rather than silently restarted with a fresh
-allowance. The initial PoC processes one investigation at a time, which
-also avoids competition between comparison runs for model quota.
-
-Azure Container Apps is the deployment target for the investigation host
-in the development landing zone. They reference the project's
-existing infrastructure where suitable. Process separation protects
+The investigation host runs in Azure Container Apps in the development
+landing zone. Process separation protects
 against faults confined to the test API, but not an outage of an entire
 shared hosting environment. Experiments affecting that wider environment
 therefore require the investigation controls to be hosted outside the
@@ -152,11 +140,10 @@ operation without exposing credentials or unrestricted source content.
 
 The gateway applies resource and time filters before returning evidence.
 Only an explicit set of fields enters the model context. Authentication
-headers, cookies, secrets and unrelated payload content are excluded.
-Where identifiers must be masked, the transformation preserves equality
-within the investigation so that related records can still be matched.
-Masking does not turn connection-level evidence into request-level
-evidence. Workspace-level read permissions may still permit the service
+headers, cookies, secrets and unrelated payload content are never
+collected. Norlys decided that the remaining fields are not masked,
+which keeps the evidence complete (Appendix~\ref{app:decision-log},
+D19). Workspace-level read permissions may still permit the service
 identity to access more data than the gateway returns. Application filters
 are therefore an additional boundary, not a claim of row-level Azure
 authorisation.
@@ -169,8 +156,10 @@ using the same filters, schemas and result statuses. The mode is fixed
 when a run starts. A missing observation in a retained collection cannot
 trigger an unnoticed fallback to a live source.
 
-A collection manifest records its scope, capture interval, source
-coverage, schema and masking versions, and checksums of its contents.
+A case manifest records the investigation scope, the system-context
+version, the capture time and, for each evidence file, its source, query
+status, number of items, truncation flag and SHA-256 checksum. It is
+written last, so a case without a manifest is an unfinished capture.
 Configuration observations include their observation time. Current
 configuration cannot silently stand in for the configuration at an older
 incident. Collections are assembled from scoped source records, rather
@@ -187,17 +176,20 @@ lookups and error messages. A removed rule field must not remain available
 inside a raw log message or through an alternative query. Derived features
 are computed only from the permitted view.
 
-Protected JSON artefacts in private Azure Blob Storage are the proposed
-persistence format for collections, transcripts and final outputs.
-Small manifest records support listing and reopening investigations,
-avoiding a separate analytical database for the PoC. Payloads are written
-under new identifiers before a manifest references them. Finalised
-artefacts are not overwritten through the application interface.
-Checksums detect accidental changes but do not replace access control.
-Mutable workflow records use conditional updates to prevent two
-requests from overwriting the same state. Azure Blob Storage supports
-this through entity tags, which identify the version read by a caller
-\parencite{microsoft2026blobconcurrency}.
+All artefacts were stored as JSON files in one private Azure Blob Storage
+container, which replaced an earlier Table Storage design because of its
+entity size limit (Appendix~\ref{app:decision-log}, D13). A captured case
+is a folder with its manifest and one file per source and evidence kind.
+Each run is one JSON run record. It holds the investigation, the method,
+model, budget and component versions, every step with its evidence
+references, the token usage, the stop reason and the final diagnosis.
+Evaluation plans, schedules, version hashes and blinded answers for
+scoring are stored in the same way. No separate database was used. Every
+file is written once with a conditional request that fails if the file
+already exists, so a saved result cannot be overwritten through the
+application. Azure Blob Storage supports such conditional writes
+\parencite{microsoft2026blobconcurrency}. Checksums detect accidental
+changes but do not replace access control.
 
 The evidence repository is separate from the evaluation reference store.
 Fault labels, injection commands and expected answers are not present in
@@ -293,7 +285,9 @@ false or unknown, allowing missing coverage to differ from an observed
 absence. Branches request additional observations or produce a qualified
 result. Rules may combine observations across sources and are not limited
 to one fixed order. Every conclusion records the matched conditions and
-their evidence. The reviewed rules are versioned configuration. No rule reads the case identifier as a diagnostic label.
+their evidence. The rules were frozen as versioned configuration with a
+recorded hash before Experiment~1. No rule reads the case identifier as
+a diagnostic label.
 
 \subsection{Single and Collaborating Agents}
 
@@ -306,36 +300,31 @@ conclusion. The loop stops at a valid final output, cancellation, an
 unrecoverable error or the first resource limit. A malformed call can be
 returned as a validation error within the fixed retry allowance.
 
-The collaborating configuration contains a coordinator and two
-specialists. The network and security specialist examines Cloudflare,
-firewall decisions and the observable connection path. The application
-and platform specialist examines request failures, application logs,
-hosting state and relevant configuration. Grouping these responsibilities
-reduces hand-offs between tightly related sources while preserving
-different diagnostic perspectives. Compared with one specialist per
-source, it also leaves more of the common allowance for collecting and
-interpreting evidence. Whether this organisation is beneficial remains
-an experimental question.
+The collaborating configuration follows the coordinator-and-specialist
+organisation in the Norlys specification
+\parencite[Architecture Sketch]{norlys_operations_agents}. An orchestrator
+works with one specialist per evidence source: Cloudflare, Azure
+Firewall, Azure infrastructure and the application. Each specialist can
+query only its own source. The orchestrator can trace a request across
+sources and ask a specialist a bounded question, but it fetches no
+source records itself. A grouping into two broader specialists was
+considered. It would reduce hand-offs between related sources, but it
+departs from the specification and was not tested
+(Appendix~\ref{app:decision-log}, D11).
 
-The coordinator owns the investigation and the final result. It sends each
-specialist a bounded question, relevant evidence references and the
-remaining allowance. A specialist returns findings in a common format:
-claim, supporting and conflicting evidence, missing observations and a
-suggested next check. Findings enter a shared evidence ledger, while
-conversation histories remain separate. The coordinator can request a
-follow-up within the limits and must resolve or preserve disagreements.
-Agreement by two agents is not added to the ledger as independent
-observational evidence.
-
-Specialisation changes instructions, not access rights. Every agent can
-use the same underlying tools, and the single investigator receives the
-same substantive diagnostic guidance. Specialist responses reference the
-original observations so that the coordinator can inspect them directly.
-The design avoids mandatory full transcripts between agents, which would
-duplicate context and consume resources without necessarily adding
-evidence. A deterministic scheduler services one outstanding model or
-tool call at a time. This first configuration tests collaboration without
-also introducing parallel execution as a source of latency differences.
+A specialist returns a finding in a common format: claim, supporting
+and conflicting evidence, missing observations and a suggested next
+check. Findings enter a shared evidence ledger and reference the original
+observations, so that the orchestrator can inspect them directly.
+Conversation histories remain separate, which avoids copying full
+transcripts between agents. The orchestrator owns the final diagnosis
+and must resolve or preserve disagreements. Agreement between two agents
+is not added to the ledger as independent evidence. The single agent can
+use every tool and receives the same substantive diagnostic guidance.
+Agents run one call at a time, so parallel execution does not become a
+source of latency differences. No per-specialist tool cap was added
+after the first pilot, because that would have tuned one method more
+than the others (D16).
 
 \subsection{Limits and Failure Handling}
 
@@ -369,41 +358,16 @@ handling of function calls through the Responses API
 operation. The application remains responsible for deciding whether that
 operation can run.
 
-The initial integration candidate is \texttt{gpt-6-luna}, the lightweight
-GPT deployment selected for the project. The previously considered
-\texttt{claude-haiku-5-5} candidate requires tenant Marketplace approval,
-which makes deployment eligibility
-a practical distinction between the candidates. This is an access
-constraint, not evidence that GPT provides better diagnoses. A larger
-eligible model is relevant only if its development-case results justify
-its additional resource use. Table~\ref{tab:design:model} sets out the
-comparison that determines the fixed evaluation model.
-
-\begin{table}[htbp]
-\centering\small
-\caption{Model-selection criteria and the evidence needed for a decision.}
-\label{tab:design:model}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Criterion & Basis for selection \\
-\midrule
-Deployment eligibility & Available in the project landing zone with an acceptable processing boundary, access method and quota. \\
-\addlinespace
-Tool and output behaviour & Development tests of valid tool requests, structured diagnoses, reference preservation and failure handling. \\
-\addlinespace
-Diagnostic usefulness & Supported component and cause identification on the same development cases, including healthy and incomplete-evidence cases. \\
-\addlinespace
-Resource use & Measured latency, token usage and estimated cost under the same single-investigator workflow. \\
-\addlinespace
-Reproducibility & Identifiable model version and settings that can remain fixed throughout the reserved evaluation. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\thesisTODO{Complete the model comparison using the Chapter 5 pilot.
-Record the eligible model names and versions, observed results and the
-reason for the final selection. Connectivity alone does not complete
-this comparison.}
+The design is model-agnostic. Both agent methods reach the model only
+through one model-client interface, so changing the model changes a
+configuration value, not the investigation logic. The final model,
+\texttt{gpt-6.1-sol-eu}, was chosen in two steps. Requirement N2 and the
+other eligibility requirements reduced the Azure catalogue to five
+EU-hosted candidates. A rule fixed before Experiment~1 then chose the
+candidate with the best mean supported-correct score over the two agent
+methods. Section~\ref{sec:methodology:comparison} describes the rule, and
+Appendix~\ref{app:pilots} gives the funnel and the pilot results. The
+same model and settings were used for every agent run after Experiment~1.
 
 Conversation state is managed by the application, with provider-side
 response storage disabled where supported. This permits a fresh context
@@ -417,16 +381,16 @@ within a defined data zone and processing within an Azure geography
 must therefore be checked against the deployment type as well as the
 resource location.
 
-\thesisTODO{Confirm with Norlys which evidence fields may reach the model,
-the permitted processing boundary, and access and retention rules for
-investigation artefacts. Bind these decisions to the gateway's field
-policy and the selected deployment configuration.}
+Norlys did not formally confirm which evidence fields may reach the
+model. This is a limitation of the PoC. The design reduces its effect
+by sending only the fields the tools define and never collecting
+secrets, and by using a model deployment that processes data within the
+EU.
 
 Retrieved text is treated as untrusted data. A log message can contain
 instructions, including content originating outside the application.
-Greshake and colleagues demonstrate how instructions embedded in retrieved
-content can redirect an LLM application's behaviour
-\parencite{greshake2023indirect}. The design therefore separates tool
+\textcite{greshake2023indirect} demonstrate how instructions embedded in
+retrieved content can redirect an LLM application's behaviour. The design therefore separates tool
 results from system instructions and validates every requested operation
 outside the model. The diagnostic tool set contains no mutation tools
 or unrestricted network access. These controls limit
@@ -436,63 +400,44 @@ necessary to detect misleading conclusions.
 \section{Operator Interface and Investigation History}
 \label{sec:design:interface}
 
-The PoC interface provides a small set of controls: send a test request,
-start an investigation and inspect its diagnosis and evidence. The
-request button invokes a bounded request sender in the investigation host.
-It uses a configured Cloudflare-facing hostname and approved operation,
-with any necessary test identity. It does not send production telemetry
-into the test API. Its purpose is to produce observable application
-behaviour through the path being investigated.
+The operator interface is a single web page. An operator starts an
+investigation by giving an endpoint, a time interval and a symptom
+description, and can reopen earlier investigations from a history list.
+Test requests are not sent from this page. The fault harness sends them
+as a separate workload (Section~\ref{sec:design:evaluation}).
 
-The sender records the request time, duration, response status and
-available correlation headers. Its endpoint catalogue prevents arbitrary
-URL submission, and redirects outside the allowed target are rejected.
-Both the sender's network route and its access configuration must permit
-the Cloudflare-facing request. Direct calls to an internal application
-address are a different check and are labelled separately. The same
-request contract supports automated workloads.
+The result view shows the outcome, component, cause and uncertainty
+before the detailed evidence. The cited evidence and the request-path
+hops can then be inspected. Query failures and missing source coverage
+are shown as such, so that an empty panel cannot be mistaken for
+evidence of health. The suggested fix is shown as text only, with no
+control that applies it.
 
-The result view shows the primary conclusion, component, cause and
-uncertainty before the detailed evidence. Selecting a claim opens the
-retained records that support it. A path view distinguishes observed and
-inferred links and leaves gaps visible. Query failures and missing source
-coverage have their own indicators, so that an empty panel cannot be
-mistaken for evidence of health. The suggested fix is shown as text
-only, with no control that applies it.
-
-Entra ID authentication is checked by the backend. Viewing investigations
-and starting permitted checks requires the investigation permission.
-Hiding a button is only an interface convenience and does not authorise
-an action. History records retain the diagnosis, its evidence and the
-run record. A later investigation creates a new record instead of
-overwriting the evidence behind an earlier diagnosis. The interface has no dependency on the availability of the
-test API's own web pages.
+Entra ID authentication is checked by the backend, and starting or
+viewing investigations requires a dedicated app role. Hiding a control
+in the page does not authorise an action. Each investigation creates a
+new record, so a later run never overwrites the evidence behind an
+earlier diagnosis. The interface does not depend on the test API's own
+web pages.
 
 \section{Support for Controlled Evaluation}
 \label{sec:design:evaluation}
 
-The fault harness is an external experimental component. It prepares and
-resets authorised system conditions and records the known cause in the
-reference store. It does not expose an injection tool to the investigator.
-Development controls and final-case controls use separate permissions,
-with the reserved reference record available only to the case custodian
-until outputs have been fixed. Test requests use ordinary operational
-paths and identifiers. Fault names must not appear in agent-visible logs,
-resource labels or symptom descriptions as an answer shortcut.
+The fault harness is outside the investigator. It injects and resets
+authorised faults, mostly through allow-listed settings in the deployment
+pipeline (Appendix~\ref{app:decision-log}, D12), sends the test workload
+and captures the case. It exposes no injection tool to the investigator.
+Case identifiers are short neutral codes, and fault names do not appear
+in agent-visible logs, resource labels or symptom descriptions.
 
 The evaluation runner creates a fresh investigation for each scheduled
-method and repetition. A run manifest identifies the evidence collection
-and view, code revision, strategy, prompts or rule versions, model
-configuration and limits. Configuration changes produce a different
-manifest. The runner records the schedule and termination reason, then
-exports the common result fields for scoring. Method labels can be
-removed from the review export without removing evidence references.
-
-Live connector checks establish that records can be retrieved and scoped.
-The retained-evidence adapter establishes a stable diagnostic comparison,
-while the request sender supports separate live checks of the request
-path. These are different execution modes with explicit records, rather
-than one demonstration from which every claim is inferred. The resulting
-design makes evidence access and diagnostic organisation independently
-inspectable, and gives the investigator no authority to change the test
-environment.
+method, model and repetition over the same captured case. The plan
+records the case, evidence view, strategy, prompt and rule versions,
+model and limits, with version hashes, so a configuration change
+produces a different plan. For scoring, the runner exports the answers
+under random labels, which hides the method and model without removing
+the evidence references. Live retrieval checks that records can be
+fetched and scoped, while retained evidence gives a stable comparison.
+The design thus keeps evidence access and diagnostic organisation
+separately inspectable and gives the investigator no authority to change
+the test environment.

@@ -15,13 +15,12 @@ and~\ref{sec:background:observability}). It then explains how
 observations from different systems are connected
 (Section~\ref{sec:background:correlation}) and how security controls
 record their decisions (Section~\ref{sec:background:security-telemetry}).
-Section~\ref{sec:background:root-cause-analysis} defines faults, symptoms
-and diagnosis and describes rule-based diagnosis.
+Section~\ref{sec:background:root-cause-analysis} defines faults and
+diagnosis and describes rule-based diagnosis.
 Sections~\ref{sec:background:llm} and~\ref{sec:background:agents}
-introduce large language models and agents built from them. The last
-section explains the concepts used to evaluate and compare diagnostic
-methods. Chapter~\ref{cha:state-of-the-art} then examines what research
-has found about these methods.
+introduce large language models and agents built from them, and
+Section~\ref{sec:background:evaluation} explains the concepts used to
+compare diagnostic methods.
 
 
 \section{Cloud Applications and the Request Path}
@@ -119,113 +118,62 @@ component produced the response or why.
 \section{Operational Telemetry}
 \label{sec:background:observability}
 
-Observability concerns the extent to which a system's internal behaviour can
-be understood through the information it exposes. In distributed software,
-this information includes operational telemetry such as logs, metrics and
-traces. Monitoring uses such information to track selected aspects of system
-behaviour, while observability supports investigation of the conditions
-behind that behaviour \parencite{usman2022observability}. These activities
-are closely related. For example, an alert about an increased error rate
-identifies a condition requiring attention. Explaining the increase requires
-evidence about the affected requests and components.
+Observability concerns how far a system's internal behaviour can be
+understood from the information it exposes. Monitoring tracks selected
+aspects of that behaviour, for example by raising an alert when the error
+rate increases. Explaining the increase requires evidence about the
+affected requests and components \parencite{usman2022observability}.
 
-\thesisTODO{Figure 2.2: one failing request seen as a metric, a trace and
-a linked log entry. See FIGURE-PLAN.md.}
+\noindent\textbf{Logs, metrics and traces.} A \emph{log} records events
+emitted by a component, usually with a timestamp and a message. A log
+entry is not necessarily associated with a particular request, so
+observing an error does not by itself show which request it concerns
+\parencite{opentelemetry2026observability}. A \emph{metric} is a
+numerical measurement over time, such as a request rate or an error
+rate. It can show the scale of a problem but not explain an individual
+failure \parencite{usman2022observability}. A \emph{distributed trace}
+links the steps involved in handling one request. It consists of
+\emph{spans}, each describing one operation and its timing, such as a
+database query made while handling a web request
+\parencite{opentelemetry2026observability}. A trace may have gaps. If a
+component is not set up to record tracing data, its operations are
+missing from the trace, so a missing span does not prove that the request
+never reached that component \parencite{ashok2024traceweaver}.
 
-\noindent\textbf{Logs.} A log records events emitted by an application or
-another system component. Log entries commonly include timestamps and
-messages describing what occurred. A log entry can provide details about
-a failed operation, but it is not necessarily associated with a particular
-user request. Additional context is needed to connect that event to
-activity elsewhere in the system
-\parencite{opentelemetry2026observability}. This distinction matters when
-several requests are processed concurrently. Observing an error during an
-incident does not, by itself, establish which request it concerns.
+\noindent\textbf{Configuration and change records.} An investigation also
+needs to know how the system was set up and what was changed. The Azure
+activity log records subscription-level events, including configuration
+changes \parencite{microsoft2026monitordata}. The current configuration
+of a resource can also be read directly. Such a read is a
+\emph{snapshot}. It shows the configuration when it is read, which is
+not necessarily the configuration when the failure occurred. A change
+that left no revision (Section~\ref{sec:background:request-path}) or
+falls outside the period and resources a change query covers is
+invisible to that query.
 
-\noindent\textbf{Metrics.} Numerical measurements describe system behaviour
-over time, such as resource utilisation, request rates and response times.
-They support identification of changes in behaviour and the definition of
-alert conditions \parencite{usman2022observability}. Metrics can summarise
-many observations. For example, an error rate describes the proportion of
-unsuccessful requests over a time interval. That summary can indicate the
-scale of a problem, while further information is needed to explain an
-individual failure.
-
-\noindent\textbf{Distributed traces.} A distributed trace links the recorded
-steps involved in handling a request. It is made up of \emph{spans}, each
-describing one operation and its timing. For example, a request to a web
-application may lead to a database query. That query can be recorded as a
-span within the request's trace
-\parencite{opentelemetry2026observability}. Linking these spans helps show
-which operations belong to the request and where time was spent
-\parencite{ashok2024traceweaver}. A trace may still have gaps. If a
-component is not set up to record tracing data, its operations may be
-missing from the trace \parencite{ashok2024traceweaver}. A missing span
-therefore does not prove that the request never reached that component.
-
-\noindent\textbf{Configuration and change records.} Logs, metrics and
-traces describe what the system did. An investigation also needs to know
-how the system was set up and what was changed. The Azure activity log
-records subscription-level events, including configuration changes
-\parencite{microsoft2026monitordata}. The current configuration of a
-resource can also be read directly. This shows how the resource is set up
-when it is read, which is not necessarily how it was set up when the
-failure occurred.
-
-The complementary roles of these signals can be illustrated by a
-hypothetical application failure. A metric might show an increase in
-unsuccessful requests during a particular interval. A trace of one failed
-request might identify an unsuccessful database operation, while a log
-associated with that operation might record an authentication rejection.
-The metric describes a broader change in service behaviour. The linked
-trace and log provide evidence about an individual failure. A change
-record showing that the database password was replaced shortly before the
-errors began would suggest a reason for the rejection. It would still not
-prove that the new password is wrong.
-
-\subsection{Telemetry Along the Request Path}
-
-Each layer of the request path produces its own telemetry, stored in its
-own place. Cloudflare Security Events provides information about requests
+\noindent\textbf{Telemetry along the request path.} Each layer stores its
+telemetry in its own place. Cloudflare Security Events shows requests
 that matched security rules \parencite{cloudflare2026waf}. Azure Firewall
-logs can record source and destination addresses, port numbers, protocols
-and whether traffic was allowed or denied
-\parencite{microsoft2026firewallmonitor}. For Azure resources, platform
-metrics describe resource behaviour over time and resource logs describe
-operations within a resource \parencite{microsoft2026monitordata}. When
-enabled, Application Insights collects information about the
-application's requests, exceptions and calls to dependencies
-\parencite{microsoft2026monitordata}. Application data and resource logs
-can be collected in a Log Analytics workspace, where they can be searched
-with a query language. Platform metrics are stored separately by Azure
-Monitor \parencite{microsoft2026monitordata}.
+logs can record source and destination addresses, ports, protocols and
+whether traffic was allowed or denied
+\parencite{microsoft2026firewallmonitor}. Application Insights collects
+the application's requests, exceptions and dependency calls, and
+resource logs describe operations within an Azure resource. Both can be
+searched in a Log Analytics workspace, while platform metrics are stored
+separately by Azure Monitor \parencite{microsoft2026monitordata}. Each
+source shows a part of a failure, and none of them shows all of it.
 
-The difference between these views can be illustrated by a hypothetical
-request that reaches the application but fails while waiting for a
-database response. A firewall log might show an allowed connection,
-while application telemetry records the database timeout. Allowing the
-connection does not mean that the application completed the request
-successfully. Each source shows a part of the failure, and none of them
-shows all of it.
-
-\subsection{Delay and Completeness}
-
-Telemetry is not available the moment an event occurs. Azure Monitor
-describes the time between an event on the monitored system and its
-availability for analysis as \emph{ingestion latency}. Resource logs are
-usually available within 3 to 10 minutes, and activity log entries within
-3 to 20 minutes \parencite{microsoft2026ingestiontime}. An investigation
-that starts immediately after a failure may therefore see an incomplete
-picture. A record that has not yet arrived looks the same as a record that
-does not exist.
-
-Records can also be missing for other reasons. Cloudflare Security Events
-can use sampled data, meaning that a search may not include every event
-\parencite{cloudflare2026rayid}. Sources also keep their records only for
-a limited period. Azure platform metrics are stored for 93 days
-\parencite{microsoft2026metrics}, and Log Analytics tables keep data for
-30 days by default \parencite{microsoft2026logretention}. Which logs exist
-at all depends on the resource type and its monitoring configuration
+\noindent\textbf{Delay and completeness.} Telemetry is not available the
+moment an event occurs. Azure Monitor calls this delay \emph{ingestion
+latency}. Resource logs are usually available within 3 to 10 minutes and
+activity log entries within 3 to 20 minutes
+\parencite{microsoft2026ingestiontime}. An investigation that starts
+immediately after a failure may therefore see an incomplete picture, and
+a record that has not yet arrived looks the same as a record that does
+not exist. Records can also be missing because Cloudflare Security Events
+can use sampled data \parencite{cloudflare2026rayid}, because sources
+keep records for a limited period \parencite{microsoft2026metrics,
+microsoft2026logretention}, or because a log type was never enabled
 \parencite{microsoft2026monitordata}. Absence of a record is therefore
 weak evidence. Whether it means anything depends on whether the source
 could have recorded the event and whether enough time has passed.
@@ -234,70 +182,46 @@ could have recorded the event and whether enough time has passed.
 \section{Telemetry Correlation Across Systems}
 \label{sec:background:correlation}
 
-Telemetry correlation connects observations that describe the same request
-or related operations. Knowing that two services communicate is not enough
-to link their individual requests. Several requests can pass through the
-same services at the same time, making their records difficult to separate
+Telemetry correlation connects observations that describe the same
+request. Knowing that two services communicate is not enough, because
+several requests can pass through the same services at the same time
 \parencite{ashok2024traceweaver}.
 
-\noindent\textbf{Shared identifiers.} An identifier carried between services
-provides an explicit link between their observations. The W3C
-\texttt{traceparent} header carries a trace identifier and an identifier
-for the calling operation. These fields allow participating services to
-maintain the connection between operations within a trace
-\parencite{w3c2021tracecontext}. The OpenTelemetry log data model also
-defines optional \texttt{TraceId} and \texttt{SpanId} fields. When recorded,
-they associate a log entry with a trace and a particular operation
-\parencite{opentelemetry2026logsmodel}. For example, an application error
-log containing these fields can be linked to the operation that produced it.
+\noindent\textbf{Shared identifiers.} An identifier carried between
+services gives an explicit link. The W3C \texttt{traceparent} header
+carries a trace identifier and the identifier of the calling operation
+\parencite{w3c2021tracecontext}, and log records can carry the same
+\texttt{TraceId} and \texttt{SpanId} \parencite{opentelemetry2026logsmodel}.
+Cloudflare assigns a Ray ID to each request and passes it to the origin
+in the \texttt{cf-ray} header. If the origin records the header, its logs
+can be related to Cloudflare records. Ray IDs are not guaranteed to be
+unique, however, so a match should be checked against other request
+details \parencite{cloudflare2026rayid}.
 
-Identifiers also need to be understood in the context of the system that
-creates them. Cloudflare assigns a Ray ID to requests and passes it to the
-origin server in the \texttt{cf-ray} header. If the origin records this
-header, it provides a way to relate its logs to Cloudflare records.
-However, Cloudflare states that Ray IDs are not guaranteed to be unique
-for every request \parencite{cloudflare2026rayid}. A matching Ray ID
-therefore needs to be considered alongside other request details.
+\noindent\textbf{Timestamps.} Time narrows an investigation to a relevant
+interval, but the meaning of a timestamp matters. OpenTelemetry
+distinguishes the time of an event according to the source clock from
+the time the collection system observed it
+\parencite{opentelemetry2026logsmodel}. Clocks on different machines can
+also disagree, which can make an operation appear to begin before the
+operation that called it \parencite{jaeger2025clockskew}. Timestamp order
+alone therefore does not always establish the order of events.
 
-\noindent\textbf{Timestamps.} Time information helps narrow an investigation
-to a relevant interval, but the meaning of a timestamp matters.
-OpenTelemetry distinguishes \texttt{Timestamp}, the time of the event
-according to the source clock, from \texttt{ObservedTimestamp}, the time
-when the collection system observed it
-\parencite{opentelemetry2026logsmodel}. These values can differ, so comparing
-event time in one source with collection time in another can give a
-misleading view of when the events occurred.
-
-Clocks on different machines can also disagree. This is commonly called
-\emph{clock skew}. Documentation for the Jaeger tracing system describes
-how this can make an operation appear to begin before the operation that
-called it \parencite{jaeger2025clockskew}. Timestamp order alone therefore
-does not always establish the actual order of events.
-
-\noindent\textbf{Correlation without shared identifiers.} When no common
-identifier is recorded, relationships can be inferred from other evidence.
-In their work on trace reconstruction, \textcite{ashok2024traceweaver}
-combine request timings with knowledge of which services call one another
-to identify likely relationships. This is different from reading an explicit
-link recorded during request processing. Consider two requests reaching the
-same service within the same second. A service name and a timestamp rounded
-to that second would fit both requests. Choosing one would require more
-evidence. An inferred match should therefore be distinguished from a link
-supported by recorded identifiers.
-
-Network records illustrate the problem. A firewall log describes a
-connection by its addresses and ports, not by the request it carried. If
-other systems share the same network, their connections appear in the
-same log. Linking a firewall entry to a failed request then depends on
-matching addresses and times, which is an inference rather than a
-recorded link.
+\noindent\textbf{Inferred links.} Without a shared identifier,
+relationships can be inferred from timing and knowledge of which services
+call one another \parencite{ashok2024traceweaver}. Firewall records are a
+typical case. A firewall log describes a connection by its addresses and
+ports, not by the request it carried, and other systems on the same
+network appear in the same log. Linking a firewall entry to a failed
+request then depends on matching addresses and times. Such an inferred
+link should be distinguished from a link supported by a recorded
+identifier.
 
 \noindent\textbf{Linking is not explaining.} Correlation establishes which
-observations belong together. It does not establish what they mean. Two
-events that occur together may share a common cause, or occur together by
-coincidence, without one causing the other \parencite{jones2016troubleshooting}.
-Correlation therefore provides the basis for diagnosis, but linking two
-observations does not by itself explain why the request failed.
+observations belong together, not what they mean. Two events can occur
+together by coincidence or because of a common cause
+\parencite{jones2016troubleshooting}. Correlation provides the basis for
+diagnosis but does not by itself explain why a request failed.
 
 
 \section{Security Controls and Their Telemetry}
@@ -306,277 +230,169 @@ observations does not by itself explain why the request failed.
 A \emph{security control} restricts what may happen in a system. On the
 request path, the Cloudflare WAF decides which web requests may reach the
 application, and Azure Firewall decides which network connections may
-pass. Both act according to configured rules, and both can record the
-decision they made. Cloudflare shows which security rule a request
-matched \parencite{cloudflare2026waf}, and Azure Firewall logs record the
-action taken on each connection \parencite{microsoft2026firewallmonitor}.
+pass. Both can record their decisions. Cloudflare shows which security
+rule a request matched \parencite{cloudflare2026waf}, and Azure Firewall
+logs record the action taken on each connection
+\parencite{microsoft2026firewallmonitor}.
 
-A recorded block can have three quite different meanings. The rule may
-work as intended, for example by stopping a request that should not
-reach the application. The rule may be misconfigured, so that it blocks
-legitimate traffic that the application needs. Or the request may be part
-of an attack that the rule correctly stops. The recorded action alone
-does not distinguish between these cases. The meaning of a security event
-depends on its source, the policy behind it and what is normally
-observed \parencite{lee2022sierra}. Deciding which applies requires the rule, the intended configuration and
-the affected request. This thesis concerns the second case,
-misconfigured controls that disrupt legitimate requests. Attack
-detection is outside its scope (Section~\ref{sec:introduction:scope}).
+A recorded block can mean that a rule works as intended, that a
+misconfigured rule blocks legitimate traffic, or that an attack was
+correctly stopped. The action alone does not distinguish these cases. Its
+meaning depends on the source, the policy behind it and what is normally
+observed \parencite{lee2022sierra}. This thesis concerns the second case,
+misconfigured controls that disrupt legitimate requests. Attack detection
+is outside its scope (Section~\ref{sec:introduction:scope}).
 
-Security Information and Event Management (SIEM) systems bring together
-events from sources such as firewalls, intrusion detection systems and
-operating system audit logs for analysis. The meaning of these events
-depends on the source, its logging policy and the direction of the traffic
-\parencite{lee2022sierra}. Network Detection and Response (NDR) systems
-focus on potential threats in network activity. Their alerts provide an
-interpretation of what was observed. \textcite{homayoun2024ndrnoise}
-examine NDR alerts containing timestamps, source addresses, destination
-addresses where available, and descriptions of the detected activity.
-Their study concerns the noise
-created by repetitive alerts. An alert is therefore an interpretation to
-be checked, not proof that an attack took place.
+\noindent\textbf{Features and levels of detail.} A \emph{feature} is a
+property used to describe an observation for analysis. It can come
+directly from a record, such as the protocol, or be derived from several
+records. Counting how many connections a firewall denied during five
+minutes gives a \emph{derived feature}. SIERRA uses such counts of events
+and source addresses over fixed periods to analyse security logs
+\parencite{lee2022sierra}. A count shows how often traffic was blocked,
+but explaining why requires the individual entries and the rules.
+Firewall telemetry can therefore be presented at different levels: only
+the connections that took place, the connections with the decision and
+the rule that made it, or these together with summaries such as denied
+connections per destination. More detail can make the relevant fact
+easier to find but adds text that a reader, human or machine, must
+process. Which level helps diagnosis is an empirical question, and RQ2
+examines it.
 
-\noindent\textbf{Constructing features.} A feature is a property used to
-describe an observation for analysis. It can come directly from a record,
-such as the protocol, or be calculated from several observations.
-\emph{Feature engineering} means constructing and transforming these
-properties into a useful representation. For example, a network flow groups
-the packets belonging to a connection, and features calculated from it can
-include the duration, packet count and time between packets
-\parencite{engelen2021troubleshooting}.
-
-Several log entries can also be combined into a simple summary. For
-example, one could count how many log entries show that a firewall
-blocked traffic during five minutes. That count is a \emph{derived
-feature}. One could also count how many different source addresses appear
-in those entries. SIERRA uses counts of events and source addresses over
-set periods to analyse security logs \parencite{lee2022sierra}. The
-summary shows how often traffic was blocked. To understand why, an
-investigator needs to examine the individual entries and the rules.
-
-\noindent\textbf{Levels of detail.} Firewall telemetry can therefore be
-presented at different levels. The least detailed level shows only which
-connections took place. A more detailed level adds the decision and the
-rule that made it. A further level adds summaries such as the number of
-denied connections per destination. More detail can make the relevant
-fact easier to find, but it also adds text that a reader, human or
-machine, has to process. Which level is useful for diagnosis is an
-empirical question, and RQ2 examines it.
-
-\noindent\textbf{Interpreting features.} A feature can help a model
-classify examples correctly in one dataset while being unrelated to the
-problem. \textcite{arp2022dosdonts} describe how a model can learn a
-particular IP address range instead of behaviour associated with attacks.
-An address may therefore be useful for finding related records without
-being a reliable indicator of the cause. Errors can also arise before the
-data reaches any analysis. \textcite{engelen2021troubleshooting} identified
-problems in flow construction, feature extraction and labelling in the
-CICIDS2017 intrusion detection dataset. Assessing a feature therefore
-requires checking both its relevance to the problem and how it was
-calculated from the original observations.
+Features can also mislead. A model can learn a particular IP address range
+instead of behaviour associated with attacks \parencite{arp2022dosdonts},
+and errors in flow construction and labelling have been found in a widely
+used intrusion detection dataset \parencite{engelen2021troubleshooting}.
+Assessing a feature therefore requires checking both its relevance and how
+it was calculated from the original records.
 
 
 \section{Faults, Symptoms and Diagnosis}
 \label{sec:background:root-cause-analysis}
 
-A failed request tells an investigator that something went wrong, but it
-does not explain why. Dependability research uses three terms to separate
-these questions. A \emph{failure} is an event that occurs when the service
-a system delivers deviates from correct service. The deviation itself is
-caused by an \emph{error}, which is part of the system's state that may
-lead to a failure. The adjudged or hypothesised cause of an error is a
+Dependability research separates three terms. A \emph{failure} occurs
+when the service a system delivers deviates from correct service. It is
+caused by an \emph{error}, a part of the system's state that may lead to
+a failure. The adjudged or hypothesised cause of an error is a
 \emph{fault} \parencite[Section~2.2]{avizienis2004taxonomy}. In this
 thesis, a \emph{symptom} is an observable sign of a failure, such as a
-5xx response or an increased error rate.
+5xx response.
 
-\thesisTODO{Figure 2.3: the fault, error and failure chain across two
-components. See FIGURE-PLAN.md.}
+Faults rarely stay inside one component. The incorrect service of one
+component appears as a fault to the components that use it
+\parencite[Section~3.5]{avizienis2004taxonomy}. If an application's
+storage address is configured incorrectly, the setting is the fault, the
+application's attempt to use the wrong endpoint is the error, and the
+500 response the client receives is the failure. In a longer path, the
+symptom can appear several components away from the fault, and the
+component with the most noticeable change is not necessarily where the
+fault lies.
 
-Faults rarely stay inside one component. When a component fails, the
-incorrect service it delivers appears as a fault to the components that
-use it \parencite[Section~3.5]{avizienis2004taxonomy}. Consider an
-application whose storage address is configured incorrectly. The
-incorrect setting is the fault. When the application uses it, the
-application enters an incorrect state in which it addresses the wrong
-storage endpoint. This state is the error. Its calls to storage then
-fail, and the client finally receives a 500 response, which is the
-failure it observes. The symptom appears at the
-application's interface, while the fault lies in its configuration. In
-a longer path, a symptom can appear several components away from the
-fault. Several components may then show changes at the same time without
-all of them being faulty. The component with the most noticeable change
-is not necessarily where the fault lies.
-
-\subsection{Diagnosis as Testing Explanations}
-
-\emph{Diagnosis} identifies the fault that explains an observed failure.
-Root-cause analysis (RCA) is the common name for this work in operations.
-In the Google SRE book, \textcite{jones2016troubleshooting} describes
+\noindent\textbf{Diagnosis.} \emph{Diagnosis} identifies the fault that
+explains an observed failure. Root-cause analysis (RCA) is the common name
+for this work in operations. \textcite{jones2016troubleshooting} describes
 troubleshooting as an application of the hypothetico-deductive method.
-Given observations and an understanding of how the system works, the
-investigator proposes possible causes and tests them, either by comparing
-them with the observed state or by changing the system in a controlled way
-\parencite[Section~Theory]{jones2016troubleshooting}. The investigator
-continues until one explanation fits the observations better than the
-alternatives.
+The investigator proposes possible causes and tests them against the
+observed state until one explanation fits better than the alternatives
+\parencite[Section~Theory]{jones2016troubleshooting}. A connection timeout
+to a database, for example, could mean that the database is unavailable,
+that the application uses the wrong destination, or that a firewall
+blocks the connection. A linked firewall denial narrows the explanations
+\parencite{microsoft2026firewallmonitor}. Whether the rule or the
+application's destination is wrong still depends on the intended
+configuration.
 
-The same symptom can have several explanations. This illustrates the role
-of \emph{diagnostic evidence}: observations that help assess a particular
-explanation for the failure. Consider a hypothetical application that
-times out while trying to connect to a database. The timeout alone does
-not show whether the database is unavailable, the application is using
-the wrong destination, or a firewall is blocking the connection. Suppose a
-firewall log can be linked to that connection and records a denial. Azure
-Firewall logs can provide the addresses, ports, protocol and action needed
-to examine such an event \parencite{microsoft2026firewallmonitor}. In this
-example, the denial helps explain why the connection failed, but further
-evidence is needed to understand why the traffic was blocked.
-
-The firewall rule and the application's configuration help distinguish
-the remaining explanations. If the application is using the intended
-destination and the firewall rule blocks a connection that should be
-allowed, the evidence points towards the rule. If the application instead
-uses an incorrect destination port, the firewall may be enforcing the
-intended policy correctly. The application configuration would then need
-attention. Identifying where traffic was blocked is therefore different
-from identifying which configuration is wrong.
-
-\noindent\textbf{Connecting evidence to an explanation.} A clear diagnosis
-connects the conclusion to these observations. In the example, it should
-identify the failed connection, the record showing the denial and the
-configuration detail that explains it. This allows another person to
-check how the conclusion was reached. It also separates what was directly
-observed from what was inferred. The denial is recorded evidence. Whether
-it resulted from an incorrect firewall rule remains an explanation to be
-assessed against the intended configuration. A diagnosis can name the
-right fault while citing records that do not show it. Whether the
-conclusion is correct and whether it is supported by the cited evidence
-are therefore two separate questions.
-
-\noindent\textbf{Uncertainty and abstention.} The available information
-may not settle the question. If the intended configuration is unknown in
-the example, the evidence supports reporting that the connection was
-blocked. It does not yet justify deciding which configuration should
-change. A useful diagnosis can therefore state what is known, which
-explanations remain possible and what information is needed to
-distinguish them. Declining to name a cause in this situation is called
-\emph{abstention}. A diagnosis can also conclude that no fault was
-found, for example when a reported problem cannot be reproduced and the
-available records show normal behaviour. Because records can be delayed
-or missing, this does not prove that no fault occurred. Naming a cause that does not exist is a
-mistake of its own, and it can send an operator to change a system that
-works.
+\noindent\textbf{Evidence and abstention.} A clear diagnosis connects its
+conclusion to the records that support it, so that another person can
+check it and separate what was observed from what was inferred. A
+diagnosis can name the right fault while citing records that do not show
+it. Whether a conclusion is correct and whether it is supported by the
+cited evidence are therefore two separate questions. The available
+information may also not settle the question. A useful diagnosis can
+then state what is known, which explanations remain possible and which
+check would distinguish them. Declining to name a cause in this
+situation is called \emph{abstention}. A diagnosis can also conclude
+that no fault was found, although missing or delayed records mean this
+does not prove that none occurred. Naming a cause that does not exist is
+a mistake of its own, because it can send an operator to change a system
+that works.
 
 \subsection{Rule-Based Diagnosis}
 \label{sec:background:rule-based}
 
 Operations teams often write down how to investigate known problems before
-they occur. Such a document is called a \emph{runbook} or
-\emph{playbook}. Google reports that recording best practices in a
-playbook ahead of time gives roughly a threefold improvement in mean time
-to repair compared with improvising \parencite[Section~Emergency Response]{treynorsloss2016intro}.
+they occur, in a \emph{runbook} or \emph{playbook}. Google reports that
+such a playbook gives roughly a threefold improvement in mean time to
+repair compared with improvising
+\parencite[Section~Emergency Response]{treynorsloss2016intro}. A
+rule-based procedure turns this knowledge into explicit rules, each with
+a condition and a conclusion \parencite{hayesroth1985rulebased}. One rule
+could state that if the application's calls to storage fail with a name
+resolution error, the storage address in the configuration is suspect.
+Because the rules are explicit, the procedure can explain a conclusion by
+showing which rules fired \parencite{hayesroth1985rulebased}.
 
-A rule-based procedure turns this knowledge into explicit rules. Each rule
-has a condition and a consequence. If the condition is satisfied, the
-conclusion follows or an action is taken
-\parencite{hayesroth1985rulebased}. A diagnostic rule could state that
-if the application's calls to storage fail with a name resolution error,
-the storage address in the configuration is suspect. Because the rules are
-explicit, a rule-based system can explain a conclusion by showing which
-rules it used \parencite{hayesroth1985rulebased}.
-
-A fixed procedure has properties that are useful in a comparison. Given
-the same evidence, it reaches the same conclusion every time. It needs no
-language model, although retrieving and processing evidence still takes
-time and must be measured like any other cost. It can only recognise what its authors anticipated,
-however \parencite[Section~6]{sumers2024coala}. A fault that no rule describes may lead it to no conclusion or
-to a wrong one. This thesis uses a rule-based procedure as the reference
-point for the LLM-based methods. The question is not only whether the language
-models can diagnose at all, but how they compare with an explicit
-procedure written for the same system and given the same evidence.
+Given the same evidence, a fixed procedure reaches the same conclusion
+every time and needs no language model. It can only recognise what its
+authors anticipated, however \parencite[Section~6]{sumers2024coala}. A
+fault that no rule describes may lead to no conclusion or to a wrong one.
+This thesis uses a rule-based procedure as the reference point for the
+LLM-based methods, given the same evidence.
 
 
 \section{Large Language Models}
 \label{sec:background:llm}
 
 A \emph{large language model} (LLM) is a model trained on large amounts of
-text to continue a given text. The input is called a \emph{prompt}. The
-model processes text as \emph{tokens}, which can be words, sets of characters or
-combinations of words and punctuation \parencite{microsoft2026tokens}. It
-generates its answer one token at a time, choosing each token based on the
-text so far \parencite[Section~2.1]{holtzman2020degeneration}.
+text to continue a given text, the \emph{prompt}. It processes text as
+\emph{tokens}, which can be words, parts of words or punctuation
+\parencite{microsoft2026tokens}, and generates its answer one token at a
+time \parencite[Section~2.1]{holtzman2020degeneration}. Models can
+perform tasks from instructions or examples without being retrained
+\parencite{brown2020fewshot}, and later models are trained with human
+feedback to follow instructions more closely
+\parencite{ouyang2022instructgpt}. A diagnostic task can therefore be
+described in plain language.
 
-\noindent\textbf{Instructions.} \textcite{brown2020fewshot} demonstrated with
-GPT-3 that a model could perform different language tasks from
-instructions or examples, without being retrained for each task. Later
-models are further trained with human feedback to follow the user's
-intent more closely \parencite{ouyang2022instructgpt}. This is why a
-diagnostic task can be described to a model in plain language. Giving a
-model log entries to analyse supplies information for its current
-response. It does not train the model or give it ongoing access to the
-system that produced the logs.
+\noindent\textbf{The context.} The input supplied in one call is the
+\emph{context}. It includes the instructions, the question and any
+records supplied. The model knows nothing about the current state of a
+system unless the records are placed in its context, and each model
+accepts only a limited number of tokens. Even within this limit,
+\textcite{liu2024lostmiddle} found that performance dropped markedly when
+the relevant information was in the middle of a long input. Supplying
+more telemetry is therefore not automatically better.
 
-\noindent\textbf{The context.} The input supplied to the model in one call
-is called the \emph{context}. It includes the instructions, the question
-and any records supplied. The model also draws on general knowledge learnt
-during training, but it knows nothing about the current state of a
-particular system unless the records are placed in its context. Each model accepts
-only a limited number of tokens. Even within this limit, a model does not
-use all parts of a long input equally well. \textcite{liu2024lostmiddle}
-found that performance was often highest when the relevant information
-was at the beginning or end of the input, and dropped markedly when it was
-in the middle. Supplying more telemetry is therefore not automatically
-better. The relevant record may be harder to use among many irrelevant
-ones.
+\noindent\textbf{Nondeterminism.} At each step the model assigns a
+probability to every possible next token, and a decoding method selects
+one. A lower \emph{temperature} favours the most likely tokens
+\parencite[Section~3.3]{holtzman2020degeneration}. Even at temperature~0,
+hosted models do not always give the same output for the same prompt
+\parencite{ouyang2025nondeterminism}. \textcite{atil2025nondeterminism}
+report accuracy varying by up to 15\% across runs for five models
+configured to be deterministic. A single run therefore says little about
+how a method behaves in general.
 
-\noindent\textbf{Sampling and nondeterminism.} At each step, the model
-assigns a probability to every possible next token. A decoding method then
-selects one. Selecting at random according to these probabilities is
-called \emph{sampling}. A setting called \emph{temperature} shapes the
-probabilities. Lower values favour the most likely tokens and reduce
-variation \parencite[Section~3.3]{holtzman2020degeneration}. Even at
-temperature~0, however, \textcite{ouyang2025nondeterminism} found that
-ChatGPT did not always produce the same code for the same prompt.
-\textcite{atil2025nondeterminism} report the same for five hosted models
-configured to be deterministic, with accuracy on some tasks varying by up to
-15\% across runs. The same question can therefore receive different
-answers when asked twice. A single run says little about how a method
-behaves in general.
+\noindent\textbf{Hallucination.} A model can produce fluent statements
+that the supplied material does not support. \textcite{ji2023hallucination}
+distinguish \emph{intrinsic} hallucinations, which contradict the source,
+from \emph{extrinsic} hallucinations, which the source can neither support
+nor contradict. In diagnosis, a model could state that a request returned
+503 when the records show 500, or claim that a firewall rule was changed
+when no record covers firewall changes.
 
-\noindent\textbf{Hallucination.} When a model generates text from supplied
-source material, it can produce fluent statements that the material does
-not support. In natural language generation this is called
-\emph{hallucination}. \textcite{ji2023hallucination} distinguish two kinds.
-An \emph{intrinsic} hallucination contradicts the source content. An
-\emph{extrinsic} hallucination can neither be supported nor contradicted
-by the source \parencite[Section~2.1]{ji2023hallucination}. Both matter in
-diagnosis. A model could state that a request returned 503 when the
-records show 500, which contradicts the evidence. It could also claim that
-a firewall rule was changed when no record covers firewall changes, which
-the evidence cannot confirm.
-
-\noindent\textbf{Tool calls and structured output.} An application can
-describe functions to the model. When the model decides that a function
-should be called, it responds with a JSON object containing the
-arguments. The application executes the function and returns the result
-to the model, so the application stays in control of what is actually
-done \parencite{microsoft2026functioncalling}. The model only requests the
-call. A model can also be required to answer in a format defined by a JSON
-schema, called \emph{structured output}. This makes the answer readable by
-a program, for example to check which records it cites
-\parencite{microsoft2026structuredoutputs}.
-
-\noindent\textbf{Cost and time.} Hosted models are typically billed per
-token, with separate prices for input and output tokens. The price depends
-on the model and the deployment type
-\parencite{microsoft2026tokens,microsoft2026foundrybilling}. Every call
-also takes time, because the model generates its answer token by token.
-Under the same prices, a method that sends and receives more tokens
-therefore costs more. Its elapsed time also depends on the length of the
-outputs, the speed of the model and whether calls run one after another
-or in parallel. The models available
-from a provider also differ in size, price and behaviour, so the choice of
-model is a variable in its own right.
+\noindent\textbf{Tool calls, structured output and cost.} An application
+can describe functions to the model. The model requests a call by
+returning the arguments, and the application executes it and returns the
+result, so the application stays in control of what is done
+\parencite{microsoft2026functioncalling}. A model can also be required to
+answer in a format defined by a JSON schema, called \emph{structured
+output}, which lets a program check, for example, which records the
+answer cites \parencite{microsoft2026structuredoutputs}. Hosted models are
+billed per input and output token at prices that depend on the model and
+deployment \parencite{microsoft2026tokens,microsoft2026foundrybilling}. A
+method that sends and receives more tokens therefore costs more and
+usually takes longer.
 
 
 \section{LLM Agents}
@@ -584,98 +400,114 @@ model is a variable in its own right.
 
 An LLM-based \emph{agent} places the model within software that can retain
 information, select actions and interact with an environment. The CoALA
-framework describes these elements through memory, available actions and
-a process for choosing what to do next \parencite{sumers2024coala}. The
-model is therefore one component of the agent.
+framework describes these elements as memory, available actions and a
+process for choosing what to do next \parencite{sumers2024coala}.
 
-\noindent\textbf{The agent loop.} A tool is a function the agent can use to
-perform a particular operation, such as retrieving log entries. The model
-selects a tool and supplies its inputs through a tool call, while the
-surrounding software executes the function and returns the result
-\parencite{microsoft2026functioncalling}. Executing the selected action
-and feeding its result back to the model forms the agent's decision cycle
-\parencite{sumers2024coala}. ReAct describes an approach in which reasoning
-and actions alternate. New observations can guide the next action instead
-of requiring every step to be decided in advance \parencite{yao2023react}.
-The loop repeats until the model gives a final answer.
+\noindent\textbf{The agent loop.} A \emph{tool} is a function the agent
+can use, such as retrieving log entries. The model selects a tool and
+supplies its inputs through a tool call, and the surrounding software
+executes it and returns the result
+\parencite{microsoft2026functioncalling}. Feeding the result back to the
+model forms the agent's decision cycle \parencite{sumers2024coala}. In
+ReAct, reasoning and actions alternate, so new observations can guide the
+next action \parencite{yao2023react}. The loop repeats until the model
+gives a final answer (Figure~\ref{fig:background:agent-loop}). An agent
+investigating a failed request could first retrieve application logs,
+find a connection error and then request firewall records for the
+affected destination. The \emph{state} the agent carries between steps,
+such as previous tool results and open questions, determines what later
+steps can build on \parencite{sumers2024coala}.
 
-\thesisTODO{Figure 2.4: the agent loop of model, tool call, tool result
-and final answer, with the stopping condition. See FIGURE-PLAN.md.}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small,
+              minimum height=0.75cm, inner sep=4pt},
+  flow/.style={->, >=stealth, thick},
+  lab/.style={font=\scriptsize, align=center}]
+\node[box, text width=2.2cm] (task) at (0,0) {Task and instructions};
+\node[box, text width=1.8cm] (model) at (3.4,0) {Model};
+\node[box, text width=2.2cm] (tools) at (7.4,0) {Tools (application executes)};
+\node[box, text width=2.2cm] (answer) at (3.4,-1.8) {Final answer};
+\draw[flow] (task) -- (model);
+\draw[flow] ([yshift=4pt]model.east) -- node[lab, above] {tool call}
+  ([yshift=4pt]tools.west);
+\draw[flow] ([yshift=-4pt]tools.west) -- node[lab, below] {tool result}
+  ([yshift=-4pt]model.east);
+\draw[flow] (model) -- node[lab, left, text width=2.6cm, align=right]
+  {no further call, or budget reached} (answer);
+\end{tikzpicture}
+\caption{The agent loop. The model requests tool calls, the application
+executes them and returns the results, until the model gives a final
+answer or a budget is reached.}
+\label{fig:background:agent-loop}
+\end{figure}
 
-For example, an agent investigating a failed request could first retrieve
-application logs for the relevant period. A connection error might lead it
-to request firewall records for the affected destination. It could then
-compare the returned records or seek more information. This hypothetical
-sequence illustrates how tool use supports an investigation. Writing that
-a query should be run is different from running it and receiving its
-result.
-
-The agent also needs to carry information between these steps. Its
-\emph{state} is the information retained during the task, such as the
-request being investigated, previous tool results and unresolved questions.
-CoALA distinguishes information used in the current decision from
-information stored for later retrieval \parencite{sumers2024coala}. For a
-telemetry investigation, this distinction can be illustrated by keeping a
-short description of the current findings while retaining the original
-records separately. A later step could then inspect a record again instead
-of relying only on the summary.
-
-\noindent\textbf{Stopping and budgets.} Nothing in the loop itself
-guarantees that it ends. A model may keep requesting more evidence or
-repeat steps it has already taken \parencite[Section~3.3]{yao2023react}. Practical agents therefore stop
-when the model gives an answer or when a limit is reached. Such a limit,
-or \emph{budget}, can cap the number of model calls, tool calls, tokens
-or the time spent. An agent that reaches its budget without answering has
-not produced a diagnosis. That outcome differs from an answer that is
-wrong, and from an answer that states that the evidence is insufficient.
+\noindent\textbf{Stopping and budgets.} Nothing in the loop guarantees
+that it ends. A model may keep requesting evidence or repeat steps
+\parencite[Section~3.3]{yao2023react}. Practical agents therefore stop
+when the model answers or when a \emph{budget} is reached, such as a cap
+on model calls, tool calls, tokens or time. An agent that reaches its
+budget has not produced a diagnosis. That outcome differs both from a
+wrong answer and from an answer stating that the evidence is
+insufficient.
 
 \noindent\textbf{Single and multiple agents.} One agent can be given all
-the tools and the whole task. Alternatively, a multi-agent system lets
-several agents contribute. AutoGen describes agents with different roles
-and capabilities that exchange messages \parencite{wu2023autogen}. The
-agents can use the same underlying language model while receiving
-different instructions, tools and conversation histories. A specialised
-role therefore does not require a separately trained model. It can be
-established by configuring which part of the task an agent handles and
-which tools it can use.
+the tools and the whole task. Alternatively, a \emph{multi-agent system}
+lets several agents with different roles exchange messages
+\parencite{wu2023autogen}. The agents can share the same model and differ
+only in instructions, tools and conversation history. The way the work is
+organised is called \emph{orchestration}. One common pattern uses a
+\emph{coordinator} that divides the task, passes parts to
+\emph{specialists}, each with a subset of the tools, and combines their
+findings (Figure~\ref{fig:background:single-multi}). A handover then has
+to carry enough detail. A message such as \enquote{the database is
+unreachable} omits the destination and the time of the failed attempt,
+which the next specialist needs. Each handover also costs further model
+calls.
 
-\thesisTODO{Figure 2.5: a single agent with all tools next to a
-coordinator that delegates to specialists. See FIGURE-PLAN.md.}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small,
+              minimum height=0.7cm, inner sep=3pt},
+  tool/.style={draw, align=center, font=\scriptsize, minimum height=0.5cm,
+               inner sep=2pt, text width=1.25cm},
+  flow/.style={<->, >=stealth, thick},
+  ttl/.style={font=\small\bfseries}]
+\node[ttl] at (0.9,0.9) {Single agent};
+\node[box, text width=2.2cm] (sa) at (0.9,0) {Agent};
+\node[tool] (t1) at (-0.6,-1.4) {App logs};
+\node[tool] (t2) at (0.9,-1.4) {Firewall};
+\node[tool] (t3) at (2.4,-1.4) {Changes};
+\draw[flow] (sa) -- (t1); \draw[flow] (sa) -- (t2); \draw[flow] (sa) -- (t3);
+\node[ttl] at (7.6,0.9) {Multi-agent system};
+\node[box, text width=2.2cm] (co) at (7.6,0) {Coordinator};
+\node[box, text width=1.6cm] (s1) at (5.6,-1.3) {Specialist};
+\node[box, text width=1.6cm] (s2) at (7.6,-1.3) {Specialist};
+\node[box, text width=1.6cm] (s3) at (9.6,-1.3) {Specialist};
+\node[tool] (u1) at (5.6,-2.5) {App logs};
+\node[tool] (u2) at (7.6,-2.5) {Firewall};
+\node[tool] (u3) at (9.6,-2.5) {Changes};
+\draw[flow] (co) -- (s1); \draw[flow] (co) -- (s2); \draw[flow] (co) -- (s3);
+\draw[flow] (s1) -- (u1); \draw[flow] (s2) -- (u2); \draw[flow] (s3) -- (u3);
+\draw[dashed, gray] (4.0,1.1) -- (4.0,-2.9);
+\end{tikzpicture}
+\caption{A single agent with all tools (left) and a multi-agent system in
+which a coordinator delegates to specialists that each hold a subset of
+the tools (right). The tools shown are examples.}
+\label{fig:background:single-multi}
+\end{figure}
 
-The way this work is organised is called \emph{orchestration}. It
-determines which agent acts next, what information it receives and when
-the interaction ends. AutoGen supports both predefined interaction
-patterns and conversations that change as the task progresses
-\parencite{wu2023autogen}. One common pattern uses a \emph{coordinator}
-that divides the task, passes parts of it to \emph{specialists} and
-combines their findings into one answer.
-
-In a hypothetical telemetry investigation, one specialist could inspect
-application errors while another examines firewall events. Their findings
-would need to be brought together to explain the same failure. If the
-first reports a database connection error, the second needs enough detail
-to investigate that connection. A message such as \enquote{the database is
-unreachable} omits the destination and the time of the failed attempt.
-Sharing those details together with the supporting records would make the
-handover more useful. Assigning separate roles therefore also creates a
-need for clear communication, and each handover costs further model calls.
-
-\noindent\textbf{Limits of agent reasoning.} Access to tools can give a
-model the records it needs, but it does not ensure a correct answer.
-\textcite{yao2023react} report ReAct failures involving unhelpful search
-results, incorrect reasoning and repeated actions. In an operational
-investigation, a query can execute successfully without providing enough
-information to explain a failure. The agent's interpretation of the result
-still needs to be checked against the records.
-
-Collaboration introduces further failure possibilities. In a study of
-multi-agent LLM systems, \textcite{cemri2025mast} identify cases where
-agents withhold important information, ignore another agent's input,
-end a task prematurely or skip proper verification of the outcome. Adding agents therefore
-changes the ways in which an investigation can fail, and whether it
-improves the result has to be measured. For example, if several agents
-repeat an incorrect summary from one earlier step, their agreement
-supplies no additional evidence for that summary.
+\noindent\textbf{Limits of agent reasoning.} Tool access gives a model the
+records it needs but does not ensure a correct answer.
+\textcite{yao2023react} report failures from unhelpful search results,
+incorrect reasoning and repeated actions. Collaboration adds further
+failure modes. \textcite{cemri2025mast} found agents that withhold
+information, ignore another agent's input, end a task prematurely or skip
+verification. If several agents repeat an incorrect summary from one
+earlier step, their agreement adds no evidence. Whether adding agents
+improves a diagnosis therefore has to be measured.
 
 
 \section{Evaluating Diagnostic Methods}
@@ -683,73 +515,51 @@ supplies no additional evidence for that summary.
 
 Comparing diagnostic methods requires knowing the right answer, giving
 every method the same task and measuring the results in the same way.
-This section introduces the concepts used for this purpose. Research on
-how diagnostic agents have been evaluated is examined in
-Section~\ref{sec:state-of-the-art:evaluation}, and the evaluation design of
-this thesis is described in Chapter~\ref{cha:methodology}.
+This section introduces the concepts. Section~\ref{sec:state-of-the-art:evaluation}
+reviews how diagnostic agents have been evaluated, and
+Chapter~\ref{cha:methodology} defines the measures used in this thesis.
 
-\noindent\textbf{Controlled faults.} Real incidents are rare, different from
-one another and seldom fully understood. Their true cause is often only
-known with some uncertainty. An alternative is to cause failures
-deliberately. Chaos engineering is a discipline in which engineers
-experiment on a distributed system by injecting realistic events, such as
-network failures, and observing the effect
-\parencite{basiri2016chaos}. Each experiment starts from a hypothesis
-about how the system will behave. That work focuses on building
-confidence in production systems. This thesis borrows the idea of
-deliberate fault injection to create test cases. When the fault is
-injected on purpose, the intended fault is known before any method runs.
-The experiment must still confirm that the change was applied and caused
-the expected symptoms. The fault can then be written down as a \emph{reference answer} that states which
-component and condition a correct diagnosis must name.
+\noindent\textbf{Controlled faults and recorded evidence.} Real incidents
+are rare and their true cause is often uncertain. Chaos engineering
+instead injects realistic failures into a system deliberately and observes
+the effect \parencite{basiri2016chaos}. This thesis borrows the idea to
+create test cases. When a fault is injected on purpose, it can be written
+down as a \emph{reference answer} before any method runs, once the
+experiment has confirmed that the change caused the expected symptoms.
+Because telemetry arrives late and expires
+(Section~\ref{sec:background:observability}), two methods that query the
+live system at different times may see different records. Recording the
+evidence once and giving every method the same recording removes this
+difference.
 
-\noindent\textbf{The same evidence for every method.} Telemetry changes over
-time as records arrive late or expire. If two methods query the live
-system at different times, they may see different records, and a
-difference in their results could come from the data rather than the
-method. Recording the evidence once and giving every method the same
-recording removes this difference.
+\noindent\textbf{Repetition, separate measures and healthy cases.} Because
+LLM output varies between calls, each case must be run several times.
+Agreement across runs is called \emph{consistency}. A diagnostic result
+also has several properties that should be reported separately: whether
+it is correct, whether its cited records support it, whether the method
+produced an answer at all, and how much time and cost it used. A method
+can complete every run and still be wrong, and a well-written explanation
+can cite nothing that supports it. Finally, if every case contains a
+fault, a method that always names some cause is never penalised for
+inventing one. Cases with no fault, \emph{healthy cases}, show whether a
+method recognises normal behaviour. Naming a fault in a healthy case is a
+\emph{false diagnosis}.
 
-\noindent\textbf{Repeated runs.} Because LLM output varies between calls
-(Section~\ref{sec:background:llm}), one run of an LLM-based method on a
-case is a single sample. Running each case several times shows how often
-the method reaches the right answer and whether it reaches the same
-conclusion each time. Agreement across runs is called \emph{consistency}.
-A deterministic procedure needs only one run, although repeating it
-confirms that it is indeed deterministic.
+\noindent\textbf{Validity.} \textcite{wohlin2012experimentation} group
+threats to an experiment into conclusion, internal, construct and
+external validity. Two threats are especially relevant here. A scorer who
+knows which method produced an answer may be influenced by it, which
+\emph{blinding} reduces. And when the same person designs the faults and
+the methods, the methods may fit those faults better than faults designed
+by someone else. RQ4 addresses this by repeating the comparison on
+previously unseen faults designed independently at Norlys.
 
-\noindent\textbf{Separate measures.} A diagnostic result has several
-properties that should not be mixed. \emph{Correctness} asks whether the
-named component and cause match the reference answer. \emph{Evidence
-support} asks whether the cited records exist and show what the diagnosis
-claims (Section~\ref{sec:background:root-cause-analysis}).
-\emph{Completion} asks whether the method produced an answer at all,
-rather than stopping at its budget or failing technically. \emph{Cost}
-and \emph{time} describe the resources used. A method can complete every
-run and still be wrong. A well-written explanation can cite nothing that
-supports it. Reporting each property separately prevents one from hiding
-another.
+\section*{Summary}
 
-\noindent\textbf{Healthy cases.} If every test case contains a fault, a
-method that always names some cause is never penalised for inventing one.
-Including cases with no fault shows whether a method can recognise normal
-behaviour. A diagnosis that names a fault in a healthy case is a
-\emph{false diagnosis}. The share of healthy cases in which this happens
-is a measure in its own right.
-
-\noindent\textbf{Validity.} An experiment can be wrong in ways that have
-nothing to do with the methods being compared. \textcite{wohlin2012experimentation}
-group such threats into four types. Conclusion validity concerns whether
-the statistical conclusions are justified. Internal validity concerns
-whether the observed effect is caused by the treatment. Construct validity
-concerns whether the measures capture the intended concept, and external
-validity concerns whether the results generalise. Two threats are
-especially relevant to this thesis. The first arises when a person scores
-the answers. If the scorer knows
-which method produced an answer, expectations about that method can
-influence the score. Hiding the method from the scorer, called
-\emph{blinding}, reduces this risk. The second arises when the same
-person designs the faults and the methods. The methods may then fit the
-faults better than they would fit faults designed by someone else. RQ4
-addresses this by repeating the comparison on previously unseen faults
-designed independently at Norlys.
+The request path crosses layers that each record only part of a failure,
+with delays, gaps and few shared identifiers. A diagnosis must connect a
+symptom to a fault and show the records that support it. A rule-based
+procedure does this with fixed rules, while LLM agents choose their own
+evidence through tool calls, alone or as several cooperating agents.
+Chapter~\ref{cha:state-of-the-art} examines what research has found about
+these methods and how they have been evaluated.
