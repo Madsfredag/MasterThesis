@@ -41,8 +41,17 @@ while its connectivity uses a shared production Cloudflare Tunnel connector
 and Azure firewalls. Section~\ref{sec:requirements:context} defines the
 resulting observation and change boundaries.
 
-\thesisTODO{Figure 2.1: a generic request path from client to storage,
-with the telemetry each hop can produce. See FIGURE-PLAN.md.}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.82\textheight,
+        keepaspectratio
+    ]{gfx/figures/fig-2-1-request-path.drawio.pdf}
+    \caption{A generic request path and examples of the telemetry that each
+    layer can produce. Each layer observes only its own part of the request.}
+    \label{fig:background-request-path}
+\end{figure}
 
 \noindent\textbf{Cloudflare.} For a hostname with proxying enabled,
 Cloudflare receives web traffic on behalf of the \emph{origin server},

@@ -1,0 +1,86 @@
+<mxfile host="Electron" agent="Codex" compressed="false">
+  <diagram id="fig-2-2-three-signals" name="fig-2-2-three-signals">
+    <mxGraphModel dx="1324" dy="890" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="136.5" width="498.5" x="18.5" y="21.5" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=22;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#222222;fontStyle=0;" value="&lt;b&gt;Metric -&amp;nbsp;&lt;/b&gt;&lt;i&gt;how many, over time&lt;/i&gt;" vertex="1">
+          <mxGeometry height="70" width="350" x="41" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="24" y="169" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="99" y="159" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="179" y="203" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="259" y="161" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="339" y="169" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="489" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="559" y="167" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=20;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#6B6B6B;fontStyle=0;" value="Counts requests. Cannot say which request failed or why." vertex="1">
+          <mxGeometry height="85" width="476" x="41" y="73" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="139.5" width="556" x="540" y="23.5" as="geometry" />
+        </mxCell>
+        <mxCell id="26" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=22;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#222222;fontStyle=0;" value="&lt;b&gt;Trace -&amp;nbsp;&lt;/b&gt;&lt;i&gt;where in one request, and how long&lt;/i&gt;" vertex="1">
+          <mxGeometry height="70" width="500" x="560" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Courier New;fontSize=17;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#6B6B6B;fontStyle=0;" value="trace_id 4bf9…" vertex="1">
+          <mxGeometry height="35" width="176" x="920" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=20;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#6B6B6B;fontStyle=0;" value="Spans show the steps of one request. The failed span marks where it went wrong, not why." vertex="1">
+          <mxGeometry height="52" width="408" x="560" y="89.5" as="geometry" />
+        </mxCell>
+        <mxCell id="35" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#777777;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;" value="" vertex="1">
+          <mxGeometry height="164" width="1077.5" x="18.5" y="213" as="geometry" />
+        </mxCell>
+        <mxCell id="36" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=22;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#222222;fontStyle=0;" value="&lt;b&gt;Log entry -&amp;nbsp;&lt;/b&gt;&lt;i&gt;what happened, in words&lt;/i&gt;" vertex="1">
+          <mxGeometry height="65" width="350" x="41" y="231" as="geometry" />
+        </mxCell>
+        <mxCell id="37" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Courier New;fontSize=16;align=left;verticalAlign=middle;spacing=6;dashed=0;" value="10:02:13.481  ERROR  Storage call failed: timed out after 2.5 s&lt;br&gt;url=https://storage.example/items  trace_id=4bf9…  span_id=00f0…" vertex="1">
+          <mxGeometry height="70" width="621" x="427" y="231" as="geometry" />
+        </mxCell>
+        <mxCell id="38" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=19;align=left;verticalAlign=middle;spacing=6;dashed=0;fontColor=#6B6B6B;fontStyle=0;" value="Gives the detail. The shared trace ID links it to the failed span. Nothing links it to the metric except the time." vertex="1">
+          <mxGeometry height="43" width="841" x="93" y="318" as="geometry" />
+        </mxCell>
+        <mxCell id="sShrsdzxst-Bd8iaEhZT-40" edge="1" parent="1" source="27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;entryX=0.62;entryY=0.59;entryDx=0;entryDy=0;entryPerimeter=0;" target="37">
+          <mxGeometry relative="1" x="-0.8694" as="geometry">
+            <Array as="points">
+              <mxPoint x="1008" y="195.4" />
+              <mxPoint x="812" y="195.4" />
+            </Array>
+            <mxPoint x="995" y="188.33" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sShrsdzxst-Bd8iaEhZT-43" connectable="0" parent="sShrsdzxst-Bd8iaEhZT-40" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="same trace id" vertex="1">
+          <mxGeometry relative="1" x="-0.0918" y="2" as="geometry">
+            <mxPoint y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sShrsdzxst-Bd8iaEhZT-41" edge="1" parent="1" source="24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.072;entryY=0.169;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;" target="37">
+          <mxGeometry relative="1" x="0.0017" as="geometry" />
+        </mxCell>
+        <mxCell id="sShrsdzxst-Bd8iaEhZT-42" connectable="0" parent="sShrsdzxst-Bd8iaEhZT-41" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="same time only" vertex="1">
+          <mxGeometry relative="1" x="-0.2433" as="geometry">
+            <mxPoint x="6" y="-8" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
