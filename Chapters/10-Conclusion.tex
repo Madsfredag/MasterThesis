@@ -1,2 +1,118 @@
 \chapter{Conclusion}
 \label{cha:conclusion}
+
+This thesis asked how LLM-based diagnosis can be designed and evaluated
+against a rule-based procedure to correlate telemetry from several
+operational systems and identify the cause of controlled failures, with
+supporting evidence, on a Cloudflare-to-Azure request path. A rule-based
+procedure, a single LLM agent and a multi-agent LLM system were built
+over one shared evidence layer and compared under the same tools,
+evidence and budget. This chapter answers the four research questions,
+summarises the contributions and suggests further work. The answers are
+limited to the path, cases and model examined
+(Section~\ref{sec:discussion:validity}).
+
+\section{Answers to the Research Questions}
+\label{sec:conclusion:answers}
+
+\noindent\textbf{RQ1.} Telemetry from Cloudflare, Azure Firewall, the
+Azure infrastructure and the application was accessed through one
+evidence layer and captured once per case. Cloudflare requests and
+security events were linked by a shared Ray ID, while firewall records
+could only be linked to other sources by time and address. This was
+enough to reconstruct the path when each hop recorded the failing
+request. It was not enough when the failure left few or no failed
+request records. In two such cases of Experiment~1 the deciding
+configuration was available but no method used it to reach a supported
+conclusion, and in Experiment~2 the deciding evidence lay outside the
+capture.
+
+\noindent\textbf{RQ2.} For the two misconfigured security controls, the
+decision of the control, its action and matched rule, was the relevant
+telemetry. With connection records only, the single agent reached a
+supported-correct diagnosis in none of 20 runs. With the decision
+visible, it did so in all 20. A firewall summary of decisions per rule
+and interval did not change correctness but reduced the input.
+
+\noindent\textbf{RQ3.} On the author's faults, both agent methods
+reached a mean supported-correct score of 0.57 against 0.29 for the
+rule-based procedure, which succeeded only where a control recorded an
+explicit block or deny. With the chosen model, the multi-agent system was
+never more accurate than the single agent, while it used about twice the
+input tokens and three times the run time. No method asserted a fault on
+a healthy control with the chosen model, but two of the other models
+did. The model affected the scores more than the agent organisation, and
+the chosen model led the second by less than one run.
+
+\noindent\textbf{RQ4.} On three faults designed independently at Norlys,
+the ranking held in part. All methods diagnosed one fault correctly. On
+the other two, the rule-based procedure was incorrect, once with a
+confident wrong claim, while both agent methods stayed inconclusive and
+mostly named the check that would decide the cause. The agents'
+advantage therefore appeared as fewer wrong answers rather than more
+correct ones. The single agent and the multi-agent system again did not
+differ, except in cost. With three faults, no healthy case and unblinded
+scoring, this is a check of the earlier ranking, not a general test.
+
+Taken together, the answers to the problem statement are that LLM-based
+diagnosis can be designed as a single agent over a shared evidence layer
+and evaluated fairly against a rule-based procedure when all methods
+share evidence, tools, budget and pre-written keys. On this path the
+agents improved on the rule-based procedure, but the evidence an
+investigator could reach, and how directly it showed the failure,
+limited all methods more than the choice between one and several agents.
+
+\section{Contributions}
+\label{sec:conclusion:contributions}
+
+The thesis made five contributions, described in
+Section~\ref{sec:introduction:contributions}:
+\begin{itemize}
+    \item a controlled comparison of a rule-based procedure, a single
+    agent and a multi-agent system on a real Cloudflare-to-Azure path,
+    with shared evidence, tools and budget,
+    \item evidence that, under matched conditions, a multi-agent system
+    added cost but no accuracy over a single agent with the chosen model,
+    and that the faults every method missed left few or no failed request
+    records,
+    \item evidence that security telemetry must expose the decision of
+    the control to support a diagnosis,
+    \item an external check on three faults designed independently at
+    Norlys, in which the agents abstained where the rule-based procedure
+    was wrong,
+    \item a documented process, from literature review through pilots,
+    model selection and two experiments, with a decision log that links
+    each choice to its evidence.
+\end{itemize}
+
+\section{Future Work}
+\label{sec:conclusion:future}
+
+\noindent\textbf{Wider evidence.} The capture should include the change
+history of every resource on the path, the tunnel configuration, DNS
+zone changes and firewall destination fields, over windows longer than
+the incident. Repeating Experiment~2 with this evidence would show
+whether the inconclusive agent answers turn into correct diagnoses.
+
+\noindent\textbf{Reasoning from configuration.} In two Experiment~1
+cases the deciding configuration was available but not used. Future work
+could test whether a tool that compares the current configuration and
+recent changes with a known-good state helps the agents diagnose faults
+that leave no failed request records.
+
+\noindent\textbf{A stronger independent test.} A larger set of
+independently designed faults, with healthy cases, pre-registered
+scoring and a second blind scorer, would turn the check in Experiment~2
+into a test. Running more than one model on it would show whether the
+ranking depends on the model.
+
+\noindent\textbf{End-to-end correlation.} Carrying one request
+identifier from Cloudflare into the application, and scoring the links
+each answer makes, would answer RQ1 with counts rather than description.
+
+\noindent\textbf{Combined and alternative designs.} A design that runs
+the rule-based checks first and hands over to the single agent when they
+do not conclude could combine the speed of the rules with the reach of
+the agent. Other multi-agent organisations, such as the two-specialist
+grouping that was not tested, and a human baseline would complete the
+comparison.

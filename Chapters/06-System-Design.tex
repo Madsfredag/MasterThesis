@@ -441,3 +441,16 @@ fetched and scoped, while retained evidence gives a stable comparison.
 The design thus keeps evidence access and diagnostic organisation
 separately inspectable and gives the investigator no authority to change
 the test environment.
+
+
+\section*{Summary}
+
+The design gave all three methods the same read-only tools, budget and
+diagnosis format, so that only the organisation of the investigation
+differed. Tools returned explicit outcomes, such as no matches, partial
+results and access denial, and diagnoses referred to retained
+observations by identifier. Correlation and security features made the request path
+and the firewall decisions readable. Models were reached through an EU
+deployment, and the fault harness and evaluation runner stayed outside
+the investigator. Chapter~\ref{cha:implementation} describes how this
+design was built.

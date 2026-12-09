@@ -52,19 +52,19 @@ Experiment~2 then used only that model.
 \node[proc] (pilot) at (11.25,0)
   {\textbf{Pilots 1--3}\\370 runs on d-01--d-05. Budget, repetitions
    and evidence view fixed (D33)};
-\node[proc] (exp1) at (1.9,-2.15)
-  {\textbf{Experiment 1 (RQ1, RQ3)}\\9 cases and 4 variants, 416 runs.
+\node[proc] (exp1) at (1.9,-2.7)
+  {\textbf{Experiment~1} (RQ1, RQ3)\\9 cases and 4 variants, 416 runs.
    Rule chooses gpt-6.1-sol-eu (D43)};
-\node[proc] (sv) at (5.6,-2.15)
-  {\textbf{Security views (RQ2)}\\e-09 and e-10, 70 runs. Single agent
+\node[proc] (sv) at (5.6,-2.7)
+  {\textbf{Security views} (RQ2)\\e-09 and e-10, 70 runs. Single agent
    only (D44, D45)};
-\node[proc] (exp2) at (9.3,-2.15)
-  {\textbf{Experiment 2 (RQ4)}\\Three faults by a Norlys engineer,
+\node[proc] (exp2) at (9.3,-2.7)
+  {\textbf{Experiment~2} (RQ4)\\Three faults by a Norlys engineer,
    24 runs. Frozen methods (D47)};
 \draw[flow] (slr) -- (req);
 \draw[flow] (req) -- (short);
 \draw[flow] (short) -- (pilot);
-\draw[flow] (pilot.south) -- ++(0,-0.3) -| (exp1.north);
+\draw[flow] (pilot.south) -- ++(0,-0.27) -| (exp1.north);
 \draw[flow] (exp1) -- (sv);
 \draw[flow] (sv) -- (exp2);
 \end{tikzpicture}
@@ -511,3 +511,18 @@ Reproduction requires the case descriptions, prompts, rules, tool
 contracts, run plans, keys and analysis code. Retained observations
 remain access-controlled under Norlys' data policy. Each result
 identifies its case, evidence collection and method version.
+
+
+\section*{Summary}
+
+The thesis compared a rule-based baseline, a single agent and a
+multi-agent system under shared tools, evidence and budget. Pilots fixed
+the budget and repetitions, and a rule fixed in advance chose the model
+from the Experiment~1 results. Experiment~1 used faults designed by the
+author with healthy controls and reduced-evidence variants, the
+security-view comparison varied only the security evidence, and
+Experiment~2 used three faults designed by a Norlys engineer. Answers
+were scored against reference answers for correctness, evidence support
+and appropriate uncertainty. The main threats to validity are the small
+number of cases, the author-designed faults and the unblinded scoring of
+Experiment~2.

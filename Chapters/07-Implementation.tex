@@ -320,15 +320,14 @@ in place before pilot-2, and pilot-1 numbers were not used. Pilot-2 led to
 the no-match receipt. Details are in Appendix~\ref{app:pilots}.
 
 
-\section{Summary}
-\label{sec:implementation:summary}
+\section*{Summary}
 
 The prototype implemented the design as one gateway, one tool set, one
 budget and one diagnosis format shared by three methods. Evidence was
 read only, bounded to the investigation scope and recorded in a ledger
-that the validator checked. The main difference from the design was the
-multi-agent organisation, with one specialist per source. Cases were
+that the validator checked. The multi-agent method used an orchestrator
+with one specialist per source, as designed. Cases were
 captured once and replayed, runs were scheduled from a seed with locked
-versions, and answers were blinded before scoring. The pilots found and
+versions, and Experiment~1 answers were blinded before scoring. The pilots found and
 fixed harness faults before any scored run. Chapter~\ref{cha:results}
 reports what the three methods achieved on this setup.

@@ -1,2 +1,390 @@
 \chapter{Discussion}
 \label{cha:discussion}
+
+This chapter interprets the results of Chapter~\ref{cha:results}. It
+answers each research question against the claims of the literature in
+Chapter~\ref{cha:state-of-the-art}, discusses how sensitive the findings
+are to the choice of model, and sets out the threats to validity. It then
+reflects on the research process and draws practical implications for
+Norlys. No new results are introduced.
+
+\section{Interpretation per Research Question}
+\label{sec:discussion:rq}
+
+\subsection{RQ1: Correlating the Request Path}
+\label{sec:discussion:rq1}
+
+Chapter~\ref{cha:state-of-the-art} found that correlation methods depend
+on what is observed. TraceWeaver reconstructs requests without shared
+identifiers, but only from request and response information it can see
+\parencite{ashok2024traceweaver}, and root-cause methods are sensitive to
+the assumed failure time \parencite{pham2024howfar}. The thesis therefore
+planned to record which links were explicit and which were inferred
+(Table~\ref{tab:sota:implications}).
+
+The results confirm this concern on the Norlys path
+(Section~\ref{sec:results:exp1:links}). Only one link rested on a shared
+identifier: the Cloudflare request and the security event that blocked
+it shared a Ray ID. The firewall records shared no identifier with the
+Cloudflare or application records, so a firewall deny could only be tied
+to a failing request by time and address. The correct answers on e-10
+were reached in this way, and some of them marked the link as
+address-only. The path could therefore be reconstructed when every hop
+recorded the failing request, but most hops were joined by inference
+rather than by identity.
+
+The more important finding for RQ1 is what happened when the failing
+requests left no record. In e-03, e-07 and e-08 the failing requests
+produced few or no failed request records, and every method failed
+(Section~\ref{sec:results:exp1:correctness}). The decisive evidence named
+in the keys was of another kind: dependency records, configuration,
+metrics and changes. For e-07 and e-08 the deciding configuration was
+in the captured evidence, and some answers with other models cited the
+internal-only ingress setting of e-08 and concluded that it caused the
+fault. With the chosen model, 16 of the 18 agent runs on the three cases
+were inconclusive, and the answers listed what was missing instead of
+reasoning from the configuration. For e-07 and e-08 the limit was
+therefore one of interpretation rather than of coverage. In Experiment~2 the situation
+was different. The deciding facts of n-01 and n-02 lay outside what was
+captured, because the change query covered only the Container App and
+the capture window (Section~\ref{sec:results:exp2}). The two experiments
+thus point to two separate weaknesses. All methods relied on records of
+the failing request itself, and when those were absent they did not
+reconstruct the failure from configuration and change history, whether
+that history was available or not.
+
+The answer to RQ1 is therefore conditional. Telemetry from the four
+sources could be accessed through one evidence layer and joined by Ray
+ID, time and address. This was sufficient when each hop recorded the
+failure. It was not sufficient when the failure showed up only as missing
+traffic or as a configuration state. Link counts were not scored
+(Section~\ref{sec:methodology:measures}), so this answer is descriptive.
+
+\subsection{RQ2: Security Telemetry}
+\label{sec:discussion:rq2}
+
+The security studies in Chapter~\ref{cha:state-of-the-art} work with
+aggregate features. SIERRA derives counts, rates and diversity over
+ten-minute windows and depends on weeks of history
+\parencite{lee2022sierra}. The review suggested that on a low-traffic path
+the rule applied to one failed request may be more useful than a
+population-level score (Section~\ref{sec:state-of-the-art:security}).
+
+The security-view comparison supports this
+(Section~\ref{sec:results:views:comparison}). With connection records
+only, the single agent was supported-correct in 0 of 20 runs. With the
+allow or deny decision visible, it was supported-correct in 20 of 20. The
+connection records were not useless. Three e-09 runs concluded from the
+403 status and the missing origin status that the edge had rejected the
+requests. Their evidence was only partly supported, because these
+fields show a rejection but not that a security rule made it. The field
+that turned a plausible guess into a supported diagnosis was the
+decision of the control and the rule that made it. The firewall summary,
+an aggregate over decisions per rule and interval, did not change
+correctness on e-10. It lowered the median input, but the per-record
+decision already carried the information that mattered.
+
+These results also connect to the Holmes finding that traceable
+evidence makes errors inspectable without making conclusions correct
+\parencite{chen2026holmes}. The summary was checked against the source
+records before use (Section~\ref{sec:results:views:check}), and it agreed
+with them. A summary that had not been checked could have hidden a
+counting error behind a correct-looking answer. The answer to RQ2 for
+the two cases is therefore that the decision field, the action and the
+matched rule of the control, is the relevant telemetry. Connection records
+alone place the fault at a layer but do not identify the control.
+
+\subsection{RQ3: Comparing the Methods}
+\label{sec:discussion:rq3}
+
+\noindent\textbf{Agents against the rule-based procedure.}
+Both agent methods reached a mean supported-correct score of 0.57 on the
+seven fault cases, against 0.29 for the rule-based procedure
+(Section~\ref{sec:results:exp1:correctness}). The difference came from
+two cases, e-05 and e-06, in which the agents read exceptions, failed
+dependency calls and restart logs and reached the right cause. The
+rule-based procedure was supported-correct only where a control recorded
+an explicit block or deny. This fits the motivation in
+Section~\ref{sec:state-of-the-art:ml-llm}: an agent can choose the next
+query from what it has already found, while a fixed procedure only
+concludes on the patterns its rules anticipate. The advantage was
+modest, however. It rests on two of seven cases, and on the other five
+the methods were equal. The faults were also designed by the author, who
+also wrote the rule-based procedure, so neither side of the comparison
+is independent of the author.
+
+\noindent\textbf{Single agent against multi-agent system.}
+Chapter~\ref{cha:state-of-the-art} found that all 14 studies in which
+the authors proposed a multi-agent system reported an advantage over a
+single agent, while none matched the inference budget. Three of the four
+comparisons in which neither design was the authors' own favoured the
+single agent \parencite{clark2026sregym,cornacchia2025promise,chen2026dbabench},
+and one favoured the multi-agent system \parencite{wang2026star}. Under
+matched model, tools, evidence and budget, this thesis found no
+advantage for the multi-agent system. With the chosen model, the two
+methods were equal on all seven fault cases. The multi-agent system used
+about twice the input tokens and took about three times as long per run
+(Section~\ref{sec:results:exp1:resources}). The result therefore agrees
+with the independent comparisons rather than with the proposers' own
+claims. It does not show that multi-agent designs never help. Across the
+five models, the multi-agent system scored higher than the single agent
+once, with gpt-6-luna-eu (Table~\ref{tab:results:model}), and only one
+organisation of agents was tested.
+
+The two agent methods differed in how they failed. The single agent had
+2 incorrect runs and 7 abstentions on the fault cases, the multi-agent
+system none and 9 (Section~\ref{sec:results:exp1:outcomes}). On the
+healthy controls, the single agent confirmed a healthy system with
+supported evidence in three of six runs, while all six multi-agent runs
+were inconclusive (Section~\ref{sec:results:exp1:healthy}). The
+multi-agent system was therefore more cautious, but its caution also
+covered cases where a firm answer was available. This difference is
+small and rests on a few runs.
+
+\noindent\textbf{Healthy controls and consistency.}
+With the chosen model, no method asserted a fault on a healthy control.
+Chapter~\ref{cha:state-of-the-art} showed that healthy cases can reverse
+a ranking \parencite{tseng2026faultbench,souza2026cloudmicroservices}, and
+the same happened across models here (Section~\ref{sec:discussion:model}).
+Apart from e-03 and e-07 for the single agent, each agent method gave the
+same conclusion in every repetition of a case. Given the reported
+variation of hosted models at fixed settings
+\parencite{atil2025nondeterminism}, this stability was not expected in
+advance, but three repetitions per case cannot show how rare the
+exceptions are.
+
+\subsection{RQ4: Faults Designed at Norlys}
+\label{sec:discussion:rq4}
+
+Experiment~2 asked whether the ranking from Experiment~1 holds on faults
+the author did not design. It held in part
+(Section~\ref{sec:results:exp2}). All methods diagnosed n-03 correctly
+by the judgement of the Norlys engineer, and all were partly correct
+under the strict reading of the key, so this case did not separate them.
+On n-01 and n-02 the rule-based procedure was incorrect in all four runs.
+On n-02 it asserted a fault at Cloudflare with medium confidence. Both
+agent methods were inconclusive in all twelve runs and in most of them
+named the check that would decide the cause, the tunnel route and its
+Host header for n-01 and the DNS record for n-02.
+
+On the three-point scale of the key, inconclusive answers count as
+incorrect, and by that scale every method was correct on one of three
+faults. The advantage of the agents in Experiment~1 therefore did not
+reappear as more correct diagnoses. It reappeared as fewer wrong ones.
+Chapter~\ref{cha:state-of-the-art} argued that a false diagnosis must be
+kept apart from an explicit statement that the evidence is insufficient
+(Section~\ref{sec:state-of-the-art:evaluation}). In operation the two
+have different costs. A confident wrong claim sends an engineer to the
+wrong component, while an inconclusive answer that names the deciding
+check shortens the next step. The agents' abstention is in this sense a
+reliability strength, and the rule-based procedure's wrong claim a
+weakness that Experiment~1 had already shown in two incorrect runs and
+in the reduced-evidence variant of e-07 (Section~\ref{sec:results:exp1:healthy}). Abstention was
+not universal, though. Without application telemetry for e-06, every
+agent run asserted a conclusion whose evidence was not fully supported.
+
+The cause of the inconclusive answers in Experiment~2 differs from that
+in Experiment~1. In n-01 and n-02 the deciding evidence was outside the
+capture: the DNS record had been edited 39 minutes before the window,
+the change query covered only the Container App, and there were no
+tunnel logs or configuration. No method could have reached a supported
+diagnosis from the captured evidence, so Experiment~2 does not show
+whether the methods would have reasoned correctly with it. The single
+agent and the multi-agent system again did not differ in outcome, and the
+multi-agent system used 1.6 to 2.5 times the tokens. With three faults,
+no healthy case and unblinded scoring, this is a check of the
+Experiment~1 ranking rather than a general test.
+
+\section{Model Choice and its Sensitivity}
+\label{sec:discussion:model}
+
+The model rule chose gpt-6.1-sol-eu with a combined score of 0.57, ahead
+of deepseek-v4-flash-eu with 0.55 (Section~\ref{sec:results:model}). One
+run changes the combined score by about 0.024, so the margin was smaller
+than one run. The choice reflects the rule fixed in advance (D26), not a
+demonstrated superiority. It was also made on the same runs that are
+reported for the chosen model, so the Experiment~1 results for that model
+are likely to be slightly optimistic.
+
+The healthy controls show why this matters. The second model had the
+highest single-agent score (0.67) and the highest evidence support, but
+asserted a fault in 3 of 6 single-agent and 4 of 6 multi-agent runs on
+the healthy controls. The model mistral-large-3-eu asserted a fault in 1
+and 2 of 6. The three GPT models asserted none. This repeats the pattern
+reported by \textcite{tseng2026faultbench}, in which the agent with the
+richest diagnostic skills reported non-existent faults more often than
+the simplest baseline. The model
+rule did not include the false diagnosis rate. It ranked by the
+supported-correct score on fault cases, then by evidence support. Had one
+more run gone the other way, the rule would have selected a model that
+claimed faults in most healthy runs. In hindsight, the false diagnosis
+rate should have been a gate before the ranking.
+
+The model also mattered more than the agent organisation.
+\textcite{lu2026trajectory} found that changing the backbone model moved
+accuracy five times as much as the spread between frameworks. Here the
+combined scores ranged from 0.40 to 0.57 across models, and the
+single-agent scores from 0.43 to 0.67, while the two agent methods were
+equal with the chosen model. The direction of the method difference also
+depended on the model. The single agent scored higher with three
+models, the multi-agent system with one, and the two were equal with the
+chosen model. A claim about single against
+multi-agent organisation is therefore a claim about a model as well.
+Only the chosen model ran in Experiment~2 and the security-view
+comparison, so these parts say nothing about the other models (D30).
+
+\section{Threats to Validity}
+\label{sec:discussion:validity}
+
+Section~\ref{sec:methodology:validity} described the threats foreseen in
+the design. This section summarises them in the four classes of
+\textcite{wohlin2012experimentation} and adds the threats that arose
+during the work.
+
+\noindent\textbf{Conclusion validity.} Experiment~1 had seven fault cases
+and two healthy controls, and Experiment~2 three faults. One case moves
+a method's mean by 0.14 in Experiment~1 and decides a third of
+Experiment~2. The analysis was therefore descriptive, and repeated runs
+were not treated as independent incidents. The rule-based procedure ran
+twice per variant, but the evaluation summary reports one result per
+case (Appendix~\ref{app:experiment-1}). The mapping from the blinded
+scoring sheet back to the individual runs was not available, so agreement
+between the two rule-based runs in Experiment~1 was not verified.
+
+\noindent\textbf{Internal validity.} The author designed the Experiment~1
+faults, the rule-based procedure, the agent prompts and the keys. Shared
+evidence, tools and budget remove many competing explanations, but the
+author's knowledge of the faults may have shaped all of them. The
+cause judgement in Experiment~1 was blinded to method and model but
+rested on one scorer (D37). Experiment~2 was scored without blinding by
+expert judgement against a key in the engineer's own format, and n-03
+was rescored as correct after the engineer read one multi-agent answer
+(D51). The strict reading gives the same order, but the rescoring was a
+judgement made after the results were known. Two parts of RQ2, the
+security-view comparison on e-09 and the descriptive evidence-use
+analysis, were defined after Experiment~1 had been scored, though before
+any security-view run (D44). The e-10 case was captured in a different
+landing zone from the other Experiment~1 cases (D40), and Experiment~2
+ran there as well (D46). In Experiment~2 the console log query also
+returned lines from an older application with the same name.
+
+\noindent\textbf{Construct validity.} Supported-correct requires the
+right component, the right cause and cited evidence that matches the
+key. An answer that cites evidence the key does not list may be scored
+lower than it deserves. The request-path links of RQ1 were not scored at
+all. In Experiment~2, the key's three-point scale counts an abstention
+as incorrect, while the thesis treats it as a separate outcome. Both
+readings are reported, but the choice affects how the ranking is read.
+
+\noindent\textbf{External validity.} The study used one organisation, one
+request path, one low-traffic application and a selected set of faults.
+Only two faults concerned security controls. Hosted models change over
+time, so the same model name may not reproduce the same results later.
+Which data fields may be sent to a model was not formally confirmed by
+Norlys. Evidence reached the model unmasked after a Norlys decision
+(D19), but a production use would need that confirmation.
+
+\section{Reflection on the Research Process}
+\label{sec:discussion:process}
+
+The process was shaped by decisions that were revised as evidence
+arrived. Appendix~\ref{app:decision-log} records each one with its
+alternatives and trigger. This section discusses the ones that changed
+the outcome most.
+
+\noindent\textbf{Revising the question.} The first problem statement
+asked how a multi-agent system could be designed, which assumed the
+answer that Experiment~1 was meant to find. The revision of
+25~November replaced it with a comparison against a rule-based procedure
+(D28) and, after the supervisors' reply, ran all three methods in both
+experiments (D25). Remediation was removed at the same time (D29). In
+hindsight this was the most important decision. Without it, the
+multi-agent system would have been built and evaluated alone, and the
+finding that it added cost without accuracy would probably not have
+been made.
+
+\noindent\textbf{Letting pilots fix the parameters.} The budget and
+repetitions were set from pilot data by a rule written before the first
+pilot (D32, D33). The pilots also found harness faults that would
+otherwise have counted against the models. Non-strict tool schemas were
+treated as a harness fault rather than as a reason to drop two models
+(D24), and the missing citable record for an empty query led to the
+no-match receipt (D36). Without these fixes, the model comparison would
+have measured the harness rather than the models.
+
+\noindent\textbf{Cases that could not be confirmed.} Case e-04 was
+dropped because the reduced CPU limit did not slow the application, so
+the injected fault could not be confirmed (D39). Case e-10 was first
+dropped because the author lacked rights in the firewall policy (D38),
+restored when the network team offered a temporary rule (D40), and became
+measurable only after the evidence layer read application-rule denies
+(D41). Before that, the author had concluded that the traffic bypassed
+the firewall. That conclusion was wrong, and it was found wrong only by
+reading the hub configuration. The episode is a small example of the
+RQ1 finding: without a record that ties a request to a rule, even a
+human investigator inferred the wrong path.
+
+\noindent\textbf{Extending RQ2.} The protocol first pointed the firewall
+comparison at cases that held only allow records. The security-view
+comparison on e-09 and e-10 replaced it (D44) and ran with the single
+agent only, so that only the evidence varied (D45). This made RQ2
+answerable, but its timing after Experiment~1 scoring is a weakness that
+is reported rather than hidden.
+
+\noindent\textbf{Independent faults.} Experiment~2 was captured blind to
+the author (D47). A human baseline was considered, but an AI-assisted
+human result could not be reported as unaided, and a disclosed assisted
+arm was finally dropped (D48). The author also chose not to re-run
+n-02 with a wider window once the case was no longer blind (D49). These
+choices kept Experiment~2 honest at the price of two faults whose
+deciding evidence was never captured.
+
+\noindent\textbf{What worked.} A single captured evidence collection per
+case, read through the same tools by every method, made the comparison
+fair and the results reproducible. Keys written before capture kept the
+scoring tied to the injected fault. The decision log made it possible to
+explain later why the thesis looks as it does.
+
+\noindent\textbf{What the author would do differently.} Five changes would
+have strengthened the results. First, the capture would cover wider time
+windows and the change history of every resource on the path, including
+the DNS zone and the tunnel configuration, not only the Container App.
+Second, Experiment~2 would include at least one healthy case, so that
+false diagnoses on unseen conditions could be measured. Third, the
+Experiment~2 scoring would be pre-registered, including how the key's
+scale maps to the five outcome kinds, and done blind by a second scorer.
+Fourth, the model rule would include the false diagnosis rate as a gate,
+and the model would be chosen on cases separate from those reported.
+Fifth, the request-path links would be scored, so that RQ1 could be
+answered with counts rather than description.
+
+\section{Implications for Norlys}
+\label{sec:discussion:implications}
+
+The results suggest that Norlys gains more from improving the evidence
+an investigator can reach than from adding agents. Four improvements
+follow directly from the failed cases. The tunnel configuration and its
+change history should be readable, because n-01 could not be decided
+without them. Changes to DNS zones and other shared resources should be
+queryable over a longer window than the incident, because the n-02
+record was changed 39 minutes before the failures. Firewall logs should
+expose the destination of a denied request, because the application-rule
+logs had no destination address. Finally, a request identifier should
+be carried end to end. Cloudflare's Ray ID linked records within
+Cloudflare \parencite{cloudflare2026rayid}, but no identifier linked them
+to the firewall and the application. A standard such as W3C Trace
+Context \parencite{w3c2021tracecontext} could carry one into the
+application. For security controls, the decision and the matched rule
+should always be part of the evidence, as RQ2 showed.
+
+If Norlys adopts LLM-based diagnosis, the single agent is the better
+starting point. It matched the multi-agent system in correctness at
+about half the tokens and a third of the run time. The rule-based
+procedure remains useful for explicit blocks and denies, which it found
+in under a second and without model cost. A practical design could run
+such rules first and hand over to the agent when they do not conclude.
+The ability to abstain should be kept. An answer that states what is
+missing and names the deciding check is more useful to an engineer than
+a confident wrong claim. Before any production use, a model should be
+checked on healthy cases, re-checked when its version changes, and
+Norlys should confirm which data fields it may receive.
