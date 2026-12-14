@@ -465,7 +465,7 @@ multi-agent runs named the deciding check, which was the tunnel route
 and the Host header that it sends to the origin.
 
 \paragraph{n-02.} Both rule-based runs asserted a fault at Cloudflare
-with medium confidence. This was a confident wrong claim and was scored
+with medium confidence. The claim identified the wrong cause and was scored
 as incorrect. All six agent runs were inconclusive. All three single-agent
 runs and two of three multi-agent runs suggested checking DNS. One run of
 each agent method named the correct address 10.224.200.20. On the
@@ -530,8 +530,9 @@ long per run. In model selection, the five candidates scored between
 
 \paragraph{RQ4.} On the three faults designed at Norlys, all methods were
 correct on n-03 by the judgement of the engineer, and partly correct
-under a strict reading of the key. On n-01 and n-02 the rule-based
-procedure was incorrect in all four runs, including a confident wrong
-claim on n-02. The agent methods were inconclusive in all twelve runs and
-named the deciding check in most of them. The deciding facts of these two
-faults were outside the captured evidence.
+under a strict reading of the key. All four rule-based runs on n-01 and
+n-02 were scored incorrect. The procedure was inconclusive but pointed to
+Cloudflare on n-01 and incorrectly asserted a Cloudflare fault on n-02.
+The agent methods were inconclusive in all twelve runs and named the
+deciding check in most of them. The deciding facts of these two faults
+were outside the captured evidence.

@@ -17,12 +17,13 @@ limited to the path, cases and model examined
 
 \noindent\textbf{RQ1.} Telemetry from Cloudflare, Azure Firewall, the
 Azure infrastructure and the application was accessed through one
-evidence layer and captured once per case. Cloudflare requests and
-security events were linked by a shared Ray ID, while firewall records
-could only be linked to other sources by time and address. This was
-enough to reconstruct the path when each hop recorded the failing
-request. It was not enough when the failure left few or no failed
-request records. In two such cases of Experiment~1 the deciding
+evidence layer and captured once per case. In e-09, the Ray ID linked
+the Cloudflare request to its security event. In e-10, the firewall denial
+was associated with the failed requests by time and destination. The
+tracer can use a shared Ray ID to link Cloudflare and application records
+when a request reaches the application. In these two cases, the request
+was stopped upstream, so the results show partial reconstructions. In two
+other cases of Experiment~1 the deciding
 configuration was available but no method used it to reach a supported
 conclusion, and in Experiment~2 the deciding evidence lay outside the
 capture.
@@ -43,12 +44,13 @@ did. The model affected the scores more than the agent organisation, and
 the chosen model led the second by less than one run.
 
 \noindent\textbf{RQ4.} On three faults designed independently at Norlys,
-the ranking held in part. All methods diagnosed one fault correctly. On
-the other two, the rule-based procedure was incorrect, once with a
-confident wrong claim, while both agent methods stayed inconclusive and
-mostly named the check that would decide the cause. The agents'
-advantage therefore appeared as fewer wrong answers rather than more
-correct ones. The single agent and the multi-agent system again did not
+all three methods diagnosed one fault correctly under the engineer's
+scoring. On n-01, the rule-based procedure was inconclusive but pointed to
+Cloudflare. On n-02, it incorrectly asserted a Cloudflare fault. Both
+agent methods stayed inconclusive on these two cases, and most answers
+named a check that could help resolve the cause. The agent methods thus
+made fewer incorrect fault assertions. The single agent and the
+multi-agent system again did not
 differ, except in cost. With three faults, no healthy case and unblinded
 scoring, this is a check of the earlier ranking, not a general test.
 
