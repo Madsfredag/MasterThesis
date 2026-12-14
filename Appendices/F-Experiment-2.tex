@@ -3,10 +3,9 @@
 \automark[section]{chapter}
 
 This appendix documents the three independent faults used in Experiment~2.
-A Norlys engineer designed and injected them without telling the author
-what they were. The cases were captured with the frozen collectors and
+A Norlys engineer designed and injected them without revealing them to me. The cases were captured with the frozen collectors and
 run with the frozen methods, model and budget from Experiment~1. Only
-after all runs of a case were saved did the author receive the engineer's
+after all runs of a case were saved did I receive the engineer's
 description of the fault and his written key.
 
 \section{Cases and Answer Key}
@@ -82,7 +81,7 @@ n-03 & 0 & 75 & 121 \\
 \section{Why n-01 and n-02 Could Not Be Diagnosed}
 \label{app:exp2:coverage}
 
-After all runs were saved, the author checked each fault directly in the
+After all runs were saved, I checked each fault directly in the
 environment. This check is not part of the scoring.
 
 \paragraph{n-01.} Cloudflare logs show origin 404 responses on all paths,
@@ -93,7 +92,7 @@ wrong Host header reproduces the same 404 page from Container Apps
 ingress. The captured evidence could not show this because the collected
 Cloudflare fields lack content type and body size, the capture scope
 covers only the endpoint path, and there is no tunnel configuration and
-no Container Apps environment log. The author also had no access to the
+no Container Apps environment log. I also had no access to the
 tunnel configuration or its audit log, so the exact change remains
 unconfirmed.
 

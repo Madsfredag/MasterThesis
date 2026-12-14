@@ -109,9 +109,8 @@ Section~\ref{sec:state-of-the-art:ml-llm}: an agent can choose the next
 query from what it has already found, while a fixed procedure only
 concludes on the patterns its rules anticipate. The advantage was
 modest, however. It rests on two of seven cases, and on the other five
-the methods were equal. The faults were also designed by the author, who
-also wrote the rule-based procedure, so neither side of the comparison
-is independent of the author.
+the methods were equal. I designed the faults and wrote the rule-based procedure.
+My knowledge of the faults may therefore have influenced the comparison.
 
 \noindent\textbf{Single agent against multi-agent system.}
 Chapter~\ref{cha:state-of-the-art} found that all 14 studies in which
@@ -157,7 +156,7 @@ exceptions are.
 \label{sec:discussion:rq4}
 
 Experiment~2 asked whether the ranking from Experiment~1 holds on faults
-the author did not design. It held in part
+I did not design. It held in part
 (Section~\ref{sec:results:exp2}). All methods diagnosed n-03 correctly
 by the judgement of the Norlys engineer, and all were partly correct
 under the strict reading of the key, so this case did not separate them.
@@ -251,10 +250,10 @@ case (Appendix~\ref{app:experiment-1}). The mapping from the blinded
 scoring sheet back to the individual runs was not available, so agreement
 between the two rule-based runs in Experiment~1 was not verified.
 
-\noindent\textbf{Internal validity.} The author designed the Experiment~1
+\noindent\textbf{Internal validity.} I designed the Experiment~1
 faults, the rule-based procedure, the agent prompts and the keys. Shared
-evidence, tools and budget remove many competing explanations, but the
-author's knowledge of the faults may have shaped all of them. The
+evidence, tools and budget remove many competing explanations, but my
+knowledge of the faults may have shaped all of them. The
 cause judgement in Experiment~1 was blinded to method and model but
 rested on one scorer (D37). Experiment~2 was scored without blinding by
 expert judgement against a key in the engineer's own format, and n-03
@@ -315,10 +314,10 @@ have measured the harness rather than the models.
 \noindent\textbf{Cases that could not be confirmed.} Case e-04 was
 dropped because the reduced CPU limit did not slow the application, so
 the injected fault could not be confirmed (D39). Case e-10 was first
-dropped because the author lacked rights in the firewall policy (D38),
+dropped because I lacked rights in the firewall policy (D38),
 restored when the network team offered a temporary rule (D40), and became
 measurable only after the evidence layer read application-rule denies
-(D41). Before that, the author had concluded that the traffic bypassed
+(D41). Before that, I had concluded that the traffic bypassed
 the firewall. That conclusion was wrong, and it was found wrong only by
 reading the hub configuration. The episode is a small example of the
 RQ1 finding: without a record that ties a request to a rule, even a
@@ -331,10 +330,9 @@ agent only, so that only the evidence varied (D45). This made RQ2
 answerable, but its timing after Experiment~1 scoring is a weakness that
 is reported rather than hidden.
 
-\noindent\textbf{Independent faults.} Experiment~2 was captured blind to
-the author (D47). A human baseline was considered, but an AI-assisted
+\noindent\textbf{Independent faults.} I captured Experiment~2 without knowing the injected faults (D47). A human baseline was considered, but an AI-assisted
 human result could not be reported as unaided, and a disclosed assisted
-arm was finally dropped (D48). The author also chose not to re-run
+arm was finally dropped (D48). I also chose not to re-run
 n-02 with a wider window once the case was no longer blind (D49). These
 choices kept Experiment~2 honest at the price of two faults whose
 deciding evidence was never captured.
@@ -345,7 +343,7 @@ fair and the results reproducible. Keys written before capture kept the
 scoring tied to the injected fault. The decision log made it possible to
 explain later why the thesis looks as it does.
 
-\noindent\textbf{What the author would do differently.} Five changes would
+\noindent\textbf{What I would do differently.} Five changes would
 have strengthened the results. First, the capture would cover wider time
 windows and the change history of every resource on the path, including
 the DNS zone and the tunnel configuration, not only the Container App.

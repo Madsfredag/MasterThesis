@@ -1,7 +1,7 @@
 \chapter{Implementation}
 \label{cha:implementation}
 
-This chapter describes the prototype that the author built to realise the
+This chapter describes the prototype I built to realise the
 design in Chapter~\ref{cha:design}. It reports what the code does, not what
 it was meant to do. Where the build differed from the design, the
 difference is stated with its decision in
@@ -79,7 +79,7 @@ application, so the version shown by its health endpoint was the git tag.
 A separate settings workflow applied allow-listed overrides to the test
 application, and this was how faults were injected (D12). The host had its
 own workflow. The firewall and Cloudflare were shared Norlys resources and
-were not deployed by the project. The runner ran on the author's machine
+were not deployed by the project. The runner ran on my machine
 and used the same storage and model account as the host.
 
 \begin{figure}[tbp]
@@ -88,7 +88,7 @@ and used the same storage and model account as the host.
 \caption{Deployment. Solid arrows show deployment and request flow,
 dashed arrows show read access, with the host's role on each resource.
 Red boxes are the two ways faults were injected. The runner is shown with
-the resources it used, although it ran on the author's machine.}
+the resources it used, although it ran on my machine.}
 \label{fig:implementation:deployment}
 \end{figure}
 
@@ -239,7 +239,7 @@ window, the request path from Cloudflare to the app, what was normal for
 the app and the evidence kinds with their fields. It did not give case
 names, faults or reference answers.
 
-\paragraph{Rule-based baseline.} The baseline was the author's written
+\paragraph{Rule-based baseline.} The baseline used the written
 procedure, stored as data and frozen as version 2026-11-19.1 with a SHA-256
 hash (D21). It had 23 steps over 17 distinct checks and 22 conclusions.
 Each check returned true, false or unknown and branched on the result. The

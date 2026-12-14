@@ -75,7 +75,7 @@ Appendix~\ref{app:decision-log}.}
 \end{figure}
 
 Table~\ref{tab:methodology:rq} connects each research question to the
-step that answers it. Experiment~1 used nine cases designed by the author.
+step that answers it. Experiment~1 used nine cases I designed.
 Experiment~2 used previously unseen faults designed independently at
 Norlys.
 
@@ -110,8 +110,8 @@ better.
 
 \noindent\textbf{Rule-based baseline.}
 The baseline is an executable procedure whose next check and conclusions
-follow explicit conditions. It is based on the author's written
-troubleshooting procedure, with thresholds taken from live data
+follow explicit conditions. It follows the written
+troubleshooting procedure I developed, with thresholds taken from live data
 (decision D21). It used the same evidence tools as the agents and
 returned the same diagnostic fields. A blocking security event counts only
 if its target and time match the investigation. Missing observations lead
@@ -237,7 +237,7 @@ Experiment~2 & n-01 to n-03, designed by a Norlys engineer & All methods, gpt-6.
 \end{table}
 
 \noindent\textbf{Experiment 1.}
-The author designed and injected the Experiment~1 cases within the
+I designed and injected the Experiment~1 cases within the
 change boundary of Section~\ref{sec:requirements:context}. Cases e-01 and
 e-02 are healthy controls, the second with scanner requests to unknown
 paths as irrelevant errors. Five cases are application and platform
@@ -253,7 +253,7 @@ e-09 without Cloudflare and e-10 without firewall telemetry. Variants
 stay linked to their case and are not new faults.
 Appendix~\ref{app:experiment-1} lists the cases.
 
-For every Experiment~1 case and variant, the author wrote an answer key
+For every Experiment~1 case and variant, I wrote an answer key
 in a fixed format and committed it before capture. The key names the
 components that count as correct, the cause as keywords that a correct
 answer must contain and keywords that mark a wrong cause, the decisive
@@ -264,8 +264,8 @@ request outcomes before capture.
 
 \noindent\textbf{Experiment 2.}
 A Norlys engineer designed three faults and injected them by hand, one
-at a time, in the landing-zone environment (decision D47). He gave the
-author only the case identifier and the symptom. The author captured each
+at a time, in the landing-zone environment (decision D47). He gave me only
+the case identifier and the symptom. I captured each
 case with the frozen collectors and ran all three methods with the
 chosen model before the next fault was injected. Only after every run of
 a case had been saved did the engineer release his description and his
@@ -276,7 +276,7 @@ root-cause part was used, because the cases were captured after
 injection and no method sends alerts (decision D50).
 Appendix~\ref{app:experiment-2} maps the cases to the key. Experiment~2
 had no healthy case and no reduced-evidence variant. Because injection
-was manual and hidden, the author could not check the injected state
+was manual and hidden, I could not check the injected state
 before capture, so a capture was accepted if at least one request failed.
 
 \noindent\textbf{Labels.}
@@ -527,11 +527,11 @@ identifies its case, evidence collection and method version.
 The thesis compared a rule-based baseline, a single agent and a
 multi-agent system under shared tools, evidence and budget. Pilots fixed
 the budget and repetitions, and a rule fixed in advance chose the model
-from the Experiment~1 results. Experiment~1 used faults designed by the
-author with healthy controls and reduced-evidence variants, the
+from the Experiment~1 results. Experiment~1 used faults I designed, alongside
+healthy controls and reduced-evidence variants, the
 security-view comparison varied only the security evidence, and
 Experiment~2 used three faults designed by a Norlys engineer. Answers
 were scored against reference answers for correctness, evidence support
 and appropriate uncertainty. The main threats to validity are the small
-number of cases, the author-designed faults and the unblinded scoring of
+number of cases, my role in designing the faults and the unblinded scoring of
 Experiment~2.
