@@ -79,20 +79,13 @@ connection records were not useless. Three e-09 runs concluded from the
 requests. Their evidence was only partly supported, because these
 fields show a rejection but not that a security rule made it. The field
 that turned a plausible guess into a supported diagnosis was the
-decision of the control and the rule that made it. The firewall summary,
-an aggregate over decisions per rule and interval, did not change
-correctness on e-10. It lowered the median input, but the per-record
-decision already carried the information that mattered.
+decision of the control and the rule that made it.
 
 These results also connect to the Holmes finding that traceable
 evidence makes errors inspectable without making conclusions correct
-\parencite{chen2026holmes}. The summary was checked against the source
-records before use (Section~\ref{sec:results:views:check}), and it agreed
-with them. A summary that had not been checked could have hidden a
-counting error behind a correct-looking answer. The answer to RQ2 for
-the two cases is therefore that the decision field, the action and the
-matched rule of the control, is the relevant telemetry. Connection records
-alone place the fault at a layer but do not identify the control.
+\parencite{chen2026holmes}. In both cases, the basic records narrowed down
+where the request failed. The decision records gave the agent the evidence
+it needed to identify the cause.
 
 \subsection{RQ3: Comparing the Methods}
 \label{sec:discussion:rq3}

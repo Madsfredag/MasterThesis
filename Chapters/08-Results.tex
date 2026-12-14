@@ -394,11 +394,8 @@ but their evidence was scored as only partly supported. They cited the
 403 status and the missing origin status, which support a rejection at
 the edge but not that a security rule made it.
 
-Adding the firewall summary on e-10 did not change correctness. Every run
-was supported-correct both with and without the summary. The median input
-was 31\,903 tokens with the summary and 39\,241 without it. With the
-security source withheld, all 20 runs were inconclusive and were scored
-as appropriate.
+With the security source withheld, all 20 runs were inconclusive and
+were scored as appropriate.
 
 \subsection{Check of the Firewall Summary}
 \label{sec:results:views:check}
@@ -515,11 +512,10 @@ the deciding facts of n-01 and n-02 were outside the captured evidence.
 \label{fig:results:decisive}
 \end{figure}
 
-\paragraph{RQ2.} Without the decision of the security control, the single
-agent was supported-correct in 0 of 20 runs. With the decision it was
-supported-correct in 20 of 20. The firewall summary did not change
-correctness on e-10 and gave a lower median input. With the security
-source withheld, all 20 runs were appropriate. In Experiment~1 all
+\paragraph{RQ2.} The single agent reached a supported-correct diagnosis in
+0 of 20 runs in the connections-only view and in 20 of 20 runs in the
+decision-only view. With the security source withheld, all 20 runs were
+scored as appropriate. In Experiment~1 all
 methods were supported-correct on e-09 and e-10.
 
 \paragraph{RQ3.} With gpt-6.1-sol-eu both agent methods had a
