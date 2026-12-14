@@ -190,12 +190,13 @@ Experiment~1 ranking rather than a general test.
 \label{sec:discussion:model}
 
 The model rule chose gpt-6.1-sol-eu with a combined score of 0.57, ahead
-of deepseek-v4-flash-eu with 0.55 (Section~\ref{sec:results:model}). One
-run changes the combined score by about 0.024, so the margin was smaller
-than one run. The choice reflects the rule fixed in advance (D26), not a
-demonstrated superiority. It was also made on the same runs that are
-reported for the chosen model, so the Experiment~1 results for that model
-are likely to be slightly optimistic.
+of deepseek-v4-flash-eu with 0.55 (Section~\ref{sec:results:model}).
+The difference was one supported-correct diagnosis across 42 full-evidence
+fault runs per model. A change of one diagnosis in DeepSeek's favour could
+have tied the primary score and triggered the evidence-support tiebreaker.
+The choice reflects the rule fixed in advance (D26). The same runs
+determined the model choice and the reported Experiment~1 results for the
+chosen model, which may make those results optimistic.
 
 The healthy controls show why this matters. The second model had the
 highest single-agent score (0.67) and the highest evidence support, but
@@ -206,9 +207,9 @@ reported by \textcite{tseng2026faultbench}, in which the agent with the
 richest diagnostic skills reported non-existent faults more often than
 the simplest baseline. The model
 rule did not include the false diagnosis rate. It ranked by the
-supported-correct score on fault cases, then by evidence support. Had one
-more run gone the other way, the rule would have selected a model that
-claimed faults in most healthy runs. In hindsight, the false diagnosis
+supported-correct score on fault cases, then by evidence support. At the
+observed evidence-support scores, a tie on the primary score would have
+favoured DeepSeek. In hindsight, the false diagnosis
 rate should have been a gate before the ranking.
 
 The model also mattered more than the agent organisation.

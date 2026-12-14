@@ -212,14 +212,14 @@ alternatives and evidence.
     slr/{Literature review}/{Ch.~3, App.~A},
     req/{Require\-ments}/{Ch.~4},
     pil/{Pilots}/{Ch.~5, App.~C},
-    mod/{Model choice}/{Ch.~5, App.~C},
     ex1/{Experi\-ment~1}/{Ch.~8, App.~D},
+    mod/{Model choice}/{Ch.~8, App.~D},
     sec/{Security views}/{Ch.~8, App.~E},
     ex2/{Experi\-ment~2}/{Ch.~8, App.~F}} {
   \node[procstep] (\name) at ({(\i-1)*2.05},0) {\txt};
   \node[where] at ({(\i-1)*2.05},-0.9) {\where};
 }
-\foreach \a/\b in {slr/req, req/pil, pil/mod, mod/ex1, ex1/sec, sec/ex2}
+\foreach \a/\b in {slr/req, req/pil, pil/ex1, ex1/mod, mod/sec, sec/ex2}
   \draw[flow] (\a) -- (\b);
 \end{tikzpicture}
 \caption[Research process]{Research process. Each step fixed choices used in the next.

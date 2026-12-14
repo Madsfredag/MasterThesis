@@ -100,10 +100,11 @@ mistral-large-3-eu & 0.48 & 0.33 & 0.40 & 0.52 & 0.0869 & 1/6, 2/6 \\
 The model rule was fixed before the runs (D26). It ranks by the combined
 score and breaks ties by evidence support, then cost and then time. Under
 this rule gpt-6.1-sol-eu was chosen with a combined score of 0.57 (D43).
-The margin was narrow. The second model, deepseek-v4-flash-eu, scored
-0.55, only 0.02 lower. One run changes the combined score by about 0.024,
-so the first two places were separated by less than one run. The second
-model had the highest single-agent score (0.67) and the highest evidence
+Across the two agent methods, gpt-6.1-sol-eu achieved 24 supported-correct
+diagnoses in 42 full-evidence fault runs, compared with 23 for
+deepseek-v4-flash-eu. The margin was one diagnosis, equivalent to
+2.4 percentage points. DeepSeek had the highest single-agent score
+(0.67) and the highest evidence
 support (0.83). It also asserted a fault in 3 of 6 single-agent and 4 of
 6 multi-agent runs on the healthy controls, a false diagnosis rate of
 0.50 and 0.67. It stopped on the budget in 1 single-agent and 10
