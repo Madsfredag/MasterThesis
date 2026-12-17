@@ -52,7 +52,7 @@ while retaining different schemas and meanings. Prepared telemetry from
 the wider observability platform is preferred. A direct source API is
 used where the required observations are not available through that
 platform, as permitted by the Norlys specification
-\parencite[Relationship to the Parent Story, AC-3]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, Relationship to the Parent Story, AC-3).
 The OpenTelemetry collector transports telemetry. It neither hosts the
 investigator nor decides which diagnosis is correct.
 
@@ -64,7 +64,7 @@ an adapter. Agent roles are separate conversation contexts inside the
 investigation process, rather than separately deployed services. This
 retains the specification's coordinator-and-specialist organisation
 without requiring a deployment for each role
-\parencite[Architecture Sketch]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, Architecture Sketch).
 
 Domain records for evidence and diagnoses do not depend on Azure or
 model-client types, so the model client or an evidence source can change
@@ -365,7 +365,7 @@ submissions have failed, or the budget or time limit is reached.}
 
 The collaborating configuration follows the coordinator-and-specialist
 organisation in the Norlys specification
-\parencite[Architecture Sketch]{norlys_operations_agents}. An orchestrator
+(Appendix~\ref{app:norlys-operations}, Architecture Sketch). An orchestrator
 works with one specialist per evidence source: Cloudflare, Azure
 Firewall, Azure infrastructure and the application. Each specialist can
 query only its own source. The orchestrator can trace a request across

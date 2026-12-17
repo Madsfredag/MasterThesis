@@ -156,19 +156,14 @@
    %backend=biber, %instead of bibtex
 	backend=bibtex8,bibencoding=ascii,%
 	language=auto,%
-	style=authoryear-comp, % Author et al. (2023)
-   dashed=false, % repeat the author names in the bibliography
-   sorting=nyt, % name, year, title
+	style=numeric-comp, % bracketed reference numbers
+   sorting=none, % number references in order of first citation
    maxcitenames=2, % three or more authors become "et al." in the text
-   uniquename=false,uniquelist=false,%
    maxbibnames=10, % default: 3, et al.
    %backref=true,%
    natbib=true % natbib compatibility mode (\citep and \citet still work)
 }{biblatex}
 \usepackage{biblatex}
-% Undated sources by the same author become "n.d.-a" and "n.d.-b"
-\DeclareFieldFormat{extradate}{%
-  \iffieldnums{labelyear}{\mknumalph{#1}}{-\mknumalph{#1}}}
 \usepackage{xurl} % allow long bibliography URLs to wrap within the margins
 
 \PassOptionsToPackage{fleqn}{amsmath}       % math environments and more by the AMS 

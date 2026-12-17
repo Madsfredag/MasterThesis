@@ -1,0 +1,329 @@
+\chapter{Norlys Project Specifications}
+\label{app:norlys-specifications}
+
+The following documents describe the original Norlys project scope.
+Section~\ref{sec:requirements:context} defines the scope and boundaries of
+this thesis.
+
+\section{Centralized Observability Platform Story}
+\label{app:norlys-platform}
+
+\noindent Norlys internal project specification \parencite{norlys_observability_spec}.
+
+
+\subsection{Summary}
+Build a centralized observability platform that gathers logs and metrics from multiple operational sources, protects GDPR-sensitive data, supports AI-assisted analysis, and enables safe remediation workflows for the Cloud Platform Ops team.
+
+\subsection{User Story}
+As a Cloud Platform Ops team member, I want a centralized observability platform that collects telemetry from all major platforms, protects GDPR-sensitive data, supports AI-driven analysis, and enables agent-based log search, so that we can respond quickly to incidents and reduce operational risk.
+
+\subsection{Description}
+The platform must ingest logs and metrics from GitHub, Cloudflare, Azure Monitor, Azure Defender for Cloud, Azure network logs, firewall logs, the hybrid cloud Kubernetes platform, and other approved operational sources. Telemetry should be collected using OpenTelemetry where applicable, normalized into a common schema, and made available for search, correlation, alerting, and analytics.
+
+The solution must obfuscate GDPR-sensitive data in logs before persistence or display. It should support AI-based abnormality detection, AI agent log search, and approved self-healing actions such as restarting container applications, patching VMs, and updating dependencies in code.
+
+This is a large cross-cutting story and should be decomposed into smaller tasks and delivery milestones. Additional features, integrations, and remediation actions may be added or adjusted as the project unfolds and implementation details become clearer.
+
+\subsection{Acceptance Criteria}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Logs and metrics are ingested from approved sources including:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item GitHub
+\item Cloudflare
+\item Azure Monitor
+\item Azure Defender for Cloud
+\item Azure network logs
+\item Firewall logs
+\item Hybrid cloud Kubernetes platform
+\end{itemize}
+\item OpenTelemetry is used as a supported ingestion standard where applicable.
+\item Telemetry is normalized into a common schema or indexing strategy.
+\item GDPR-sensitive data is obfuscated, masked, or redacted before persistence or display.
+\item The Cloud Platform Ops team receives alerts for errors, anomalies, and abnormal system behavior.
+\item The platform supports AI-based abnormality detection on telemetry streams.
+\item AI agents can securely search logs to support root-cause analysis and operational workflows.
+\item Approved self-healing actions can be triggered, such as:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item restarting container applications
+\item patching VMs
+\item updating dependencies in code
+\end{itemize}
+\item Access control ensures only authorized users and agents can view operational data and trigger remediation actions.
+\item Users can search, filter, and correlate events across sources from a single interface.
+\item Retention and access policies align with security and compliance requirements.
+\item Obfuscation, alerting, AI search, and remediation behavior can be validated through testing.
+
+\end{itemize}
+\subsection{Definition of Done}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item The story has been reviewed and accepted by stakeholders.
+\item Ingestion, obfuscation, alerting, AI search, and remediation workflows are demonstrated in a test environment.
+\item Security and compliance requirements are verified.
+\end{itemize}
+
+\section{CYBT-XX --- Operations with AI Agents (PoC)}
+\label{app:norlys-operations}
+
+\noindent Norlys internal project specification \parencite{norlys_operations_agents}.
+
+
+\noindent \textbf{Parent story:} \hyperref[app:norlys-platform]{Centralized Observability Platform}\par
+\noindent \textbf{Epic:} Cloud Platform Operations --- AI Assisted Operations\par
+\noindent \textbf{Type:} Spike / Proof of Concept\par
+\noindent \textbf{Priority:} Medium\par
+\noindent \textbf{Status:} Backlog\par
+
+
+\subsection{Relationship to the Parent Story}
+
+This is a \textbf{sub-story of \hyperref[app:norlys-platform]{Centralized Observability Platform}}, which calls for a platform that ingests telemetry from all major sources, obfuscates GDPR-sensitive data, supports AI-driven analysis, and enables safe remediation. That story explicitly notes it is large and cross-cutting and should be decomposed --- this PoC is one such decomposition.
+
+Where it fits: the parent story delivers the \textbf{telemetry platform} (ingestion, normalization, obfuscation, retention, access control). This story delivers the \textbf{agents that consume it} --- proving on one concrete, high-value scenario (a failing Cloudflare endpoint) that agents can trace, pin-point, suggest and act.
+
+It exercises these parent acceptance criteria end to end, on a narrow slice:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Parent acceptance criterion & Covered here \\
+\midrule
+AI agents can securely search logs to support root-cause analysis & Yes --- AC-3, AC-4 \\
+Approved self-healing actions can be triggered & Yes --- AC-5, restricted to an allowlist \\
+Access control for viewing data and triggering remediation & Yes --- AC-1, AC-6 \\
+Remediation behaviour can be validated through testing & Yes --- AC-7, fault injection \\
+Correlate events across sources from a single interface & Partly --- agent-driven correlation, presented in Cybertron \\
+Ingestion, OpenTelemetry, common schema, GDPR obfuscation, alerting, retention & \textbf{No} --- owned by the parent story \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Dependency:} where the parent platform already provides normalized, obfuscated telemetry, this PoC consumes it rather than querying the source directly. Where it does not yet, the PoC queries the source system directly and that shortcut is recorded as a known gap in the final report.
+
+\textbf{Feedback loop:} the findings --- which log fields the agents actually needed, what correlation was missing, which remediations were safe --- are intended as concrete input to the parent story's schema, retention and remediation design.
+
+
+\subsection{User Story}
+
+\begin{quote}
+\textbf{As a} Cloud Platform operations engineer, \textbf{I want} AI agents that correlate logs across Cloudflare, Azure Firewall, Azure infrastructure and application logs, and that can apply an approved fix, \textbf{so that} when customers report failing Cloudflare endpoints I get a traced fault path, a pin-pointed root cause and a fix that can be applied from the portal, instead of manually searching four different log sources and then hand-crafting the remediation.
+\end{quote}
+
+
+\subsection{Background}
+
+When a customer reports that a Cloudflare-fronted endpoint is failing, the request path spans several independently logged layers:
+
+\begin{quote}
+Client $\to$ Cloudflare $\to$ Azure Firewall $\to$ Azure infrastructure (App GW, ACA, AKS, Function App, \ldots{}) $\to$ Application
+\end{quote}
+
+Today, triage means manually pivoting between the Cloudflare dashboard, Azure Firewall logs, Azure Monitor / Log Analytics and application logs, correlating timestamps and request IDs by hand. This is slow, requires deep platform knowledge, and the correlation work is highly repetitive --- which makes it a good candidate for agent automation.
+
+This story is a \textbf{proof of concept}. The goal is to prove the concept works end to end and to learn what accuracy is achievable, not to deliver a production-grade service.
+
+
+\subsection{Goal}
+
+Prove that a set of AI agents can:
+
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item Ingest and query logs from Cloudflare, Azure Firewall, Azure infrastructure resources and applications.
+\item Correlate a single failing request/endpoint across all of these layers.
+\item Pin-point which layer and which component is at fault.
+\item Suggest a concrete, actionable fix.
+\item \textbf{Act} on that fix --- apply the remediation itself, within a bounded set of allowed actions and after explicit operator approval.
+\item Present the result, and the outcome of any action taken, to an operator in the Cybertron portal.
+
+\end{enumerate}
+Success is measured by the agents correctly identifying \textbf{and remediating deliberately introduced faults} (see Validation).
+
+
+\subsection{Scope}
+
+\subsubsection{In scope}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item A dedicated Azure subscription / landing zone: \textbf{\texttt{ai-operations}}.
+\item An \textbf{Azure AI Foundry} project hosting the agents in that landing zone.
+\item Read-only log access to the four sources listed above.
+\item A bounded, allow-listed set of \textbf{remediation actions} the agents may execute after operator approval.
+\item A \textbf{dashboard / management page} in Cybertron.
+\item A fault-injection harness for validating agent output.
+
+\end{itemize}
+\subsubsection{Out of scope}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Fully autonomous remediation without an operator in the loop.
+\item Remediation in production subscriptions --- the PoC acts only in the designated test path.
+\item Production SLA, on-call integration or alert routing.
+\item Customer-facing exposure of agent output.
+\item Retraining or fine-tuning of models.
+\item Log sources beyond the four listed.
+\item Telemetry ingestion, normalization, GDPR obfuscation and retention --- owned by the \hyperref[app:norlys-platform]{parent story}.
+
+\end{itemize}
+
+\subsection{Acceptance Criteria}
+
+\subsubsection{AC-1 --- \texttt{ai-operations} landing zone}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item A dedicated subscription / landing zone named \textbf{\texttt{ai-operations}} is provisioned via the standard onboarding process.
+\item The landing zone is isolated from the workloads it observes --- it holds no customer workloads of its own.
+\item Infrastructure is defined as code (Bicep) and deployed through the existing pipeline.
+\item Agent access to log sources is \textbf{read-only} and granted via managed identity, with no secrets stored in the landing zone.
+\item Write access needed for remediation is granted as a \textbf{separate identity}, scoped to the test path only, with the narrowest possible roles (see AC-5).
+
+\end{itemize}
+\subsubsection{AC-2 --- Azure AI Foundry project}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item An Azure AI Foundry project is deployed in the \texttt{ai-operations} landing zone.
+\item The agents are defined, versioned and deployed as code.
+\item Model deployment, region and quota are documented, including estimated cost per investigation.
+\item All agent runs are traced so a conclusion can be replayed and audited.
+
+\end{itemize}
+\subsubsection{AC-3 --- Log source connectors}
+
+The agents can read from, at minimum:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Source & Content & Access \\
+\midrule
+Cloudflare & HTTP request logs, WAF events, origin errors & API token, read-only \\
+Azure Firewall & Network + application rule logs, denied traffic & Log Analytics workspace \\
+Azure infrastructure & Resource health, metrics, activity log, diagnostic settings & Azure Monitor / Resource Graph \\
+Applications & Application logs and traces & Application Insights / Log Analytics \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Each connector is independently testable.
+\item Queries are time-bounded and scoped to the incident under investigation.
+
+\end{itemize}
+\subsubsection{AC-4 --- Investigation capability}
+
+Given an input of \emph{"endpoint X is failing"} plus a time window, the agents must produce:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item A \textbf{trace of the request path} across the layers, showing where the request stopped or failed.
+\item A \textbf{pin-pointed fault}: the specific component and, where possible, the specific configuration item (e.g. a firewall rule, an NSG, a health probe, an expired certificate).
+\item \textbf{Supporting evidence}: the concrete log entries the conclusion is based on.
+\item A \textbf{suggested fix}, written so an operator can act on it without re-doing the analysis.
+\item A \textbf{confidence indication}, including an explicit "inconclusive" outcome when the evidence does not support a conclusion.
+
+\end{itemize}
+\subsubsection{AC-5 --- Remediation capability (act)}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Every suggested fix is expressed as a \textbf{concrete remediation plan}: the exact resource, the exact change, and the expected effect.
+\item The agents may only execute actions from an \textbf{explicit allowlist}. Anything outside it is surfaced as a manual instruction. Initial allowlist:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Add or correct an Azure Firewall rule.
+\item Adjust or disable a Cloudflare WAF rule.
+\item Restart or scale a compute resource (ACA revision, Function App, AKS deployment).
+\item Correct a health probe or NSG rule.
+\item Roll a certificate that has expired.
+\end{itemize}
+\item Destructive actions (delete, scale to zero, DNS record removal) are \textbf{never} in the allowlist for the PoC.
+\item Each plan is first executed as a \textbf{dry run} (e.g. ARM what-if, rule simulation) and the predicted effect shown to the operator.
+\item The action executes only after an \textbf{explicit operator approval} in the portal. No action runs unattended.
+\item Every action is scoped to the designated \textbf{test path} --- the identity holds no write permissions in production subscriptions.
+\item Each action records a full audit entry: who approved, what was changed, the before/after state, and the result.
+\item Each action has a \textbf{rollback}: the agents capture the prior state and can revert it in one step from the portal.
+\item After acting, the agents \textbf{re-verify} --- they re-run the relevant queries and report whether the endpoint recovered. A failed remediation is reported as such and rolled back or escalated.
+
+\end{itemize}
+\subsubsection{AC-6 --- Cybertron UI integration}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item A new page is added to the Cybertron portal for AI operations.
+\item The page allows an operator to start an investigation by supplying the failing endpoint and a time window.
+\item Investigation results are displayed with the trace, the pin-pointed fault, the evidence and the suggested fix.
+\item Where a remediation plan exists, the page shows the planned change and its dry-run result, with \textbf{Approve and apply} and \textbf{Reject} actions.
+\item After an action runs, the page shows the outcome, the re-verification result and a \textbf{Roll back} action.
+\item Past investigations and the actions taken on them are listed and can be reopened.
+\item Access is governed by an Entra ID role, consistent with the existing role-based navigation. Approving a remediation requires a distinct, higher-privileged role than viewing an investigation.
+\item The page follows the existing Platform Management page design pattern.
+
+\end{itemize}
+\subsubsection{AC-7 --- Validation by fault injection}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item A repeatable fault-injection harness introduces known faults into a non-production test path.
+\item Fault catalogue covers at least:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Cloudflare: origin unreachable, WAF rule blocking legitimate traffic, DNS misconfiguration.
+\item Azure Firewall: missing or misordered rule, denied destination, wrong FQDN.
+\item Azure infrastructure: scaled-to-zero / unhealthy instance, failing health probe, NSG blocking, expired certificate.
+\item Application: unhandled exception, dependency timeout, misconfigured connection string.
+\end{itemize}
+\item Each injected fault is run through the agents and the result recorded as correct / partially correct / incorrect.
+\item For faults with an allow-listed remediation, the \textbf{applied fix} is recorded as successful / unsuccessful / harmful, and the rollback is exercised at least once.
+\item A number of \textbf{random / unannounced faults} are injected by someone other than the agent author, to test the agents against unseen scenarios.
+\item Results are summarised in a report: detection rate, false positives, remediation success rate, and the quality of the suggested fixes.
+
+\end{itemize}
+
+\subsection{Architecture Sketch}
+
+\begin{center}
+\includegraphics[width=\linewidth]{gfx/figures/norlys-source-architecture.pdf}
+\end{center}
+
+An \textbf{orchestrator agent} owns the investigation and delegates to one specialist agent per log source, then correlates their findings into a single conclusion. A separate \textbf{remediation agent} turns that conclusion into a remediation plan, dry-runs it, and --- once an operator approves in the portal --- executes it using its own write-scoped identity and re-verifies the result.
+
+
+\subsection{Definition of Done}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \texttt{ai-operations} landing zone and AI Foundry project deployed from code.
+\item All four log source connectors working and documented.
+\item Remediation allowlist, dry-run, approval, audit and rollback implemented and demonstrated.
+\item Cybertron AI Operations page merged and reachable for the intended roles.
+\item Fault catalogue executed, including the unannounced faults and at least one exercised rollback.
+\item Validation report produced with detection rate, remediation success rate and cost per investigation.
+\item A go / no-go recommendation for taking this beyond PoC, including the main gaps found.
+\item Findings fed back to the \hyperref[app:norlys-platform]{parent story} as input to its schema, retention and remediation design.
+
+\end{itemize}
+
+\subsection{Open Questions}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Which model(s) give an acceptable accuracy-to-cost ratio for this workload?
+\item How much log data must be pulled into context per investigation, and does that stay within token and cost limits?
+\item Should investigations be triggered manually only, or also automatically from an alert?
+\item Where is the boundary for what an agent may read --- do any log sources contain data that must be masked before reaching the model?
+\item Do the specialist agents query the log sources live, or against a pre-indexed copy in the \texttt{ai-operations} landing zone?
+\item How long are investigation results and their evidence retained?
+\item Should remediations be applied directly against the resource, or raised as a pull request against the infrastructure-as-code repository so the change is not overwritten by the next deployment?
+\item What confidence threshold must a conclusion reach before a remediation may even be offered for approval?
+\item Which role approves a remediation, and does a second approver add enough value to justify the friction?
+\end{itemize}

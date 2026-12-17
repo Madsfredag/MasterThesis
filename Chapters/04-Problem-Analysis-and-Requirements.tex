@@ -19,14 +19,14 @@ engineer searches Cloudflare, Azure Firewall, Azure infrastructure and
 application telemetry separately and then connects the observations by
 hand. The requested capability is to support this investigation from a
 single interface and give an actionable explanation supported by evidence
-\parencite[User Story, Background]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, User Story, Background).
 
 The operator supplies an endpoint and a time window. The desired
 result shows how far the request can be traced and identifies the
 component and condition that best explain the failure. If the
 observations show normal behaviour or leave the cause uncertain, the
 operator needs to see that explicitly
-\parencite[AC-4, AC-6]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, AC-4, AC-6).
 
 The application runs in Azure Container Apps in a Norlys development
 landing zone. Requests to its test hostname pass through Cloudflare,
@@ -37,7 +37,7 @@ different boundaries (Figure~\ref{fig:requirements:boundaries}).
 The \emph{observation boundary} covers records relevant to the test
 application from all four telemetry sources, including scoped records
 from the shared network. The investigator has read-only access
-\parencite[Scope, AC-1]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, Scope, AC-1).
 The \emph{change boundary} limits fault injection to the test
 Container App, its storage and the test hostname. Norlys authorised
 temporary exceptions for two security cases on shared controls, with
@@ -56,15 +56,15 @@ included in the evaluation.
 
 The PoC is a bounded part of the wider Centralized Observability Platform,
 which owns platform-wide ingestion, normalisation, protection of sensitive
-data and retention \parencite{norlys_observability_spec}. The PoC consumes
+data and retention (Appendix~\ref{app:norlys-platform}). The PoC consumes
 prepared telemetry or queries sources directly where the parent platform
 does not yet provide access
-\parencite[Relationship to the Parent Story]{norlys_operations_agents}.
+(Appendix~\ref{app:norlys-operations}, Relationship to the Parent Story).
 Its own responsibility is to select, relate and interpret evidence.
 
 The interface must support the investigation and history workflow
 described for Cybertron in the Norlys specification
-\parencite[AC-6]{norlys_operations_agents}. The scope of the PoC is to
+(Appendix~\ref{app:norlys-operations}, AC-6). The scope of the PoC is to
 demonstrate that workflow in a dedicated web interface.
 
 \section{Analysis of the Main Challenges}
@@ -139,7 +139,7 @@ Firewall, Azure infrastructure and the application. Coverage shall include
 Cloudflare requests, WAF events and origin errors, firewall network and
 application rule events, infrastructure health, metrics and activity,
 and application requests, logs and traces
-\parencite[AC-3, AC-4]{norlys_operations_agents}. Each connector shall be
+(Appendix~\ref{app:norlys-operations}, AC-3, AC-4). Each connector shall be
 testable on its own. Queries shall restrict both time and the relevant
 hostname, resources or connections. Results shall distinguish matching
 observations, no matches, unavailable coverage, access denial and query
@@ -186,7 +186,8 @@ replaying captured cases. Development cases shall support refinement.
 The comparison on faults I design shall use repeated runs, healthy
 controls and cases with a decisive evidence source withheld. A Norlys
 engineer shall design and inject a separate set of faults as required
-by Norlys AC-7 \parencite[AC-7]{norlys_operations_agents}. For those
+by the Norlys specification (Appendix~\ref{app:norlys-operations},
+AC-7). For those
 cases, the fault shall be withheld from me until the corresponding
 runs have been saved. The code, evaluation procedure and diagnostic
 configurations shall be versioned. The rules, prompts, tools and
@@ -195,7 +196,7 @@ Case definitions and reference answers shall stay outside the
 investigator's inputs.
 
 The Norlys fault catalogue spans edge, network, hosting and
-application faults \parencite[AC-7]{norlys_operations_agents}. Each
+application faults (Appendix~\ref{app:norlys-operations}, AC-7). Each
 selected case shall record the layer and target it exercises.
 Section~\ref{sec:methodology:cases} defines the selected cases and
 their reference answers.
@@ -206,7 +207,7 @@ their reference answers.
 \noindent\textbf{N1: Isolation and least privilege.}
 Investigation access shall be read-only. Fault injection shall use a
 separate identity limited to the change boundary
-\parencite[AC-1]{norlys_operations_agents}. Azure access shall use
+(Appendix~\ref{app:norlys-operations}, AC-1). Azure access shall use
 identity-based authentication where supported. Necessary source
 credentials shall be narrowly scoped and kept out of model inputs,
 reports and source control. The operator interface and investigation
@@ -225,7 +226,7 @@ constraints were addressed and the outstanding limits on disclosure.
 \noindent\textbf{N3: Reproducibility and auditability.}
 Agent code, prompts, tools and configuration shall be versioned, and
 infrastructure shall be defined as code and deployed through the
-established pipeline \parencite[AC-1, AC-2]{norlys_operations_agents}. An
+established pipeline (Appendix~\ref{app:norlys-operations}, AC-1, AC-2). An
 investigation record shall identify the versions, inputs, queries,
 retained evidence, tool outcomes and final result, so that it can be
 inspected after the source logs expire. Reusing a configuration does not
