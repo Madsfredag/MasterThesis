@@ -214,15 +214,15 @@ were injected by a separate pipeline, never by the investigators (D12).
 \section{Security Views}
 \label{sec:implementation:views}
 
-The three security views from Section~\ref{sec:design:evidence} were one
-setting per run, applied inside the gateway. \texttt{ConnectionsOnly}
-removed the firewall decision fields (action, policy, rule collection
-group, rule collection, rule and action reason) and the Cloudflare security
-fields from every record before any filter ran. A text search could
-therefore not reveal a hidden value. The view also hid the Cloudflare
-\texttt{security\_event} kind and changed the briefing text, so the model
-was not told about fields it could not see. \texttt{WithDecision} showed
-all fields and was the default in both experiments.
+The gateway applied the security view for each run
+(Section~\ref{sec:methodology:security-views}). In
+\texttt{ConnectionsOnly}, it removed firewall decision fields
+(action, policy, rule collection group, rule collection, rule and
+action reason) and Cloudflare security fields before applying
+filters. This prevented a text search from matching a hidden value.
+The view also made the Cloudflare \texttt{security\_event} records
+unavailable and adjusted the briefing. \texttt{WithDecision} exposed
+the decision information in the captured records.
 \texttt{WithDecisionAndSummary} also enabled \texttt{summarise\_firewall}.
 This tool counted records, denials, reasons, destinations and denials per
 time bucket of 1 to 60 minutes. The summary listed the IDs of the records
@@ -352,13 +352,14 @@ or \texttt{InvalidDiagnosis}.
 \section{Experiment Harness}
 \label{sec:implementation:harness}
 
-\paragraph{Cases.} A single \texttt{run-case} command ran one case from
-start to finish and could resume after an interruption (D31). It injected
-the fault, either through the GitHub settings pipeline with an allowlist
-of app settings and parameters or by a written manual step for Cloudflare
-(D12). It then checked the fault state against ARM values and the
-expected request outcomes, sent a workload of signed-in requests with
-trace IDs, captured the evidence, reset the fault and checked the reset.
+\paragraph{Cases.} The \texttt{run-case} command coordinated the
+workload, capture and reset and could resume after an interruption
+(D31). It used the settings pipeline for allow-listed application
+changes and paused for manual changes (D12). The command applied any
+ARM state checks and request checks specified in the case definition.
+For Experiment~2, the Norlys engineer made and reverted the changes
+manually, and the blind case definitions had no ARM state checks.
+The workload used signed-in requests with trace IDs.
 The capture fetched every kind from every source once, for a window of
 one minute either side of the requests, and refused a window that had
 ended less than 15 minutes before, so late telemetry was included. The case definitions, checks and workloads were
@@ -369,15 +370,20 @@ no fallback to a live query.
 
 \paragraph{Plans and schedule.} An evaluation plan named the seed,
 methods, models, budget, security view, repetitions (three for agents and
-two for the baseline) and cases with their symptom text. A case could
-withhold the firewall or Cloudflare source for a reduced-evidence variant.
+two for the baseline) and cases with their symptom text. A
+reduced-evidence variant could withhold a telemetry source. The four
+variants in Experiment~1 withheld application, infrastructure,
+Cloudflare or firewall evidence, respectively
+(Section~\ref{sec:methodology:cases}).
 The schedule shuffled each repetition round with a random generator
 seeded from the plan. The first run locked the versions of every method
 and model, meaning the prompt and tool hashes, model settings, baseline
 hash and system context. Later runs with other versions were refused. A
 case used in one experiment could not be used in another plan, except in
-the security-view plans. Experiment~2 and the security-view plans had to
-use the chosen model with the same budget and view. Every slot wrote an
+the security-view plans. Experiment~2 and the security-view plans
+used the selected model, the same budget and the same default view.
+The security-view plans scheduled additional runs with other views.
+Every slot wrote an
 attempt marker before the run and a done marker after it, so an
 interrupted plan resumed where it stopped and interruptions stayed
 visible.
@@ -404,25 +410,23 @@ repository. Experiment~2 ran on untagged commits after v0.53.0.}
 \toprule
 Plan & Code version & Change that mattered \\
 \midrule
-Experiment~1a & v0.27.0 & agents and harness frozen; nine variants \\
+Experiment~1a & v0.27.0 & agents and harness frozen, nine case variants \\
 Experiment~1b & v0.28.0 & case e-09 (two variants) \\
 Experiment~1c (e-10) & v0.48.0 & app in the shared environment, firewall application rules \\
-Security views & v0.50.0 & the three views and \texttt{summarise\_firewall} \\
+Security views & v0.50.0 & visibility settings and the firewall summary tool \\
 Experiment~2a--c & \texttt{d0ca37a}, \texttt{14deb7b}, \texttt{d7b7b81} & blind cases, system context 2026-12-03.2 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Blinding and scoring.} The export gave each run a label such
-as A004, assigned with a cryptographic shuffle independent of the plan
-seed. The key from label to method and model was stored apart from the
-review folder. Each blinded answer held the symptom, the evidence
-available, the diagnosis and every cited record, with firewall summaries
-rebuilt from the stored records. A score sheet was pre-filled with the
-component and evidence-support scores derived from case keys written
-before capture, and the cause was scored by hand
-(Section~\ref{sec:methodology:measures}). A summary command joined the
-scored sheet with the key and computed the measures.
+\paragraph{Blinding and scoring.} The export gave each run a label
+such as A004, assigned with a cryptographic shuffle independent of the
+plan seed. It saved the mapping from label to method and model
+outside the review folder. Each exported answer contained the
+symptom, available evidence, diagnosis and cited records. The
+summary command joined the reviewed scores to the run records through
+that mapping and computed the measures in
+Section~\ref{sec:methodology:measures}.
 
 \section{Persistence and Operator Interface}
 \label{sec:implementation:persistence}

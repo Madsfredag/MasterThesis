@@ -1,29 +1,24 @@
 \chapter{Results}
 \label{cha:results}
 
-This chapter reports the results in the order in which the work was
-carried out. The pilots set the budget and the number of repetitions
-(Section~\ref{sec:results:pilots}). Model selection then fixed the
-language model (Section~\ref{sec:results:model}). Experiment~1 compared
-the three methods on the nine designed cases and four reduced-evidence
-variants (Section~\ref{sec:results:exp1}). The security-view comparison
-varied the security evidence on the two security cases
-(Section~\ref{sec:results:views}). Experiment~2 ran the methods on three
-faults designed independently at Norlys (Section~\ref{sec:results:exp2}).
-Section~\ref{sec:results:summary} collects the results per research
-question. The measures are defined in
-Section~\ref{sec:methodology:measures}. The full tables are in
-Appendices~\ref{app:pilots} to~\ref{app:experiment-2}, and this chapter
-gives the main results and refers to them. Interpretation follows in
-Chapter~\ref{cha:discussion}.
+The pilots set the run conditions
+(Section~\ref{sec:results:pilots}). I first report the full model
+comparison from Experiment~1 because it determined which model went
+forward (Section~\ref{sec:results:model}). I then give the detailed
+method results for that model (Section~\ref{sec:results:exp1}), followed
+by the security-view study (Section~\ref{sec:results:views}) and the
+comparison on independently designed faults
+(Section~\ref{sec:results:exp2}). Section~\ref{sec:results:summary}
+collects the results per research question.
+Appendices~\ref{app:pilots} to~\ref{app:experiment-2} contain the full
+tables. Chapter~\ref{cha:discussion} interprets the results.
 
-Two terms are used throughout. A run is \emph{supported-correct} when it
-names the correct faulty component and the scored evidence supports that
-conclusion. A run is \emph{jointly correct} when it is also correct on
-the cause. Each run also receives one of five outcome kinds: correct,
-partly correct, incorrect, abstained or operational failure. An abstained
-run gave an inconclusive answer instead of a diagnosis. Abstention is
-therefore reported separately from incorrect answers.
+For the fault cases, a run is \emph{jointly correct} when it identifies
+both the component and the cause, and \emph{supported-correct} when
+that diagnosis also has fully supported evidence
+(Section~\ref{sec:methodology:measures}). The outcome categories keep
+an explicit abstention distinguishable from an incorrect diagnosis
+or an operational failure.
 
 \section{Pilots and the Resulting Budget}
 \label{sec:results:pilots}
@@ -129,9 +124,9 @@ Appendix~\ref{app:experiment-1}.
 
 Table~\ref{tab:results:percase} shows the supported-correct score per
 fault case. Both agent methods had a mean of 0.57 over the seven fault
-cases, and the rule-based procedure 0.29. Jointly correct was equal to
-supported-correct for every method, so every run that found the right
-component with supported evidence also found the right cause. Paired by
+cases, and the rule-based procedure 0.29. The supported-correct and
+jointly correct scores were equal for every method. Each answer that
+identified the component and cause also had fully supported evidence. Paired by
 case, each agent method was better than the rule-based procedure on two
 cases (e-05 and e-06) and equal on the other five. The single agent and
 the multi-agent system were equal on all seven cases.
@@ -348,9 +343,16 @@ and 16 of 30 on e-10 were appropriate. Both rule-based runs were
 appropriate. No run in these two variants made an unsupported assertion.
 The two gpt-6.1 models were appropriate in all 24 of their runs, while
 deepseek-v4-flash-eu was appropriate in 1 of 12. Three runs across the
-models ended in an operational failure. These counts come from the per-model sections
-of the Experiment~1 evaluation summary. Which kinds of records the
-correct and incorrect answers cited was not counted.
+models ended in an operational failure. These counts come from the
+per-model sections of the Experiment~1 evaluation summary.
+
+Among valid full-evidence answers on e-09, 27 of 29 jointly correct
+answers cited a Cloudflare security event, compared with none of the
+three other answers. On e-10, all 28 jointly correct answers cited a
+firewall application-rule record, as did two of the three other answers.
+Citing the same type of record could therefore accompany different
+diagnoses. These counts describe the answers in these two cases. The
+view comparison below tests the effect of changing the available evidence.
 
 \subsection{View Comparison}
 \label{sec:results:views:comparison}
@@ -513,11 +515,12 @@ the deciding facts of n-01 and n-02 were outside the captured evidence.
 \label{fig:results:decisive}
 \end{figure}
 
-\paragraph{RQ2.} The single agent reached a supported-correct diagnosis in
-0 of 20 runs in the connections-only view and in 20 of 20 runs in the
-decision-only view. With the security source withheld, all 20 runs were
-scored as appropriate. In Experiment~1 all
-methods were supported-correct on e-09 and e-10.
+\paragraph{RQ2.} In each security case, the single agent reached a
+supported-correct diagnosis in 0 of 10 runs with connections only
+and 10 of 10 with decisions visible. All withheld-source runs were
+scored as appropriate. With the selected model, both agent methods
+and the baseline were supported-correct on both full-evidence cases
+in Experiment~1.
 
 \paragraph{RQ3.} With gpt-6.1-sol-eu both agent methods had a
 supported-correct score of 0.57 on the seven fault cases, against 0.29

@@ -115,11 +115,12 @@ The non-production boundary therefore concerns the test application and
 resources authorised for experimentation, rather than every component on
 the path. Relevant production telemetry can support read-only investigation,
 while fault injection remains confined to authorised test resources.
-Two experimental cases also need a temporary rule in a shared component:
-one in the Cloudflare zone and one in the hub Azure Firewall policy. Each
-rule is authorised by Norlys, matches only the test hostname or traffic
-from the tunnel connector subnet to the test application's ingress
-address, and is removed after capture. Nothing else in the shared components is changed.
+Norlys authorised two temporary changes to shared security controls,
+both scoped to the test traffic. A Cloudflare WAF rule blocked the test
+endpoint in e-09. In e-10, the hub Azure Firewall denied the connector's
+traffic to the test application while the applicable allow rule was
+absent. The authorised configuration was restored after each capture.
+Section~\ref{sec:methodology:cases} describes both cases.
 
 The evaluation compares LLM-based diagnosis with a rule-based procedure.
 Developing and benchmarking a separate conventional ML diagnosis model is
@@ -187,16 +188,16 @@ path, cases and model examined.
 \label{sec:introduction:process}
 
 The work followed the sequence in Figure~\ref{fig:introduction:process}.
-Each step produced evidence that fixed a choice in the next. The
-literature review set the comparison criteria and showed that
+The literature review set the comparison criteria and showed that
 budget-matched comparisons are rare. The requirements turned the Norlys
 specification and the available data into F1--F6 and N1--N5. Three pilots
 checked the harness and fixed the budget and repetitions. The EU
 processing requirement (N2) and further eligibility checks reduced the
 model catalogue to five candidates, and a rule fixed in advance chose the final model from the Experiment 1 results.
-Experiment 1 compared the three methods on the faults I designed. A
-security-view study then varied only the security evidence, and
-Experiment 2 tested the locked methods on faults designed at Norlys.
+Experiment 1 compared the three methods on the faults I designed. The
+security-view study and Experiment 2 both used the model selected from
+Experiment 1. The first varied the available security evidence. The
+second tested the locked methods on faults designed at Norlys.
 Chapter~\ref{cha:methodology} describes the process in detail, and
 Appendix~\ref{app:decision-log} records each decision with its
 alternatives and evidence.
@@ -222,9 +223,9 @@ alternatives and evidence.
 \foreach \a/\b in {slr/req, req/pil, pil/ex1, ex1/mod, mod/sec, sec/ex2}
   \draw[flow] (\a) -- (\b);
 \end{tikzpicture}
-\caption[Research process]{Research process. Each step fixed choices used in the next.
-The labels below the steps give the chapters and appendices that report
-them.}
+\caption[Research process]{Sequence of research activities. The
+security-view study and Experiment~2 both used the model selected
+from Experiment~1.}
 \label{fig:introduction:process}
 \end{figure}
 

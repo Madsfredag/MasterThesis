@@ -67,16 +67,16 @@ ten-minute windows and depends on weeks of history
 the rule applied to one failed request may be more useful than a
 population-level score (Section~\ref{sec:state-of-the-art:security}).
 
-The security-view comparison supports this
-(Section~\ref{sec:results:views:comparison}). With connection records
-only, the single agent was supported-correct in 0 of 20 runs. With the
-allow or deny decision visible, it was supported-correct in 20 of 20. The
-connection records were not useless. Three e-09 runs concluded from the
-403 status and the missing origin status that the edge had rejected the
-requests. Their evidence was only partly supported, because these
-fields show a rejection but not that a security rule made it. The field
-that turned a plausible guess into a supported diagnosis was the
-decision of the control and the rule that made it.
+In each security case, the single agent gave 0 of 10 supported-correct
+answers in the connections-only view and 10 of 10 with the decision
+visible (Section~\ref{sec:results:views:comparison}). In three e-09
+runs, the agent used the 403 status and missing origin status to place
+the rejection at Cloudflare. Those fields locate the rejection, but
+its cause requires evidence of what the control did. The view with
+the decision exposed the security action and rule metadata together.
+In e-09 the Cloudflare WAF rule description named the thesis case,
+which may have helped the agent recognise the cause
+(Section~\ref{sec:methodology:validity}).
 
 These results also connect to the Holmes finding that traceable
 evidence makes errors inspectable without making conclusions correct

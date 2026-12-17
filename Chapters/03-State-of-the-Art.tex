@@ -1,16 +1,15 @@
 \chapter{State of the Art}
 \label{cha:state-of-the-art}
 
-This chapter compares research on operational diagnosis and uses the
-comparison to motivate the design and evaluation of the Norlys proof of
-concept (PoC). It begins with a focused comparison of conventional machine
-learning (ML) and LLM-based diagnosis. The remaining sections draw on a
-systematic review of 76 retained reports from IEEE Xplore, the ACM
-Digital Library, Google Scholar and two citation additions.
-Appendix~\ref{app:systematic-literature-review} describes the search,
-selection and appraisal. The review mainly supports RQ1, RQ3 and RQ4.
-For RQ2, the chapter also draws on security studies that were not
-searched systematically.
+Research on operational diagnosis informs both what the Norlys PoC
+should be able to do and how to test it. I first compare representative
+conventional machine learning (ML) methods and LLM-based workflows to
+motivate the approaches evaluated in the thesis. A systematic
+literature review of 76 retained reports informs the synthesis on
+correlation, agent organisation and evaluation. I use additional
+security studies to examine how to interpret the records and features
+relevant to RQ2. Appendix~\ref{app:systematic-literature-review}
+documents the review's search, selection and appraisal.
 
 \section{Conventional ML and LLM-Based Diagnosis}
 \label{sec:state-of-the-art:ml-llm}
@@ -48,11 +47,11 @@ incidents before predicting a cause category. On 653 Microsoft incidents
 its GPT-4 workflow reports a micro-F1 of 0.766, against 0.076 for
 FastText, 0.022 for XGBoost and 0.026 for a simpler GPT-4 prompting
 variant \parencite[Sections~5.1--5.3, Table~2]{chen2024rcacopilot}. The
-weak simple variant matters as much as the full result. The gain came
-from combining collected evidence, retrieval and the model, not from
-replacing a conventional model with an LLM. Flexible investigation also
-brings new failure modes, such as malformed responses, invalid actions and
-repeated tool calls \parencite[Sections~2--3]{wang2024rcagent}.
+simple prompting variant performed poorly. The comparison therefore
+motivates evaluating the complete workflow, including evidence
+collection and retrieval. Flexible investigation also brings new
+failure modes, such as malformed responses, invalid actions and repeated
+tool calls \parencite[Sections~2--3]{wang2024rcagent}.
 
 \begin{table}[htbp]
 \centering\small
@@ -70,14 +69,13 @@ Operator review & Outputs need interpretation against the system and its records
 \end{tabularx}
 \end{table}
 
-\noindent\textbf{Choice of approach.} The Norlys use case concerns a
-failing request across application, network and security layers. The
-desired output names the faulty component and explains it with
-identifiable records, and the next query often depends on what has
-already been found. Table~\ref{tab:sota:ml-llm} shows that LLM-based
-agents fit this task better, which motivates including them. Fit does
-not show that they outperform a fixed procedure over the same evidence,
-so the thesis compares them with a rule-based procedure.
+\noindent\textbf{Choice of approach.} The Norlys investigation needs
+to select queries in response to earlier findings and explain the
+cause with records from several layers. The tool selection and written
+explanations in Table~\ref{tab:sota:ml-llm} make LLM agents candidates
+for this task. The thesis uses an executable troubleshooting procedure
+as the comparison point because it can inspect the same evidence and
+apply explicit rules to known conditions.
 
 \section{Telemetry Correlation and Root-Cause Analysis}
 \label{sec:state-of-the-art:correlation}
@@ -102,10 +100,11 @@ time. Because the required call graph was unavailable, CIRCA's structural
 graph had to be replaced by a learned one, which changes the method being
 evaluated \parencite[Sections~3--5]{pham2024howfar}.
 
-For RQ1, these studies motivate recording which links between
-observations were explicit and which were inferred from time, endpoint
-and topology. For RQ3, they motivate testing diagnosis with missing
-records, uncertain incident times and competing symptoms.
+For RQ1, these studies motivate recording the basis of each link
+between observations. Time, endpoint and topology can narrow the
+candidate links when a shared identifier is absent. For RQ3, they
+motivate checking how diagnosis changes when observations are missing
+or other symptoms compete for the investigator's attention.
 
 \section{Security Telemetry and Feature Selection}
 \label{sec:state-of-the-art:security}
@@ -174,11 +173,10 @@ changing the backbone model of one leading framework moved accuracy five
 times as much as the spread between the leading frameworks
 \parencite[Section~5.1]{lu2026trajectory}.
 
-The evidence therefore supports collaboration within some tested
-workflows but not a general advantage over a single agent under
-comparable conditions. This makes the single versus multi-agent
-comparison in RQ3 an open empirical question, to be tested with the same
-model, tools, evidence and budget.
+Collaboration helped in some workflows. The limited control of models,
+tools and budgets across these comparisons leaves its contribution
+uncertain. RQ3 therefore compares two agent arrangements with those
+conditions held in common.
 
 \section{Evidence for Evaluating Diagnostic Agents}
 \label{sec:state-of-the-art:evaluation}
@@ -261,23 +259,24 @@ Operational reliability & Report timeouts, non-submission, invalid outputs and t
 \section{Comparison and Research Gap}
 \label{sec:state-of-the-art:gap}
 
-The closest studies diagnose a single layer. CUJBench evaluates
-browser-to-backend diagnosis and shows that broader tool access can
-increase unsuccessful exploration and non-submission
-\parencite[Section~III]{meng2026cujbench}. NIKA reports that the best
-agent localises 68.7\,\% of emulated network faults but identifies the
-root cause in only 55.3\,\% \parencite[Table~2]{wang2025nika}. BiAn
-localises the faulty device in 95.5\,\% of 357 production incidents at
-Alibaba Cloud, against 86.3\,\% for a heuristic baseline
-\parencite[Section~6.1]{wang2025bian}. None follows a request from an
-edge proxy and a firewall into the application, which is the path this
-thesis examines. Table~\ref{tab:sota:implications} summarises what the
-evidence implies for each research question.
+The closest studies cover parts of the Norlys diagnostic problem.
+CUJBench evaluates browser-to-backend diagnosis and shows that broader
+tool access can increase unsuccessful exploration and non-submission
+\parencite[Section~III]{meng2026cujbench}. The best agent in NIKA
+localises 68.7\,\% of emulated network faults and identifies the root
+cause in 55.3\,\% \parencite[Table~2]{wang2025nika}. BiAn localises the
+faulty device in 95.5\,\% of 357 production incidents at Alibaba Cloud,
+against 86.3\,\% for a heuristic baseline
+\parencite[Section~6.1]{wang2025bian}. These studies leave open how the
+compared methods would link evidence across an edge proxy, a firewall
+and an application, then identify the cause of the same failures under
+shared conditions. Table~\ref{tab:sota:implications} relates that
+question to the priorities of the PoC.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption[Evidence-informed priorities for the PoC]{Evidence-informed priorities for the PoC. Evidence is distinguished by its role in the chapter.}
+\caption{How the literature informs the requirements and evaluation.}
 \label{tab:sota:implications}
 \begin{tabularx}{\textwidth}{@{}p{0.07\textwidth}p{0.20\textwidth}XX@{}}
 \toprule
@@ -285,28 +284,25 @@ RQ & Literature basis & Design priority & Evidence to collect \\
 \midrule
 RQ1 & SLR and contextual tracing studies & Preserve identifiers and distinguish inferred links. & Per-hop availability and how each link was made, with source records. \\
 RQ2 & Contextual security studies & Select interpretable fields and test useful aggregates. & Availability, scenario relevance and effects of removing features. \\
-RQ3 & SLR diagnostic studies and benchmarks & Compare the rule-based, single-agent and multi-agent methods with the same evidence, tools and budget, and check explanations against the fault. & Component and cause correctness, evidence quality, cost and repeated-run variation for each method and model. \\
+RQ3 & SLR diagnostic studies and benchmarks & Share evidence, tool capabilities and run limits. Match models when comparing the agent methods. & Component and cause correctness, evidence quality, cost and repeated-run variation for each method and model. \\
 RQ4 & SLR benchmarks and evaluation findings & Fix all three methods before testing them on previously unseen faults designed independently at Norlys. & The same measures on the independent faults, and whether the ranking of the methods changes. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The gap is therefore a controlled comparison of a rule-based procedure, a
-single agent and a multi-agent system on one cross-layer request path,
-with the same model, evidence and budget, healthy cases and faults
-designed independently of me. The claims remain bounded by
-the evaluated scenarios. The review also has a coverage limit. Of the 197
+The gap motivates a controlled comparison on the Norlys path, with
+healthy controls and an additional test on independently designed
+faults. The review's coverage limits this conclusion. Of the 197
 reports sought for full-text assessment, 113 were assessed and 84 could
-not be retrieved. Judged from their abstracts, 11 of the possibly
-eligible unretrieved reports claim some form of evidence verification
-(Section~\ref{sec:slr:limitations}). The gap is therefore a bounded
-empirical focus, not a claim that no other study addresses these
-questions.
+not be retrieved. The abstracts indicate that 11 of the possibly
+eligible unretrieved reports included some form of evidence
+verification (Section~\ref{sec:slr:limitations}).
 
 \section*{Summary}
 
-The literature supports including LLM agents for a cross-layer
-investigation but gives no controlled evidence that several agents
-outperform one, and few studies test healthy cases, evidence support or
-matched budgets. Chapter~\ref{cha:requirements} turns these findings and
-the Norlys context into requirements for the proof of concept.
+The review motivates keeping the basis of request-path links visible,
+interpreting security decisions in context and comparing diagnostic
+methods under shared conditions. Chapter~\ref{cha:requirements} turns
+these priorities into requirements for the Norlys investigation.
+Chapter~\ref{cha:methodology} uses the evaluation criteria in
+Table~\ref{tab:sota:evaluation} to test the methods.

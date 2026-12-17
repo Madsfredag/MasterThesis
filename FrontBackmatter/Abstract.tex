@@ -27,10 +27,13 @@ Experiment~2 used three faults injected independently by a Norlys engineer.
 
 In Experiment~1, both agent methods reached a supported-correct diagnosis in
 4 of 7 faulty cases, against 2 of 7 for the rule-based procedure, and with the
-chosen model no method claimed a fault on the healthy controls. With this model, the multi-agent system was
-never more accurate than the single agent and used about twice the time and
-tokens. Firewall evidence only helped when the allow or deny decision was
-exposed: without it the agent diagnosed the security faults in none of its runs, with it in all of them. In
+chosen model no method claimed a fault on the healthy controls. With this
+model, the agent methods tied on supported-correct diagnoses. The
+multi-agent system's median runtime was nearly three times that of the
+single agent (124 versus 42.5 seconds), and it used about twice as many
+input tokens. In each security case, the single agent reached a
+supported-correct diagnosis in 10 of 10 runs with the decision fields
+visible and in 0 of 10 with only request or connection records. In
 Experiment~2 all methods diagnosed one of the three faults under the
 engineer's scoring. Both agent methods stayed inconclusive on the other
 two faults. The rule-based procedure was inconclusive on one and asserted

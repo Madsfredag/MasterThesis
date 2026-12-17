@@ -1,83 +1,65 @@
 \chapter{Research Methodology and Evaluation Design}
 \label{cha:methodology}
 
-This chapter describes how the research was carried out: the process
-and its decisions, the compared methods, the pilots and model selection,
-the cases and reference answers, the procedure, the measures and the
-threats to validity. The results are reported in
-Chapter~\ref{cha:results}, and the material decisions are listed in the
-decision log in Appendix~\ref{app:decision-log}.
+The evaluation tests whether the PoC can retrieve the evidence
+required in Chapter~\ref{cha:requirements} and what the three methods
+can diagnose with that evidence. I used live checks to assess
+telemetry access and the operator workflow. For diagnosis, I captured
+the evidence once per case so that the methods investigated the same
+observations. The cases, comparison conditions and scoring rules
+below specify the capabilities the design had to support.
 
 \section{Research Approach}
 \label{sec:methodology:approach}
 
-The thesis followed an engineering research approach. A software artefact
-was built to address an operational problem and assessed through
-empirical observations. The ACM SIGSOFT \emph{Empirical Standards}
-ask for a justified artefact, an explicit workload, meaningful measures
-and repeatable comparison \parencite[Engineering Research and
-Benchmarking]{sigsoft2026empirical}. Here the artefact is the
-investigation system. The empirical method combined a controlled
-diagnostic comparison on retained evidence with live tests of the
-connectors and the operator workflow. Passing the functional tests was a
-precondition for interpreting the comparison, not evidence of diagnostic
-effectiveness.
+I followed an engineering research approach by building an
+investigation system and evaluating it on a defined workload. The
+ACM SIGSOFT \emph{Empirical Standards} call for a justified
+artefact, meaningful measures and a repeatable comparison
+\parencite[Engineering Research and Benchmarking]{sigsoft2026empirical}.
+The literature review motivates the specific controls used here,
+including shared evidence, matched budgets, repeated runs and healthy
+cases (Table~\ref{tab:sota:evaluation}).
 
-Figure~\ref{fig:methodology:process} shows the sequence of steps and the
-decision that each step produced. The systematic literature review
-(Chapter~\ref{cha:state-of-the-art}) led to a comparison of three methods
-under shared tools, evidence and budget. The requirements in
-Chapter~\ref{cha:requirements} made processing in the EU a hard
-constraint, which narrowed the model catalogue to five candidates. Three
-pilots on development cases fixed the run budget and repetitions.
-Experiment~1 compared the methods with every candidate model and chose
-one model by a rule fixed in advance. The security-view comparison and
-Experiment~2 then used only that model.
+Figure~\ref{fig:methodology:process} shows which choices carried
+forward. The pilots on development cases set the run conditions. Experiment~1
+compared the methods across the shortlisted models and supplied the
+results for selecting one model. I used that selection in two further
+tests, one varying the security evidence and one changing who designed
+the faults. Table~\ref{tab:methodology:rq} connects each test and
+its observations to the research questions.
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
   proc/.style={draw, rounded corners=2pt, align=center, font=\scriptsize,
-               text width=3.05cm, minimum height=1.45cm, inner sep=3pt},
+               text width=4.75cm, minimum height=1.25cm, inner sep=3pt},
   flow/.style={->, >=stealth, thick}]
-\node[proc] (slr) at (0,0)
-  {\textbf{Literature review}\\Compare three methods under shared
-   tools, evidence and budget (D10)};
-\node[proc] (req) at (3.75,0)
-  {\textbf{Requirements}\\F1--F6, N1--N5. EU processing is a hard
-   constraint (D17)};
-\node[proc] (short) at (7.5,0)
-  {\textbf{Model shortlist}\\130 catalogue entries narrowed to five EU
-   candidates (D18)};
-\node[proc] (pilot) at (11.25,0)
-  {\textbf{Pilots 1--3}\\370 runs on d-01--d-05. Budget, repetitions
-   and evidence view fixed (D33)};
-\node[proc] (exp1) at (1.9,-2.7)
-  {\textbf{Experiment~1} (RQ1, RQ3)\\9 cases and 4 variants, 416 runs.
-   Rule chooses gpt-6.1-sol-eu (D43)};
-\node[proc] (sv) at (5.6,-2.7)
-  {\textbf{Security views} (RQ2)\\e-09 and e-10, 70 runs. Single agent
-   only (D44, D45)};
-\node[proc] (exp2) at (9.3,-2.7)
-  {\textbf{Experiment~2} (RQ4)\\Three faults by a Norlys engineer,
-   24 runs. Frozen methods (D47)};
-\draw[flow] (slr) -- (req);
-\draw[flow] (req) -- (short);
-\draw[flow] (short) -- (pilot);
-\draw[flow] (pilot.south) -- ++(0,-0.27) -| (exp1.north);
-\draw[flow] (exp1) -- (sv);
-\draw[flow] (sv) -- (exp2);
+\node[proc] (prep) at (0,0)
+  {\textbf{Model shortlist and pilots}\\
+   Five candidate models\\Shared run limits (D18, D33)};
+\node[proc] (exp1) at (0,-1.85)
+  {\textbf{Experiment~1 (RQ1, RQ3)}\\
+   Compare the methods and select one model from the results (D43)};
+\node[proc] (sv) at (-2.85,-4.05)
+  {\textbf{Security views (RQ2)}\\
+   Vary the evidence for the single agent\\
+   on two security cases (D44, D45)};
+\node[proc] (exp2) at (2.85,-4.05)
+  {\textbf{Experiment~2 (RQ4)}\\
+   Use the frozen methods on three independently designed faults
+   (D47)};
+\draw[flow] (prep) -- (exp1);
+\draw[thick] (exp1.south) -- (0,-2.95);
+\draw[flow] (0,-2.95) -| (sv.north);
+\draw[flow] (0,-2.95) -| (exp2.north);
 \end{tikzpicture}
-\caption[Research process and the decision of each step]{Research process. Each box names a step and the decision it
-produced. D-numbers refer to the decision log in
+\caption[Dependencies between the experiments]{Experiment~1 used the
+shortlist and settings checked in the pilots. Both follow-up tests used
+the selected model. The decision numbers refer to
 Appendix~\ref{app:decision-log}.}
 \label{fig:methodology:process}
 \end{figure}
-
-Table~\ref{tab:methodology:rq} connects each research question to the
-step that answers it. Experiment~1 used nine cases I designed.
-Experiment~2 used previously unseen faults designed independently at
-Norlys.
 
 \begin{table}[htbp]
 \centering\small
@@ -87,13 +69,13 @@ Norlys.
 \toprule
 RQ & Assessment & Evidence collected \\
 \midrule
-RQ1 & Request tracing on the Experiment~1 cases. & Source availability per hop and how each link was made: shared identifier, inferred or not observed. \\
+RQ1 & Inspect the captured records from Experiment~1. & Source coverage by layer and the basis for the links the captured records support. \\
 \addlinespace
-RQ2 & Security-view comparison on e-09 and e-10, and the Experiment~1 runs of these cases. & Supported-correct per view, input size, and the record kinds cited by correct answers. \\
+RQ2 & Vary the security evidence in e-09 and e-10. Inspect citations from their Experiment~1 runs. & Supported-correct results and input size per view, with a descriptive count of the record types cited by correct and other answers. \\
 \addlinespace
-RQ3 & Experiment~1 on fault, healthy and reduced-evidence cases with five models. & Supported-correct, jointly correct, outcomes, consistency and resource use. \\
+RQ3 & Compare methods on faults, healthy cases and reduced-evidence variants. Run each agent method with all five models. & Supported-correct and jointly correct scores, outcomes, consistency and resource use. \\
 \addlinespace
-RQ4 & Experiment~2 with the frozen methods and chosen model. & Outcomes against the engineer's key and the method ranking, compared with Experiment~1. \\
+RQ4 & Repeat the method comparison on independently designed faults with the chosen model. & Outcomes against the engineer's key and whether the relative performance seen in Experiment~1 holds. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -101,121 +83,93 @@ RQ4 & Experiment~2 with the frozen methods and chosen model. & Outcomes against 
 \section{Comparison Methods and Controls}
 \label{sec:methodology:comparison}
 
-Three methods were compared: a rule-based procedure, a single LLM agent
-and a multi-agent system. Comparing the procedure with the single agent
-examines model-directed investigation beyond explicit rules. Comparing
-the two agent methods examines whether collaboration adds value under the
-same limits. Neither comparison assumes that the more complex method is
-better.
+I used a rule-based procedure as the baseline for model-directed
+investigation. It followed the written troubleshooting procedure I
+developed using development cases and thresholds based on live data
+(D21). The single agent chose the investigation steps in one model
+conversation. In the multi-agent method, a coordinator delegated
+questions to source specialists and combined their findings (D11).
+The comparison tests those two agent arrangements, including their
+different roles and communication, under a common run budget.
+Section~\ref{sec:design:investigators} explains how the three methods
+work.
 
-\noindent\textbf{Rule-based baseline.}
-The baseline is an executable procedure whose next check and conclusions
-follow explicit conditions. It follows the written
-troubleshooting procedure I developed, with thresholds taken from live data
-(decision D21). It used the same evidence tools as the agents and
-returned the same diagnostic fields. A blocking security event counts only
-if its target and time match the investigation. Missing observations lead
-to further checks or an insufficient-evidence result rather than a
-default diagnosis. The rules were developed on the development cases and
-frozen with the agent configurations. The baseline represents one
-documented procedure, not an average engineer.
-
-\noindent\textbf{Single agent and multi-agent system.}
-The single agent selects tools, revises its interpretation and requests
-further evidence over several model calls. The multi-agent system has a
-coordinator and one specialist per evidence source (decision D11), and
-combines their findings into one result. Both used the same model, tools,
-evidence representation, output schema and diagnostic instructions. The
-experimental contrast is the implemented organisation as a whole, not
-agent count isolated from every accompanying change.
-
-\noindent\textbf{Shared conditions.}
-All methods received the same endpoint, time interval, neutral symptom
-and system context, and started with empty incident memory. They shared
-one budget per run, against which all agents, messages and retries
-counted. The rule-based procedure shared the tool and time limits but
-used no model. No method saw another method's answer.
+For a given case and evidence view, every method received the same
+endpoint, time window, symptom and description of the system. The
+methods queried the same captured evidence through a shared tool
+interface and produced the same diagnostic fields. Runs began
+without earlier answers or investigation history. Both agent methods
+used the same model within each matched comparison, with the run
+limits covering all participating agents and retries. The rule-based
+procedure used the same time and tool-call limits and required no
+model calls.
 
 \section{Pilots and Model Selection}
 \label{sec:methodology:pilots}
 
 \noindent\textbf{Model shortlist.}
-Models were checked against N2 and N5 in the Azure AI Foundry catalogue
-on 16 November 2026. Processing in the EU on a pay-per-token deployment
-was the binding requirement. Of 130 text-generating catalogue entries,
-35 met it. Text generation with tool calling left 32, current
-deployability 25 and a fixed model per deployment 22. Five candidates
-were shortlisted from these 22 to cover three price tiers and three
-publishers: gpt-6.1-sol, gpt-6.1-terra, gpt-6-luna, DeepSeek-V4-Flash and
-Mistral-Large-3, all deployed in the EU. Only OpenAI, DeepSeek and Mistral
-AI models remained after the EU filter, which limits how far the results
-generalise. Appendix~\ref{app:pilots} gives the full funnel.
+I screened the Azure AI Foundry catalogue on 16 November 2026 against
+requirements N2 and N5. Of 130 text-generating entries, 35 met the
+condition of EU processing on a pay-per-token deployment. The checks
+for tool calling, current deployability and a fixed model per
+deployment left 22 entries. I shortlisted gpt-6.1-sol,
+gpt-6.1-terra, gpt-6-luna, DeepSeek-V4-Flash and Mistral-Large-3
+to cover three publishers and three price tiers. The full selection
+process is in Appendix~\ref{app:pilots}.
 
 \noindent\textbf{Pilots.}
-Three pilots ran on the development cases d-01 to d-05 before
-Experiment~1, with the same neutral symptom for every case. They checked
-that every candidate could finish a run and fixed the run parameters. The
-rules that turned pilot results into parameters were written before the
-first pilot ran (decision D32). The pilots did not choose the model, and
-their answers are not part of the results.
-
-Pilot-1 ran all methods with all five models, 160 runs, and exposed two
-harness faults, so its numbers were not used. Pilot-2 repeated the plan
-with the fixed harness and higher limits. Of its 160 runs, 129 finished,
-17 were refused as invalid diagnoses and 14 stopped at the budget. Each
-budget limit was set to 1.5 times the highest value used by a finished
-pilot-2 agent run, capped at the pilot-2 limit. The invalid diagnoses
-revealed a harness gap: a query that found nothing gave no record that an
-answer could cite. Pilot-3 checked the fix with the agent methods and the
-final budget, 50 runs. Of these, 46 finished and none were invalid. All
-five models were kept. Table~\ref{tab:methodology:parameters} lists the
-parameters used in all later experiments (decision D33).
+I ran three pilots on development cases d-01 to d-05, with the same
+neutral symptom brief in every case. The first checked that the methods
+could run under the planned conditions. After correcting issues found
+in that pilot, I used the second to set the budget. The rule multiplied
+the highest use observed among finished agent runs by 1.5, rounded it
+and capped it at the second pilot's limit. The second pilot also
+informed the number of repetitions from estimated runtime and
+baseline repeatability (D32, D33). The third checked the revised setup
+under the final limits. All five candidates met the pilot eligibility
+criterion by completing at least one run with each agent method.
+Experiment~1 used separate cases for the scored comparison.
 
 \begin{table}[htbp]
 \centering\small
-\caption[Run parameters fixed by the pilots]{Run parameters fixed by the pilots and used in Experiment~1, the
-security-view comparison and Experiment~2.}
+\caption[Common run settings and comparison controls]{Run settings for
+Experiments~1 and~2. The security-view comparison used the same budget
+and varied the view, with ten repetitions per case and view.}
 \label{tab:methodology:parameters}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.3\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 Parameter & Value \\
 \midrule
 Budget per run & 60 tool calls, 45 model calls, 800,000 input tokens, 60,000 output tokens, 10 minutes \\
-Repetitions & 3 per agent method and case, 2 for the rule-based baseline. 10 per view in the security-view comparison \\
-Evidence view & \texttt{WithDecision}: firewall and Cloudflare records include the action and the matched rule \\
-Evidence capture & At least 15 minutes after the fault requests and before the reset (decision D31) \\
-Retry policy & Dropped model calls are retried. Retries count against the budget \\
-Run order & Interleaved and randomised within repetitions, seed recorded in the plan \\
+Repetitions & 3 per agent method, model and case variant. 2 per case variant for the rule-based baseline \\
+Evidence view & \texttt{WithDecision} exposes the action and any recorded rule in firewall and Cloudflare records \\
+Retry policy & Retries of dropped or timed-out model calls count against the budget \\
+Run order & Interleaved and randomised within repetitions using a recorded seed \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \noindent\textbf{Model rule.}
-Every candidate ran with both agent methods in Experiment~1. A rule fixed
-before Experiment~1 then chose one model (decision D26). It ranked the
-candidates by their mean supported-correct score over the two agent
-methods, then by evidence support, cost per run and median time. The rule
-chose gpt-6.1-sol-eu with a mean of 0.57, ahead of deepseek-v4-flash-eu
-with 0.55, gpt-6.1-terra-eu with 0.52, gpt-6-luna-eu with 0.50 and
-mistral-large-3-eu with 0.40 (decision D43). The margin over the second
-model is narrow. With seven fault cases, one changed run would have
-tied the two, and the tie-break on evidence support would then have
-favoured deepseek-v4-flash-eu. The choice therefore reflects the
-pre-registered rule rather than a clear superiority. Only the chosen model was used after Experiment~1, and the
-method ranking is reported for every model.
+Each candidate ran with both agent methods on every Experiment~1 case
+variant. I set the selection rule before Experiment~1 (D26).
+It ranked candidates by mean supported-correct score across both
+agent methods on the fault cases
+(Section~\ref{sec:methodology:measures}). Ties were resolved in order
+by higher evidence support, lower mean cost per run and lower median
+time. Only the selected model was used in the follow-up tests.
+Section~\ref{sec:results:model} reports the ranking.
 
 \section{Cases and Reference Answers}
 \label{sec:methodology:cases}
 
-A case consists of a system condition, a request workload, an
-observation interval and a reference answer. A run is one method's
-attempt at a case, and repeating it measures variation in the
-investigator, not a new fault. Cases were selected to exercise the
-challenges in Chapter~\ref{cha:requirements}, not sampled in proportion
-to production incidents. Each fault case
-contained one injected cause, and similar symptoms came from different
-causes so that an HTTP status alone could not decide the answer.
-Table~\ref{tab:methodology:cases} summarises the runs of each step.
+A case combines a workload, an observation window and a known system
+condition assessed against a reference answer. A run is one method's
+attempt to diagnose the case. Repeated runs measure variation on the
+same case. I selected cases to exercise the challenges in
+Chapter~\ref{cha:requirements}. Each fault case had one injected cause.
+Several faults gave similar symptoms, so the HTTP status alone did
+not identify the cause. Table~\ref{tab:methodology:cases} gives the
+coverage and number of runs.
 
 \begin{table}[htbp]
 \centering\small
@@ -237,150 +191,162 @@ Experiment~2 & n-01 to n-03, designed by a Norlys engineer & All methods, gpt-6.
 \end{table}
 
 \noindent\textbf{Experiment 1.}
-I designed and injected the Experiment~1 cases within the
-change boundary of Section~\ref{sec:requirements:context}. Cases e-01 and
-e-02 are healthy controls, the second with scanner requests to unknown
-paths as irrelevant errors. Five cases are application and platform
-faults (e-03, e-05 to e-08), and two are security-control faults: a
-Cloudflare WAF block (e-09) and a missing firewall opening for the tunnel
-connector (e-10). A planned case e-04 lowered the container's CPU and
-memory limits. It was dropped before capture, because the application
-mostly waits on table storage and did not slow down measurably, so the
-fault could not be confirmed (decision D39). Four reduced-evidence
-variants each hide the source that holds the decisive evidence: e-06
-without application telemetry, e-07 without infrastructure telemetry,
-e-09 without Cloudflare and e-10 without firewall telemetry. Variants
-stay linked to their case and are not new faults.
-Appendix~\ref{app:experiment-1} lists the cases.
+I designed nine cases. Two were healthy controls (e-01 and e-02).
+The second also included scanner requests to unknown paths, so the
+method had to distinguish unrelated errors from a fault affecting
+the test endpoint. Five cases exercised faults in the application,
+its dependencies or the hosting environment (e-03, e-05 to e-08).
+Two exercised a security control (e-09 and e-10). I dropped a planned
+CPU and memory case (e-04) before capture because reducing the limits
+produced no measurable slowdown in the workload (D39).
 
-For every Experiment~1 case and variant, I wrote an answer key
-in a fixed format and committed it before capture. The key names the
-components that count as correct, the cause as keywords that a correct
-answer must contain and keywords that mark a wrong cause, the decisive
-records, and the acceptable outcomes. For a variant, it states whether
-the remaining evidence still supports the diagnosis or only a narrower
-conclusion. Each injection was checked against resource state and
-request outcomes before capture.
+I sent requests directly to the Azure endpoint for the first seven
+cases. The two security cases used the Cloudflare hostname. For e-09,
+the application was still in the earlier Container Apps environment
+and a WAF rule at Cloudflare blocked the test endpoint. For e-10,
+the application ran in a second environment and the hub firewall
+recorded default denials for the connector's traffic while the
+applicable allow rule was absent. The Norlys network team handled
+the temporary firewall change. Both authorised changes were
+reverted after capture (D35, D40, D41).
+
+In four variants I withheld the source with the decisive evidence
+from an existing capture. These were e-06 without application
+telemetry, e-07 without infrastructure telemetry, e-09 without
+Cloudflare and e-10 without firewall telemetry. This tested how the
+methods responded to an evidence gap while keeping the underlying
+fault fixed. Appendix~\ref{app:experiment-1} lists the cases and variants.
+
+I wrote an answer key before capture for each case and variant. It
+specified the acceptable components and outcomes, criteria for
+accepting or rejecting the cause, and the evidence expected to support
+the diagnosis. For reduced-evidence variants, it specified the
+narrower conclusions that remained justified. Resource observations
+and request outcomes were used to check the fault conditions before
+capture.
 
 \noindent\textbf{Experiment 2.}
-A Norlys engineer designed three faults and injected them by hand, one
-at a time, in the landing-zone environment (decision D47). He gave me only
-the case identifier and the symptom. I captured each
-case with the frozen collectors and ran all three methods with the
-chosen model before the next fault was injected. Only after every run of
-a case had been saved did the engineer release his description and his
-answer key. The key was written in his own format. It describes each
-scenario, the expected detection and alerting, the expected root cause
-and a scale of correct, partially correct and incorrect. Only the
-root-cause part was used, because the cases were captured after
-injection and no method sends alerts (decision D50).
-Appendix~\ref{app:experiment-2} maps the cases to the key. Experiment~2
-had no healthy case and no reduced-evidence variant. Because injection
-was manual and hidden, I could not check the injected state
-before capture, so a capture was accepted if at least one request failed.
+A Norlys engineer designed and injected three faults in the same
+environment as e-10 (D47). He supplied the case identifier and symptom.
+I captured each case and ran all three methods before the next fault
+was injected. For each case, I received the fault description and the
+engineer's key after the runs had been saved. Since the fault itself
+was withheld from me, I used at least one failed workload request as
+the acceptance criterion for capture. Every case used the standard
+evidence view and the single model selected in Experiment~1. The
+study had no healthy cases or reduced-evidence variants.
+Appendix~\ref{app:experiment-2} presents the cases and the engineer's
+reference answers.
 
 \noindent\textbf{Labels.}
-Case identifiers carry no cause information. Scenario names, injection
-records and answer keys were excluded from all method inputs, while
-ordinary operational evidence such as error messages and configuration
-remained available.
+Case identifiers were neutral codes. The method inputs excluded
+scenario definitions, injection instructions and answer keys.
+Operational observations, including error messages, configuration
+and recorded rule descriptions, remained available as allowed by
+each case's evidence view.
 
 \section{Experimental Procedure}
 \label{sec:methodology:procedure}
 
 \subsection{Evidence Collection and Runs}
 
-Live connector tests first checked that each source supplied the required
-evidence for the test workload, including empty results, missing
-coverage, access denial and query failure. Functional tests also covered
-the interface, its access permission, the history and access to the
-controls while the test API was unavailable.
+I assessed operational access separately from diagnosis. The connector
+checks exercised scoped retrieval and its outcomes, including an
+empty result, missing coverage, denied access and a query failure.
+Functional checks covered investigation access, history and access to
+the controls when the test API was unavailable. The verification
+methods are listed in Table~\ref{tab:requirements:summary}.
 
-Figure~\ref{fig:methodology:case-life} shows the life of a case. For the
-comparison, the scoped telemetry and configuration of each case
-were captured once into a fixed evidence collection, after the ingestion
-wait in Table~\ref{tab:methodology:parameters} and with the same
-selection rules for every case. It holds all bounded observations, not
-only those that support the key, and keeps source gaps explicit. The
-tools of all methods queried this collection, so no method gained from
-running later. A query that matched nothing returned a citable
-no-matches receipt. Diagnosis time therefore excludes live ingestion
-delay.
+Figure~\ref{fig:methodology:case-life} shows the steps for a case.
+After sending the workload, I allowed at least 15 minutes for
+telemetry to arrive and captured the scoped records and configuration
+before the fault was reset (D31). The capture included records
+within scope regardless of whether they supported the reference
+answer and recorded gaps in source coverage. The methods then
+queried that fixed collection. A later run saw the same capture
+and its recorded gaps. Diagnosis time measures the investigation
+after capture and excludes the ingestion wait.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-5-2-case-life.drawio.pdf}
-\caption[Life of a case]{Life of a case. Capture runs once against the live system and freezes the evidence. All three methods are then evaluated offline on the same collection. In Experiment~1, causes are scored without knowing the method (Section~\ref{sec:methodology:scoring}); Experiment~2 was scored by the engineer.}
+\caption[Life of an Experiment~1 case]{Experiment~1 case workflow.
+Evidence was captured once and used by all three methods. For
+Experiment~2, the faults and answer key came from the Norlys engineer
+and scoring was unblinded (Section~\ref{sec:methodology:scoring}).}
 \label{fig:methodology:case-life}
 \end{figure}
 
-A run stopped at a submitted result or at the first budget limit, and
-the complete tool and model-call record, final output and stopping reason
-were kept. No human hints were given, and no investigation changed the
-target state. All diagnoses were saved before scoring. The runner
-refused to start Experiment~2 if any version of the prompts, procedure,
-model or system context differed from Experiment~1.
+I provided the same case briefing at each repetition and no further
+hints during a run. A run ended with a valid diagnosis, a budget stop
+or an operational failure. The run record preserved the queries and
+evidence references, model usage, final output and stopping reason.
+Experiment~2 used the same prompts, tool definitions,
+baseline, selected model settings and system context as
+Experiment~1c, which held the e-10 capture from that environment.
+Section~\ref{sec:implementation:harness} describes how those versions
+were checked.
 
 \subsection{Security-View Comparison}
+\label{sec:methodology:security-views}
 
-RQ2 was answered from three parts, fixed in the evaluation protocol
-before the runs. The first is a security-view comparison on e-09 and
-e-10, the only Experiment~1 cases in which the decision of a security
-control is the decisive evidence. This follows from their answer keys,
-written before capture, and not from the Experiment~1 results. Each case
-was rerun under several views of the same captured evidence.
-\emph{Withheld} leaves out the control's source, as in the robustness
-variant. \texttt{ConnectionsOnly} shows the firewall connections and the
-Cloudflare requests without the action, rule and reason, and hides
-Cloudflare security events, whose presence is itself a decision.
-\texttt{WithDecision} is the view of Experiment~1.
-\texttt{WithDecisionAndSummary} adds a tool that counts firewall
-decisions per rule and time interval. Cloudflare has no summary tool, so
-this view exists only for e-10. This gave three views for e-09 and four
-for e-10, each repeated ten times, 70 runs in total.
+To test whether the security actions and rule details identified in
+Section~\ref{sec:requirements:analysis} helped the agent diagnose a
+failure, I varied which security evidence it could see.
+I specified the security-view comparison after scoring Experiment~1
+and before running any of the new views (D44). The original answer
+keys for e-09 and e-10 already identified a security decision as
+decisive evidence. I used the single agent with the selected model
+so that delegation would not also influence what evidence reached
+the decision maker (D45). Within each case, the agent received the
+same capture, with only the information available to it varied:
 
-Only the single agent with the chosen model was run, because RQ2 concerns
-the evidence and only the evidence should vary (decision D45). In the
-multi-agent system, delegation would also shape the effect of a view.
-In Experiment~1, both agent methods with the chosen model were correct on
-e-09 and e-10 in every full-evidence run, so there was no method
-difference for the views to explain. Hidden fields were removed before any
-filtering and from every tool. In \texttt{ConnectionsOnly}, evidence
-support was judged against the full records, and answers whose reasoning
-did not follow from what the agent could see were corrected by hand.
+\begin{itemize}
+    \item \emph{Withheld} hid the source associated with the fault,
+    as in the reduced-evidence variant.
+    \item \texttt{ConnectionsOnly} exposed firewall connection
+    records and Cloudflare request records while hiding the security
+    action and associated rule information. It also withheld
+    Cloudflare security events, whose presence would reveal that
+    a rule acted.
+    \item \texttt{WithDecision} exposed the security decision fields
+    and records. This was the standard view used in Experiments~1 and~2.
+    \item \texttt{WithDecisionAndSummary}, for e-10 only, also gave
+    the agent access to a tool that aggregates firewall decisions.
+\end{itemize}
 
-The second part reuses the scored Experiment~1 runs of e-09 and e-10 for
-all methods and models and describes which record kinds correct and
-incorrect answers cited. It was defined after Experiment~1 had been
-scored and is therefore descriptive. The third part checked the firewall
-summary. For the whole e-10 capture window, the summary function, a
-separate Python count over the captured files and a KQL query against the
-log workspace all found 56 firewall records, of which 35 were denied,
-with the same counts per interval (Appendix~\ref{app:sv:summary-check}).
-A difference between views can therefore not come from a counting error.
-The two cases are not pooled, because they concern different controls at
-different points of the path.
+Each view was repeated ten times, yielding 30 runs on e-09 and 40
+on e-10. The results are reported separately because the two cases
+involve different controls. I checked the firewall aggregate
+independently against a count of the captured records and a query of
+the log workspace for the same window
+(Appendix~\ref{app:sv:summary-check}).
+
+I also counted the types of evidence cited by jointly correct and
+other valid answers on the full-evidence e-09 and e-10 runs from
+Experiment~1. I defined this analysis after scoring that experiment
+(D44). The counts describe how the methods cited the available
+records, while the view comparison tested a change in what the
+single agent could see.
 
 \section{Outcome Measures and Analysis}
 \label{sec:methodology:measures}
 
-The measures implement F2--F4 and the distinctions in
-Section~\ref{sec:state-of-the-art:evaluation}. Every run returns one
-primary conclusion. Listing the correct cause among several incompatible
-possibilities does not receive credit. The suggested fix that a diagnosed
-fault must contain (Section~\ref{sec:design:investigators}) is recorded
-for operator context but is not scored, because remediation is outside
-the scope.
+The evaluation treats access to records, diagnosis quality and
+resource use as distinct questions. For diagnosis, I scored the
+primary conclusion of each valid answer. Correctness requires the
+answer to commit to the correct cause. The suggested fix was recorded
+for operator context (Section~\ref{sec:design:investigators}). Scoring
+covered the diagnosis because remediation was outside the study's scope.
 
 \subsection{Correctness, Evidence and Uncertainty}
 
-On fault cases, component and cause were scored separately as binary
-outcomes. A cause is correct when it explains the injected condition
-rather than only its symptom. An answer is \emph{jointly correct} when
-both are correct. Evidence support was scored with
-Table~\ref{tab:methodology:evidence}. References were first checked for
-existence and then against the decisive records in the key. Citing any
-one decisive record counts as supported.
+On fault cases, I scored the component and cause separately.
+To count as correct, the cause had to identify the injected condition
+that explained the symptom. An answer is \emph{jointly correct} when
+both component and cause are correct. Evidence support asks whether
+the cited records justify the conclusion and its stated uncertainty
+(Table~\ref{tab:methodology:evidence}).
 
 \begin{table}[htbp]
 \centering\small
@@ -414,53 +380,63 @@ avoiding false diagnoses. On reduced-evidence variants, an answer is
 names the right layer without claiming more than the remaining evidence
 shows. Unsupported fault or healthy assertions are counted.
 
-RQ1 was answered descriptively, not scored. For each hop the results
-report whether the captured sources held records and whether a link to
-the failing request rests on a shared identifier, is inferred from time
-and address, or was not observed. Link counts, path claims in individual
-answers and the failure kinds of wrong answers were not scored.
+For RQ1, I inspected which records were available along the request
+path and how those records could be linked, using a shared identifier
+where available and time and address otherwise. This descriptive
+assessment concerns what the captured evidence supported at each
+layer. The diagnostic scores apply to the stated cause and its cited
+evidence.
 
 \subsection{Scoring Procedure}
 \label{sec:methodology:scoring}
 
 \noindent\textbf{Experiment 1 and security views.}
-Scoring had an automatic and a manual part (decision D37). When the
-answers were exported, the component, the evidence support and the
-appropriateness for reduced evidence were filled in from the key. An
-answer naming a wrong component, or finding no fault in a fault case,
-was also marked as having a wrong cause. I then scored the
-remaining causes by hand on a blinded sheet that showed the case, the
-symptom, the answer and its cited records, but not the method or the
-model. While scoring, I read the answers and changed any
-pre-filled cell I disagreed with. The keys and
-rules were the same for every method and model.
+Scoring combined automatic checks against the key with my review of
+the answers (D37). The export pre-filled the component and evidence
+scores, along with appropriateness where a case withheld a source.
+Evidence was initially marked supported if a citation matched a
+decisive record in the key. A wrong component, or no fault found in a
+fault case, was also marked as a wrong cause.
+
+I scored the remaining causes by hand. The blinded material showed
+the case, symptom, answer and cited records, while withholding the
+method and model. I read every answer and changed pre-filled scores
+where I disagreed with them. For the \texttt{ConnectionsOnly} view I
+checked whether the answer followed from what the agent had seen,
+because the automatic check used the full retained records. I
+adjusted evidence scores where the hidden fields were needed to
+justify the conclusion. The same keys and scoring rules applied
+across methods and models.
 
 \noindent\textbf{Experiment 2.}
-Experiment~2 was scored against the engineer's key on its own scale of
-correct, partially correct and incorrect. This scoring was not blinded,
-and it rests on expert judgement rather than keyword rules. For n-03, a
-strict reading of the key would give partially correct, because no answer
-noted that the liveness probe still returned 200. The engineer judged the
-answers correct, because the fault lies in the Container App itself. His
-judgement is the primary score and the strict reading a sensitivity
-check (decision D51).
+Experiment~2 used the root-cause criteria and the engineer's
+three-point scale of correct, partially correct and incorrect.
+The key also described expected detection and alerting. Scoring
+covered the diagnosis after capture (D50). The assessment used
+unblinded expert judgement, with a stricter reading of the written
+key also reported where it changes the score (D51,
+Section~\ref{sec:results:exp2}). I report diagnostic outcomes alongside
+the scores so that an abstention remains distinguishable from
+an asserted wrong cause.
 
 \subsection{Consistency, Resource Use and Comparison}
 
-For method $m$ and fault case $i$, let $s_{mir}$ equal one when run $r$
-is supported-correct and zero otherwise. With $R_i$ repetitions, the case
-success fraction is
+The primary comparison in Experiment~1 uses the seven full-evidence
+fault cases. For method configuration $m$ and case $i$, let $s_{mir}$
+equal one when run $r$ is supported-correct and zero otherwise. With
+$R_{mi}$ scored repetitions, the case success fraction is
 \begin{equation}
 \label{eq:methodology:case-success}
-p_{mi}=\frac{1}{R_i}\sum_{r=1}^{R_i}s_{mir}.
+p_{mi}=\frac{1}{R_{mi}}\sum_{r=1}^{R_{mi}}s_{mir}.
 \end{equation}
-Timeouts and invalid outputs contribute zero. The method score is the
-mean over the $N$ fault cases, $\bar p_m=N^{-1}\sum_{i=1}^{N}p_{mi}$, so
-each case weighs the same. Comparison is paired by case, for example
-$\Delta_i=p_{\mathrm{multi},i}-p_{\mathrm{single},i}$, and results are
-also separated by fault family. Consistency is reported through the case
-fractions and the frequency of each outcome across repetitions. With seven fault cases, the analysis is descriptive, and repeated
-runs are not treated as independent incidents for significance tests.
+Timeouts and invalid outputs contributed zero. The primary baseline
+score used the first run for each variant. The second checked
+repeatability. I averaged $p_{mi}$ over the $N$ fault cases, so each
+case had equal weight in the method score
+$\bar p_m=N^{-1}\sum_{i=1}^{N}p_{mi}$. Comparisons matched methods by
+case. The case fractions and repeated outcomes show how consistent
+each method was. The analysis is descriptive because repeated runs
+measure variation on the same seven faults.
 
 Resource accounting recorded tokens, model and tool calls, elapsed time
 and budget stops per run, including retries and all agents. Cost was
@@ -478,43 +454,48 @@ tested configurations. Retained evidence removes live collection
 variability, and the live connector tests address that separately.
 
 \noindent\textbf{Measuring the intended outcome.}
-Keys written before capture and separate component, cause and evidence
-scores reduce the risk of rewarding plausible wording. A scripted fault
-can still be easier to recognise than a natural incident. The automatic
-part may miss a correct answer that cites evidence the key does not
-list, and the cause scores rest on the author's judgement. Blinding the
-method and model, reading every answer and recording each changed cell
-limit these risks in Experiment~1. The operator tests assess workflow and
-permissions, not usability or human decision quality.
+Answer keys written before capture and separate scores for component,
+cause and evidence reduce the risk of rewarding plausible wording.
+The automatic check can miss legitimate evidence outside the key. I
+reviewed the answers and recorded changes to the pre-filled scores,
+but the cause and evidence judgements still relied on my assessment.
+The operator tests cover workflow and permissions. They do not measure
+usability or operator decision quality.
+
+Operational descriptions can also reveal information about how a
+fault was set up. In e-09, the recorded WAF rule description named
+the thesis case and the affected path. The view that exposed the
+decision also exposed this description, so the comparison on that
+case cannot isolate the contribution of the action field from the
+contribution of the rule metadata.
 
 \noindent\textbf{Experiment 2.}
-Experiment~2 has specific threats. It has three cases, so one case
-changes the picture. It has no healthy case, so false diagnoses on
-unseen faults were not measured. Its scoring was not blinded and relied
-on the engineer's judgement on a key written in his own format, which
-differs from the Experiment~1 keys. The faults were hidden, so the
-injected state was not verified before capture. Above all, the collectors
-were frozen before the faults were known, and their coverage limited what
-any method could see. For example, the change query covered only the
-Container App and the capture window, and the firewall logs lacked the
-resolved destination address (Appendix~\ref{app:exp2:coverage}). A wrong
-or inconclusive answer may therefore reflect evidence coverage rather
-than reasoning. Only the chosen model ran, so nothing can be said about
-the other models on these faults (decision D30). Experiment~2 and e-10
-ran in the landing-zone environment, whereas the other Experiment~1 cases
-ran in the earlier environment. The request path, prompts and tools were
-the same, but the comparison also spans this change of environment.
+Experiment~2 tested three faults with the chosen model, so a change
+in one case can alter the ranking. Without healthy controls, this
+test gives no estimate of false diagnoses on independent cases.
+The unblinded expert scoring and different reference-answer
+format limit comparison with the Experiment~1 scores.
+The hidden injected state could not be checked
+before capture, and the frozen collectors limited what each method
+could see. For example, change records covered the Container App and
+capture window, and firewall application-rule logs omitted the
+resolved destination address (Appendix~\ref{app:exp2:coverage}).
+The assessment applies to faults under that evidence coverage.
+Most Experiment~1 cases also used a different Container Apps
+environment and entered through Azure directly. The comparison
+across experiments therefore spans a change in the environment and
+the route taken by the workload as well as a change in the fault
+designer.
 
 \noindent\textbf{Scope of the conclusions.}
-The study used one application path, one organisation and a selected
-set of faults. Uneven fault coverage, only two security-control faults
-and the low-traffic workload limit transfer to other systems. The
-security views were compared for one method and one model on two faults,
-so they show what the security decision and its summary added here, not
-which fields matter in general. Repetitions expose model variation
-within these cases but cannot compensate for missing fault families. The
-narrow margin in the model rule means that the chosen model is not shown
-to be better than the second candidate.
+The study used a selected set of faults on a low-traffic workload in
+one organisation. The security findings apply to two cases, one method
+and one model. The same Experiment~1 runs supplied the model ranking
+and the results for the selected model, so the latter represent
+performance on the model-selection cases. The candidates were
+limited by EU deployment eligibility. Experiment~2 supplies a separate
+test of the selected model, and its conclusions about the agent
+methods are limited to that model (D30).
 
 Reproduction requires the case descriptions, prompts, rules, tool
 contracts, run plans, keys and analysis code. Retained observations
@@ -524,14 +505,9 @@ identifies its case, evidence collection and method version.
 
 \section*{Summary}
 
-The thesis compared a rule-based baseline, a single agent and a
-multi-agent system under shared tools, evidence and budget. Pilots fixed
-the budget and repetitions, and a rule fixed in advance chose the model
-from the Experiment~1 results. Experiment~1 used faults I designed, alongside
-healthy controls and reduced-evidence variants, the
-security-view comparison varied only the security evidence, and
-Experiment~2 used three faults designed by a Norlys engineer. Answers
-were scored against reference answers for correctness, evidence support
-and appropriate uncertainty. The main threats to validity are the small
-number of cases, my role in designing the faults and the unblinded scoring of
-Experiment~2.
+The evaluation required a common way to query retained evidence,
+control its visibility, apply run limits and save diagnoses for
+scoring. Chapter~\ref{cha:design} explains how the system meets these
+needs while giving the operator read-only access to live evidence.
+Chapter~\ref{cha:results} reports the outcomes against the measures
+defined here.

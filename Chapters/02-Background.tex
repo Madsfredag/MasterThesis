@@ -1,26 +1,12 @@
 \chapter{Background}
 \label{cha:background}
 
-A failed request can pass through several systems before anyone sees an
-error. Understanding that failure requires knowledge of how the systems
-work together and evidence about what happened in each of them. This
-chapter introduces the concepts needed to follow the rest of the thesis.
-It is written for a reader who knows software development but not
-necessarily cloud operations or language models.
-
-The chapter first describes the path a request takes through a cloud
-application and the telemetry that each part of the path produces
-(Sections~\ref{sec:background:request-path}
-and~\ref{sec:background:observability}). It then explains how
-observations from different systems are connected
-(Section~\ref{sec:background:correlation}) and how security controls
-record their decisions (Section~\ref{sec:background:security-telemetry}).
-Section~\ref{sec:background:root-cause-analysis} defines faults and
-diagnosis and describes rule-based diagnosis.
-Sections~\ref{sec:background:llm} and~\ref{sec:background:agents}
-introduce large language models and agents built from them, and
-Section~\ref{sec:background:evaluation} explains the concepts used to
-compare diagnostic methods.
+Each component on a cloud request path sees only part of what happens
+to a request. To diagnose a failure, an investigator needs to know
+what each component records, how to connect its records to the
+affected request and which observations support a cause. This chapter
+explains those concepts and introduces the rule-based and LLM-based
+approaches used to investigate such failures.
 
 
 \section{Cloud Applications and the Request Path}
@@ -33,12 +19,6 @@ it reaches the code that handles it. This sequence of components is the
 Cloudflare, Azure Firewall, Azure infrastructure and the application
 \parencite[Background]{norlys_operations_agents}. These layers perform
 different tasks and therefore provide different views of a failure.
-
-They are operational layers rather than four isolated test systems. The
-selected use case places the application in a development landing zone,
-while its connectivity uses a shared production Cloudflare Tunnel connector
-and Azure firewalls. Section~\ref{sec:requirements:context} defines the
-resulting observation and change boundaries.
 
 \begin{figure}[htbp]
     \centering
@@ -244,13 +224,13 @@ rule a request matched \parencite{cloudflare2026waf}, and Azure Firewall
 logs record the action taken on each connection
 \parencite{microsoft2026firewallmonitor}.
 
-A recorded block can mean that a rule works as intended, that a
-misconfigured rule blocks legitimate traffic, or that an attack was
-correctly stopped. The action alone does not distinguish these cases. Its
-meaning depends on the source, the policy behind it and what is normally
-observed \parencite{lee2022sierra}. This thesis concerns the second case,
-misconfigured controls that disrupt legitimate requests. Attack detection
-is outside its scope (Section~\ref{sec:introduction:scope}).
+A block records what the control did. To decide whether it was a fault,
+an investigator also needs to know whether the traffic should have been
+allowed. For example, a denial may be expected for traffic to a
+restricted destination. The same action can indicate a misconfiguration
+when the affected traffic is legitimate. Studies such as SIERRA use
+properties of the source and its normal activity to interpret security
+events in context \parencite{lee2022sierra}.
 
 \noindent\textbf{Features and levels of detail.} A \emph{feature} is a
 property used to describe an observation for analysis. It can come
@@ -260,13 +240,11 @@ minutes gives a \emph{derived feature}. SIERRA uses such counts of events
 and source addresses over fixed periods to analyse security logs
 \parencite{lee2022sierra}. A count shows how often traffic was blocked,
 but explaining why requires the individual entries and the rules.
-Firewall telemetry can therefore be presented at different levels: only
-the connections that took place, the connections with the decision and
-the rule that made it, or these together with summaries such as denied
-connections per destination. More detail can make the relevant fact
-easier to find but adds text that a reader, human or machine, must
-process. Which level helps diagnosis is an empirical question, and RQ2
-examines it.
+Firewall telemetry can therefore expose connection records alone, add
+the decision and the rule that made it, or provide summaries such as denied
+connections per destination. More detail can expose the relevant
+decision, while a summary can reduce how many records an investigator
+needs to inspect. Both depend on which traffic the source recorded.
 
 Features can also mislead. A model can learn a particular IP address range
 instead of behaviour associated with attacks \parencite{arp2022dosdonts},
@@ -349,12 +327,12 @@ resolution error, the storage address in the configuration is suspect.
 Because the rules are explicit, the procedure can explain a conclusion by
 showing which rules fired \parencite{hayesroth1985rulebased}.
 
-Given the same evidence, a fixed procedure reaches the same conclusion
-every time and needs no language model. It can only recognise what its
-authors anticipated, however \parencite[Section~6]{sumers2024coala}. A
-fault that no rule describes may lead to no conclusion or to a wrong one.
-This thesis uses a rule-based procedure as the reference point for the
-LLM-based methods, given the same evidence.
+A fixed procedure needs no language model. If the checks return the
+same observations on another run, the same rules lead to the same
+conclusion. A procedure can recognise only the conditions it was
+written to handle \parencite[Section~6]{sumers2024coala}. An unfamiliar
+fault may therefore lead to an inconclusive answer or an incorrect
+diagnosis.
 
 
 \section{Large Language Models}
@@ -486,53 +464,30 @@ improves a diagnosis therefore has to be measured.
 \section{Evaluating Diagnostic Methods}
 \label{sec:background:evaluation}
 
-Comparing diagnostic methods requires knowing the right answer, giving
-every method the same task and measuring the results in the same way.
-This section introduces the concepts. Section~\ref{sec:state-of-the-art:evaluation}
-reviews how diagnostic agents have been evaluated, and
-Chapter~\ref{cha:methodology} defines the measures used in this thesis.
+An evaluation needs a way to establish what caused the failure.
+Chaos engineering deliberately introduces faults and observes their
+effects \parencite{basiri2016chaos}. In a diagnostic test, the known
+fault can anchor a \emph{reference answer} once its effect has been
+verified. Capturing the evidence at a fixed time also lets methods work
+from the same observations despite differences in when telemetry arrives
+or expires (Section~\ref{sec:background:observability}).
 
-\noindent\textbf{Controlled faults and recorded evidence.} Real incidents
-are rare and their true cause is often uncertain. Chaos engineering
-instead injects realistic failures into a system deliberately and observes
-the effect \parencite{basiri2016chaos}. This thesis borrows the idea to
-create test cases. When a fault is injected on purpose, it can be written
-down as a \emph{reference answer} before any method runs, once the
-experiment has confirmed that the change caused the expected symptoms.
-Because telemetry arrives late and expires
-(Section~\ref{sec:background:observability}), two methods that query the
-live system at different times may see different records. Recording the
-evidence once and giving every method the same recording removes this
-difference.
+Repeated runs show how consistently a method reaches a conclusion
+when the task and evidence are held fixed. A test set also needs
+\emph{healthy cases}, in which the system is operating as expected.
+These cases expose a different kind of diagnostic error. A method that
+asserts a fault in a healthy case has made a \emph{false diagnosis}.
 
-\noindent\textbf{Repetition, separate measures and healthy cases.} Because
-LLM output varies between calls, each case must be run several times.
-Agreement across runs is called \emph{consistency}. A diagnostic result
-also has several properties that should be reported separately: whether
-it is correct, whether its cited records support it, whether the method
-produced an answer at all, and how much time and cost it used. A method
-can complete every run and still be wrong, and a well-written explanation
-can cite nothing that supports it. Finally, if every case contains a
-fault, a method that always names some cause is never penalised for
-inventing one. Cases with no fault, \emph{healthy cases}, show whether a
-method recognises normal behaviour. Naming a fault in a healthy case is a
-\emph{false diagnosis}.
-
-\noindent\textbf{Validity.} \textcite{wohlin2012experimentation} group
-threats to an experiment into conclusion, internal, construct and
-external validity. Two threats are especially relevant here. A scorer who
-knows which method produced an answer may be influenced by it, which
-\emph{blinding} reduces. And when the same person designs the faults and
-the methods, the methods may fit those faults better than faults designed
-by someone else. RQ4 addresses this by repeating the comparison on
-previously unseen faults designed independently at Norlys.
+How cases and scores are produced affects what a comparison can show
+\parencite{wohlin2012experimentation}. \emph{Blinding} can reduce a
+scorer's bias by withholding the identity of the method that produced
+an answer. Independently designed cases can test whether a method
+works on faults beyond those considered during its development.
 
 \section*{Summary}
 
-The request path crosses layers that each record only part of a failure,
-with delays, gaps and few shared identifiers. A diagnosis must connect a
-symptom to a fault and show the records that support it. A rule-based
-procedure does this with fixed rules, while LLM agents choose their own
-evidence through tool calls, alone or as several cooperating agents.
-Chapter~\ref{cha:state-of-the-art} examines what research has found about
-these methods and how they have been evaluated.
+Connecting a request to records from several layers establishes what
+was observed along the path. Explaining the failure also requires a
+cause that fits those records. Chapter~\ref{cha:state-of-the-art}
+examines how previous studies have made these links, tested diagnostic
+explanations and compared the methods that produced them.

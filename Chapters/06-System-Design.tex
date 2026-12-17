@@ -1,19 +1,18 @@
 \chapter{System Design}
 \label{cha:design}
 
-An operational investigator needs access to enough information to explain
-a failure, but that access should not give its conclusions authority to
-change the environment. It must also expose how an answer was reached
-without making the operator reconstruct the investigation from raw logs.
-The central design problem is therefore to connect evidence collection,
-diagnostic reasoning and operator decisions while keeping their
-responsibilities distinct.
+The design brings together two needs. The Norlys requirements in
+Chapter~\ref{cha:requirements} call for read-only access to scoped
+telemetry and diagnoses an operator can check. The evaluation in
+Chapter~\ref{cha:methodology} requires the three methods to work from the
+same captured evidence under common limits. Both needs are served by a
+shared evidence gateway, which gives each method the same interface to
+live or retained observations.
 
-The system separates the application being investigated from the
-investigation workflow. A common evidence interface supports three
-diagnostic strategies. This chapter specifies the component boundaries,
-data contracts, investigation process and operator interface that realise
-the requirements in Chapter~\ref{cha:requirements}.
+The test application runs separately from the investigation host, and
+the fault harness sits outside the investigator. This chapter explains
+those boundaries, the evidence and diagnosis formats, and how the
+three strategies use the shared tools.
 
 \section{Architecture and Component Boundaries}
 \label{sec:design:architecture}
@@ -80,9 +79,9 @@ against faults confined to the test API, but not an outage of an entire
 shared hosting environment. Experiments affecting that wider environment
 therefore require the investigation controls to be hosted outside the
 affected resource boundary. Shared production firewalls and tunnel
-connectors remain observation sources for the investigator. The temporary
-case rules described in Section~\ref{sec:requirements:context} are applied
-and removed by the fault harness, never by the investigator.
+connectors remain observation sources for the investigator. The
+fault-injection boundary in Section~\ref{sec:requirements:context}
+applies to a separate harness and to authorised manual changes.
 
 \section{Evidence Access and Data Contracts}
 \label{sec:design:evidence}
@@ -171,8 +170,8 @@ This allows each strategy to choose its own queries over the same
 available evidence, as required by
 Section~\ref{sec:methodology:procedure}.
 
-The three security-evidence views in
-Section~\ref{sec:methodology:procedure} are enforced by a projection at
+The security-evidence views in
+Section~\ref{sec:methodology:security-views} are enforced by a projection at
 this boundary. The projection defines which fields and summaries each
 tool can expose. It also applies to configuration context, record-detail
 lookups and error messages. A removed rule field must not remain available
@@ -194,9 +193,8 @@ application. Azure Blob Storage supports such conditional writes
 \parencite{microsoft2026blobconcurrency}. Checksums detect accidental
 changes but do not replace access control.
 
-The evidence repository is separate from the evaluation reference store.
-Fault labels, injection commands and expected answers are not present in
-the investigator's container, configuration or storage permissions.
+Case definitions, injection commands and scoring keys are kept
+outside the evidence presented to the investigator.
 Retention and deletion apply to retained evidence as well as the original
 monitoring data. Exporting a collection does not create permission to
 retain it indefinitely.
@@ -317,8 +315,11 @@ first asks whether the application recorded requests to the endpoint. If
 it did, the error and latency branches search for the cause inside the
 application, its dependencies and the container platform. If it did not,
 the path branch works outward through the revision, Cloudflare rules,
-the inbound firewall decision and the edge. Seven conclusions are
-inconclusive by design, for example when the firewall decision is hidden.
+the inbound firewall decision and the edge. For example, the inbound
+firewall check looks for a denial in the investigation window on the
+connector's traffic to the application. When the evidence shows only
+an attempt and the action is hidden, the check returns unknown.
+Seven conclusions are inconclusive by design.
 Each check is answered once, and its answer is reused if a later step
 asks it again. Appendix~\ref{app:design} gives the complete procedure,
 its thresholds and the full graph.
@@ -443,16 +444,11 @@ handling of function calls through the Responses API
 operation. The application remains responsible for deciding whether that
 operation can run.
 
-The design is model-agnostic. Both agent methods reach the model only
-through one model-client interface, so changing the model changes a
-configuration value, not the investigation logic. The final model,
-\texttt{gpt-6.1-sol-eu}, was chosen in two steps. Requirement N2 and the
-other eligibility requirements reduced the Azure catalogue to five
-EU-hosted candidates. A rule fixed before Experiment~1 then chose the
-candidate with the best mean supported-correct score over the two agent
-methods. Section~\ref{sec:methodology:comparison} describes the rule, and
-Appendix~\ref{app:pilots} gives the funnel and the pilot results. The
-same model and settings were used for every agent run after Experiment~1.
+Both agent methods use one model-client interface. The application
+logic is shared across models, while provider adapters handle
+differences in message and tool-call formats. This permits the model
+comparison in Section~\ref{sec:methodology:pilots} without changing
+how each strategy investigates.
 
 Conversation state is managed by the application, with provider-side
 response storage disabled where supported. This permits a fresh context
@@ -531,30 +527,24 @@ The fault harness is outside the investigator. It injects and resets
 authorised faults, mostly through allow-listed settings in the deployment
 pipeline (Appendix~\ref{app:decision-log}, D12), sends the test workload
 and captures the case. It exposes no injection tool to the investigator.
-Case identifiers are short neutral codes, and fault names do not appear
-in agent-visible logs, resource labels or symptom descriptions.
+Case identifiers are short neutral codes, and descriptive case names are
+omitted from the investigation brief.
 
-The evaluation runner creates a fresh investigation for each scheduled
-method, model and repetition over the same captured case. The plan
-records the case, evidence view, strategy, prompt and rule versions,
-model and limits, with version hashes, so a configuration change
-produces a different plan. For scoring, the runner exports the answers
-under random labels, which hides the method and model without removing
-the evidence references. Live retrieval checks that records can be
-fetched and scoped, while retained evidence gives a stable comparison.
-The design thus keeps evidence access and diagnostic organisation
-separately inspectable and gives the investigator no authority to change
-the test environment.
+The evaluation runner starts a fresh investigation for each
+scheduled method, model and repetition. It binds the conditions
+defined in Chapter~\ref{cha:methodology} to a recorded set of cases,
+versions and limits. It also exports answers for scoring with their
+evidence references intact. The implementation of version checks,
+replay and blinding is described in
+Section~\ref{sec:implementation:harness}.
 
 
 \section*{Summary}
 
-The design gave all three methods the same read-only tools, budget and
-diagnosis format, so that only the organisation of the investigation
-differed. Tools returned explicit outcomes, such as no matches, partial
-results and access denial, and diagnoses referred to retained
-observations by identifier. Correlation and security features made the request path
-and the firewall decisions readable. Models were reached through an EU
-deployment, and the fault harness and evaluation runner stayed outside
-the investigator. Chapter~\ref{cha:implementation} describes how this
-design was built.
+The shared gateway supports live investigations and repeatable
+comparisons on captured evidence. It preserves evidence identifiers,
+the basis of request-path links and the scope of security records.
+The methods use a common diagnosis format and run limits, with
+separate logic for deciding which evidence to query and what to
+conclude. Chapter~\ref{cha:implementation} describes how these
+responsibilities were implemented.

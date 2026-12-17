@@ -28,17 +28,19 @@ configuration was available but no method used it to reach a supported
 conclusion, and in Experiment~2 the deciding evidence lay outside the
 capture.
 
-\noindent\textbf{RQ2.} For the two security faults studied, the single
-agent reached a supported-correct diagnosis in 0 of 20 runs in the
-connections-only view and in 20 of 20 runs in the decision-only view.
-The decision records showed which control stopped the traffic and why.
+\noindent\textbf{RQ2.} In each of the two security cases, the single
+agent reached a supported-correct diagnosis in 0 of 10 runs in the
+connections-only view and 10 of 10 when the decisions and associated
+rule information were visible. Those records identified the control
+that stopped the traffic.
 
 \noindent\textbf{RQ3.} On the faults I designed, both agent methods
 reached a mean supported-correct score of 0.57 against 0.29 for the
 rule-based procedure, which succeeded only where a control recorded an
-explicit block or deny. With the chosen model, the multi-agent system was
-never more accurate than the single agent, while it used about twice the
-input tokens and three times the run time. No method asserted a fault on
+explicit block or deny. With the chosen model, the agent methods tied
+on supported-correct diagnoses. The multi-agent system used about twice
+the input tokens and had a median runtime almost three times as long.
+No method asserted a fault on
 a healthy control with the chosen model, but two of the other models
 did. The model affected the scores more than the agent organisation, and
 the chosen model led the next model by one supported-correct diagnosis.
@@ -68,21 +70,15 @@ limited all methods more than the choice between one and several agents.
 The thesis made five contributions, described in
 Section~\ref{sec:introduction:contributions}:
 \begin{itemize}
-    \item a controlled comparison of a rule-based procedure, a single
-    agent and a multi-agent system on a real Cloudflare-to-Azure path,
-    with shared evidence, tools and budget,
-    \item evidence that, under matched conditions, a multi-agent system
-    added cost but no accuracy over a single agent with the chosen model,
-    and that the faults every method missed left few or no failed request
-    records,
-    \item evidence that security telemetry must expose the decision of
-    the control to support a diagnosis,
-    \item an external check on three faults designed independently at
-    Norlys, in which the agents abstained where the rule-based procedure
-    was wrong,
-    \item a documented process, from literature review through pilots,
-    model selection and two experiments, with a decision log that links
-    each choice to its evidence.
+    \item a prototype for linking evidence and diagnosing failures on a
+    real Cloudflare-to-Azure path,
+    \item a comparison of the evidence available with and without the
+    security decisions for two faults,
+    \item a controlled comparison of three diagnostic methods and five
+    candidate models,
+    \item a follow-up test on faults designed independently at Norlys,
+    \item a documented evaluation process with versioned configurations
+    and a decision log.
 \end{itemize}
 
 \section{Future Work}
