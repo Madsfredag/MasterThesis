@@ -2,10 +2,7 @@
 \label{cha:implementation}
 
 This chapter describes the prototype I built to realise the
-design in Chapter~\ref{cha:design}. It reports what the code does, not what
-it was meant to do. Where the build differed from the design, the
-difference is stated with its decision in
-Appendix~\ref{app:decision-log}. Table~\ref{tab:implementation:map} maps
+design in Chapter~\ref{cha:design}. Table~\ref{tab:implementation:map} maps
 each part to its module and to the requirements in
 Chapter~\ref{cha:requirements}. The full traceability is in
 Appendix~\ref{app:design}, Table~\ref{tab:app:design:trace}. Two
@@ -77,8 +74,8 @@ request ran the tests and built the Bicep files. A merge tagged the next
 version, built the image with the same tag and deployed the test
 application, so the version shown by its health endpoint was the git tag.
 A separate settings workflow applied allow-listed overrides to the test
-application, and this was how faults were injected (D12). The host had its
-own workflow. The firewall and Cloudflare were shared Norlys resources and
+application for fault injection. The host had its own workflow.
+The firewall and Cloudflare were shared Norlys resources and
 were not deployed by the project. The runner ran on my machine
 and used the same storage and model account as the host.
 
@@ -151,13 +148,13 @@ investigator was written to the evidence ledger with the actor that first
 saw it. When a query found nothing, the gateway returned a receipt with a
 deterministic ID, for example \texttt{fw.no\_matches:} followed by a hash of
 the query. The receipt could be cited like a record. It was added after
-pilot-2 showed that answers had nothing to cite for an absence (D36).
+pilot-2 showed that answers had nothing to cite for an absence.
 
 Firewall evidence was extended late. The firewall first exposed only
 network-rule logs. Experiment~1 case e-10 showed that traffic from the
 Cloudflare connector passed the firewall as an application rule, whose
 logs carry the host name but no destination address. Application-rule
-logs were then added for all methods alike (D41).
+logs were then added for all methods alike.
 
 Listing~\ref{lst:implementation:gateway} shows the core of the gateway.
 Hidden fields are removed before any filter or text search runs, and an
@@ -208,8 +205,9 @@ Container App, Log Analytics Reader on the workspace, Cognitive Services
 User on the model account, Storage Blob Data Contributor on the artefact
 container and AcrPull on the registry. One role was broader than needed.
 The Activity Log was read for the subscription and filtered to the app in
-code, so the identity had Monitoring Reader at subscription scope. Faults
-were injected by a separate pipeline, never by the investigators (D12).
+code, so the identity had Monitoring Reader at subscription scope.
+Faults were injected through the separate settings workflow or by
+authorised staff.
 
 \section{Security Views}
 \label{sec:implementation:views}
@@ -241,7 +239,7 @@ names, faults or reference answers.
 
 \paragraph{Rule-based baseline.} The baseline used the written
 procedure, stored as data and frozen as version 2026-11-19.1 with a SHA-256
-hash (D21). It had 23 steps over 17 distinct checks and 22 conclusions.
+hash. It had 23 steps over 17 distinct checks and 22 conclusions.
 Each check returned true, false or unknown and branched on the result. The
 procedure was checked for cycles when loaded. Thresholds were fixed
 settings, for example three failed health probes per hour as normal, one
@@ -287,9 +285,10 @@ follow instructions found in them.
 
 \paragraph{Multi-agent.} The multi-agent method had an orchestrator and
 one specialist per connected evidence source, so up to four specialists,
-as designed in Section~\ref{sec:design:investigators} (D11). The orchestrator could ask a specialist a
-question and trace a request, but could not fetch evidence itself. A
-specialist was created at its first question and kept its conversation
+as designed in Section~\ref{sec:design:investigators}. The orchestrator
+could ask a specialist a question and trace a request. The specialists
+handled retrieval of source records. A specialist was created at its
+first question and kept its conversation
 for later questions. It could fetch only from its own source and answered
 through \texttt{submit\_finding} with \texttt{FaultHere},
 \texttt{NoFaultSeen} or \texttt{CannotTell}, a summary, observations with
@@ -345,7 +344,7 @@ started after it was reached. The time limit was also a cancellation
 token, so it stopped a slow query as well as a slow model. The code
 defaults were lower. The experiment plans set 60 tool calls, 45 model
 calls, 800,000 input tokens, 60,000 output tokens and 10 minutes, the
-values fixed from pilot-2 (D33, Table~\ref{tab:app:pilots:budget}). A run
+values fixed from pilot-2 (Table~\ref{tab:app:pilots:budget}). A run
 ended as \texttt{Finished}, \texttt{BudgetExhausted}, \texttt{ModelError}
 or \texttt{InvalidDiagnosis}.
 
@@ -353,9 +352,9 @@ or \texttt{InvalidDiagnosis}.
 \label{sec:implementation:harness}
 
 \paragraph{Cases.} The \texttt{run-case} command coordinated the
-workload, capture and reset and could resume after an interruption
-(D31). It used the settings pipeline for allow-listed application
-changes and paused for manual changes (D12). The command applied any
+workload, capture and reset and could resume after an interruption.
+It used the settings pipeline for allow-listed application
+changes and paused for manual changes. The command applied any
 ARM state checks and request checks specified in the case definition.
 For Experiment~2, the Norlys engineer made and reverted the changes
 manually, and the blind case definitions had no ARM state checks.

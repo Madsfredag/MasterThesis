@@ -26,7 +26,7 @@ or an operational failure.
 Three pilots were run on the development cases d-01 to d-05 before
 Experiment~1. They checked that every candidate model could finish a run
 and set the budget and the number of repetitions. They did not choose the
-model (Appendix~\ref{app:decision-log}, D32). The runs are listed in
+model. The runs are listed in
 Table~\ref{tab:app:pilots:pilots}.
 
 Pilot~1 had 160 runs and found two faults in the harness. All 30
@@ -44,7 +44,7 @@ added after pilot~3.
 
 The budget was set from pilot~2: the highest value used in a finished
 run, multiplied by 1.5 and rounded up, but no higher than the pilot~2
-limit (D33). This gave 60 tool calls, 45 model calls, 800\,000 input
+limit. This gave 60 tool calls, 45 model calls, 800\,000 input
 tokens, 60\,000 output tokens and 10 minutes per run. Three limits were
 capped by the pilot~2 limit: tool calls (70 to 60), model calls (70 to 45)
 and input tokens (1.17 million to 800\,000). The agent methods were
@@ -64,7 +64,7 @@ Table~\ref{tab:app:pilots:funnel}. Each candidate ran both agent methods
 on all 13 Experiment~1 variants with three repetitions. Together with 26
 rule-based runs, this gave 416 runs. They were run in three plans: 288
 runs in plan 1a, and 64 runs each in plan 1b, which held e-09, and plan
-1c, which held e-10 in a different landing zone (D40). Of the 416 runs,
+1c, which held e-10 in a different landing zone. Of the 416 runs,
 402 finished, 11 stopped on the budget and 3 gave an invalid diagnosis.
 The selection was therefore made on the same Experiment~1 runs that are
 reported in Section~\ref{sec:results:exp1}, and the results for the
@@ -92,9 +92,10 @@ mistral-large-3-eu & 0.48 & 0.33 & 0.40 & 0.52 & 0.0869 & 1/6, 2/6 \\
 \end{tabular}
 \end{table}
 
-The model rule was fixed before the runs (D26). It ranks by the combined
-score and breaks ties by evidence support, then cost and then time. Under
-this rule gpt-6.1-sol-eu was chosen with a combined score of 0.57 (D43).
+The rule fixed before Experiment~1 ranked models by the combined
+score and broke ties by evidence support, cost and time, in that order
+(Section~\ref{sec:methodology:pilots}). Under this rule gpt-6.1-sol-eu
+was chosen with a combined score of 0.57.
 Across the two agent methods, gpt-6.1-sol-eu achieved 24 supported-correct
 diagnoses in 42 full-evidence fault runs, compared with 23 for
 deepseek-v4-flash-eu. The margin was one diagnosis, equivalent to
@@ -192,7 +193,7 @@ and the console log of the restarts. For e-06 they were the exceptions
 and the failed dependency calls to the table \texttt{itemz}. Under the
 scoring rule for e-06, an answer had to name \texttt{itemz} or the
 table-name setting, and a generic missing-table answer did not count as
-the right cause (D42). For e-09 the decisive records were the Cloudflare
+the right cause. For e-09 the decisive records were the Cloudflare
 security event and the request with the block action, and for e-10 the
 firewall application-rule records with the deny action. The rule-based
 procedure was supported-correct only on e-09 and e-10, the two cases in
@@ -415,12 +416,12 @@ allows.
 
 In Experiment~2 a Norlys engineer designed and injected three faults
 without revealing them to me. I ran all methods on
-the captured evidence before receiving the key (D47). Each case had two
+the captured evidence before receiving the key. Each case had two
 rule-based runs and three runs of each agent method, all with
 gpt-6.1-sol-eu. All 24 runs finished on the first attempt. There was no
 healthy case. The scoring compared each answer with the key and could not
 be blinded to the method. Detection and alerting were outside the scope
-of the scoring (D50). The cases are described in
+of the scoring. The cases are described in
 Table~\ref{tab:app:exp2:cases}. In short, n-01 was a tunnel route that
 sent requests to a path where the origin answered 404, n-02 was a DNS
 record that pointed to the wrong address (10.224.200.21 instead of
@@ -456,7 +457,7 @@ that selected the document schema. Read strictly, the key also expected
 the answer to note that the liveness probe still returned 200. No run
 mentioned this. The engineer read a multi-agent answer and judged it
 correct, because the fault was placed in the Container App itself. The
-thesis uses this judgement as the primary score (D51). Under the strict
+thesis uses this judgement as the primary score. Under the strict
 reading, all eight runs are partly correct and the order of the methods
 does not change.
 

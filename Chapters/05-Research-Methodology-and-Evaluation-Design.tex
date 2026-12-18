@@ -37,18 +37,17 @@ its observations to the research questions.
   flow/.style={->, >=stealth, thick}]
 \node[proc] (prep) at (0,0)
   {\textbf{Model shortlist and pilots}\\
-   Five candidate models\\Shared run limits (D18, D33)};
+   Five candidate models\\Shared run limits};
 \node[proc] (exp1) at (0,-1.85)
   {\textbf{Experiment~1 (RQ1, RQ3)}\\
-   Compare the methods and select one model from the results (D43)};
+   Compare the methods and select one model from the results};
 \node[proc] (sv) at (-2.85,-4.05)
   {\textbf{Security views (RQ2)}\\
    Vary the evidence for the single agent\\
-   on two security cases (D44, D45)};
+   on two security cases};
 \node[proc] (exp2) at (2.85,-4.05)
   {\textbf{Experiment~2 (RQ4)}\\
-   Use the frozen methods on three independently designed faults
-   (D47)};
+   Use the frozen methods on three independently designed faults};
 \draw[flow] (prep) -- (exp1);
 \draw[thick] (exp1.south) -- (0,-2.95);
 \draw[flow] (0,-2.95) -| (sv.north);
@@ -56,8 +55,7 @@ its observations to the research questions.
 \end{tikzpicture}
 \caption[Dependencies between the experiments]{Experiment~1 used the
 shortlist and settings checked in the pilots. Both follow-up tests used
-the selected model. The decision numbers refer to
-Appendix~\ref{app:decision-log}.}
+the selected model.}
 \label{fig:methodology:process}
 \end{figure}
 
@@ -85,10 +83,10 @@ RQ4 & Repeat the method comparison on independently designed faults with the cho
 
 I used a rule-based procedure as the baseline for model-directed
 investigation. It followed the written troubleshooting procedure I
-developed using development cases and thresholds based on live data
-(D21). The single agent chose the investigation steps in one model
+developed using development cases and thresholds based on live data.
+The single agent chose the investigation steps in one model
 conversation. In the multi-agent method, a coordinator delegated
-questions to source specialists and combined their findings (D11).
+questions to source specialists and combined their findings.
 The comparison tests those two agent arrangements, including their
 different roles and communication, under a common run budget.
 Section~\ref{sec:design:investigators} explains how the three methods
@@ -125,7 +123,7 @@ in that pilot, I used the second to set the budget. The rule multiplied
 the highest use observed among finished agent runs by 1.5, rounded it
 and capped it at the second pilot's limit. The second pilot also
 informed the number of repetitions from estimated runtime and
-baseline repeatability (D32, D33). The third checked the revised setup
+baseline repeatability. The third checked the revised setup
 under the final limits. All five candidates met the pilot eligibility
 criterion by completing at least one run with each agent method.
 Experiment~1 used separate cases for the scored comparison.
@@ -151,7 +149,7 @@ Run order & Interleaved and randomised within repetitions using a recorded seed 
 
 \noindent\textbf{Model rule.}
 Each candidate ran with both agent methods on every Experiment~1 case
-variant. I set the selection rule before Experiment~1 (D26).
+variant. I set the selection rule before Experiment~1.
 It ranked candidates by mean supported-correct score across both
 agent methods on the fault cases
 (Section~\ref{sec:methodology:measures}). Ties were resolved in order
@@ -198,17 +196,18 @@ the test endpoint. Five cases exercised faults in the application,
 its dependencies or the hosting environment (e-03, e-05 to e-08).
 Two exercised a security control (e-09 and e-10). I dropped a planned
 CPU and memory case (e-04) before capture because reducing the limits
-produced no measurable slowdown in the workload (D39).
+produced no measurable slowdown in the workload.
 
 I sent requests directly to the Azure endpoint for the first seven
 cases. The two security cases used the Cloudflare hostname. For e-09,
 the application was still in the earlier Container Apps environment
 and a WAF rule at Cloudflare blocked the test endpoint. For e-10,
-the application ran in a second environment and the hub firewall
-recorded default denials for the connector's traffic while the
-applicable allow rule was absent. The Norlys network team handled
-the temporary firewall change. Both authorised changes were
-reverted after capture (D35, D40, D41).
+the application was moved to a second environment to avoid affecting
+the telemetry collector that shared its original ingress address.
+The hub firewall recorded default denials for the
+connector's traffic while the applicable allow rule was absent.
+The Norlys network team handled the temporary firewall change.
+Both authorised changes were reverted after capture.
 
 In four variants I withheld the source with the decisive evidence
 from an existing capture. These were e-06 without application
@@ -227,7 +226,7 @@ capture.
 
 \noindent\textbf{Experiment 2.}
 A Norlys engineer designed and injected three faults in the same
-environment as e-10 (D47). He supplied the case identifier and symptom.
+environment as e-10. He supplied the case identifier and symptom.
 I captured each case and ran all three methods before the next fault
 was injected. For each case, I received the fault description and the
 engineer's key after the runs had been saved. Since the fault itself
@@ -260,9 +259,10 @@ methods are listed in Table~\ref{tab:requirements:summary}.
 Figure~\ref{fig:methodology:case-life} shows the steps for a case.
 After sending the workload, I allowed at least 15 minutes for
 telemetry to arrive and captured the scoped records and configuration
-before the fault was reset (D31). The capture included records
-within scope regardless of whether they supported the reference
-answer and recorded gaps in source coverage. The methods then
+before the fault was reset so that the configuration snapshot
+reflected the fault state. The capture included records within
+scope regardless of whether they supported the reference answer and
+recorded gaps in source coverage. The methods then
 queried that fixed collection. A later run saw the same capture
 and its recorded gaps. Diagnosis time measures the investigation
 after capture and excludes the ingestion wait.
@@ -294,12 +294,11 @@ To test whether the security actions and rule details identified in
 Section~\ref{sec:requirements:analysis} helped the agent diagnose a
 failure, I varied which security evidence it could see.
 I specified the security-view comparison after scoring Experiment~1
-and before running any of the new views (D44). The original answer
+and before running any of the new views. The original answer
 keys for e-09 and e-10 already identified a security decision as
 decisive evidence. I used the single agent with the selected model
-so that delegation would not also influence what evidence reached
-the decision maker (D45). Within each case, the agent received the
-same capture, with only the information available to it varied:
+because it examines the available records directly. The views used
+the same capture for each case and controlled what the agent could see:
 
 \begin{itemize}
     \item \emph{Withheld} hid the source associated with the fault,
@@ -324,8 +323,8 @@ the log workspace for the same window
 
 I also counted the types of evidence cited by jointly correct and
 other valid answers on the full-evidence e-09 and e-10 runs from
-Experiment~1. I defined this analysis after scoring that experiment
-(D44). The counts describe how the methods cited the available
+Experiment~1.
+The counts describe how the methods cited the available
 records, while the view comparison tested a change in what the
 single agent could see.
 
@@ -392,7 +391,7 @@ evidence.
 
 \noindent\textbf{Experiment 1 and security views.}
 Scoring combined automatic checks against the key with my review of
-the answers (D37). The export pre-filled the component and evidence
+the answers. The export pre-filled the component and evidence
 scores, along with appropriateness where a case withheld a source.
 Evidence was initially marked supported if a citation matched a
 decisive record in the key. A wrong component, or no fault found in a
@@ -412,10 +411,10 @@ across methods and models.
 Experiment~2 used the root-cause criteria and the engineer's
 three-point scale of correct, partially correct and incorrect.
 The key also described expected detection and alerting. Scoring
-covered the diagnosis after capture (D50). The assessment used
+covered the diagnosis after capture. The assessment used
 unblinded expert judgement, with a stricter reading of the written
-key also reported where it changes the score (D51,
-Section~\ref{sec:results:exp2}). I report diagnostic outcomes alongside
+key also reported where it changes the score
+(Section~\ref{sec:results:exp2}). I report diagnostic outcomes alongside
 the scores so that an abstention remains distinguishable from
 an asserted wrong cause.
 
@@ -495,7 +494,7 @@ and the results for the selected model, so the latter represent
 performance on the model-selection cases. The candidates were
 limited by EU deployment eligibility. Experiment~2 supplies a separate
 test of the selected model, and its conclusions about the agent
-methods are limited to that model (D30).
+methods are limited to that model.
 
 Reproduction requires the case descriptions, prompts, rules, tool
 contracts, run plans, keys and analysis code. Retained observations

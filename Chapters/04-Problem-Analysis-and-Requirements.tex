@@ -42,8 +42,7 @@ The \emph{change boundary} limits fault injection to the test
 Container App, its storage and the test hostname. Norlys authorised
 temporary exceptions for two security cases on shared controls, with
 scope limited to test traffic and a return to the authorised
-configuration after capture
-(Appendix~\ref{app:decision-log}, D35, D40).
+configuration after capture.
 Section~\ref{sec:methodology:cases} describes how those cases were
 included in the evaluation.
 
@@ -215,13 +214,13 @@ records shall remain available when a fault makes the test API
 unavailable.
 
 \noindent\textbf{N2: Controlled disclosure and retention.}
-Queries, model inputs and retained records shall contain only the
-information needed for the investigation. Model inference shall take
-place in the EU, as required by Norlys (decision D17). Access to
+Norlys required that model inference on operational evidence take place
+only within the EU. Queries, model inputs and retained records shall
+contain only the information needed for the investigation. Access to
 retained evidence and its retention shall follow Norlys policy.
-Collection shall exclude secrets, authentication headers and cookies
-(decision D19). Section~\ref{sec:design:model} describes how these
-constraints were addressed and the outstanding limits on disclosure.
+Collection shall exclude secrets, authentication headers and cookies.
+Section~\ref{sec:design:model} describes how these constraints were
+addressed and the remaining limits on disclosure.
 
 \noindent\textbf{N3: Reproducibility and auditability.}
 Agent code, prompts, tools and configuration shall be versioned, and

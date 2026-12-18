@@ -143,10 +143,10 @@ operation without exposing credentials or unrestricted source content.
 The gateway applies resource and time filters before returning evidence.
 Only an explicit set of fields enters the model context. Authentication
 headers, cookies, secrets and unrelated payload content are never
-collected. Norlys decided that the remaining fields are not masked,
-which keeps the evidence complete (Appendix~\ref{app:decision-log},
-D19). Workspace-level read permissions may still permit the service
-identity to access more data than the gateway returns. Application filters
+collected. Norlys agreed to leave the remaining evidence fields
+unmasked for the PoC. Workspace-level read permissions may still
+permit the service identity to access more data than the gateway returns.
+Application filters
 are therefore an additional boundary, not a claim of row-level Azure
 authorisation.
 
@@ -178,10 +178,10 @@ lookups and error messages. A removed rule field must not remain available
 inside a raw log message or through an alternative query. Derived features
 are computed only from the permitted view.
 
-All artefacts were stored as JSON files in one private Azure Blob Storage
-container, which replaced an earlier Table Storage design because of its
-entity size limit (Appendix~\ref{app:decision-log}, D13). A captured case
-is a folder with its manifest and one file per source and evidence kind.
+I used a private Azure Blob Storage container for captured evidence and
+run records because their size could exceed the entity limit in Table
+Storage. A captured case is a folder with its manifest and one file
+per source and evidence kind.
 Each run is one JSON run record. It holds the investigation, the method,
 model, budget and component versions, every step with its evidence
 references, the token usage, the stop reason and the final diagnosis.
@@ -370,10 +370,8 @@ works with one specialist per evidence source: Cloudflare, Azure
 Firewall, Azure infrastructure and the application. Each specialist can
 query only its own source. The orchestrator can trace a request across
 sources and ask a specialist a bounded question, but it fetches no
-source records itself. A grouping into two broader specialists was
-considered. It would reduce hand-offs between related sources, but it
-departs from the specification and was not tested
-(Appendix~\ref{app:decision-log}, D11).
+source records itself. Grouping related sources into two specialists
+could reduce hand-offs and remains an untested alternative.
 
 A specialist answers a question with a finding in a common format: an
 assessment (fault here, no fault seen, or cannot tell), a summary,
@@ -388,9 +386,9 @@ and must resolve or preserve disagreements. Agreement between two agents
 is not added to the ledger as independent evidence. The single agent can
 use every tool and receives the same substantive diagnostic guidance.
 Agents run one call at a time, so parallel execution does not become a
-source of latency differences. No per-specialist tool cap was added
-after the first pilot, because that would have tuned one method more
-than the others (D16).
+source of latency differences. I kept the shared run-level tool budget
+after the first multi-agent pilot to avoid tuning one method more
+than the others.
 
 Figure~\ref{fig:design:multi} shows the arrangement. A specialist is
 created at its first question and keeps its conversation for later
@@ -525,8 +523,8 @@ web pages.
 
 The fault harness is outside the investigator. It injects and resets
 authorised faults, mostly through allow-listed settings in the deployment
-pipeline (Appendix~\ref{app:decision-log}, D12), sends the test workload
-and captures the case. It exposes no injection tool to the investigator.
+pipeline, sends the test workload and captures the case. It exposes
+no injection tool to the investigator.
 Case identifiers are short neutral codes, and descriptive case names are
 omitted from the investigation brief.
 
