@@ -2,38 +2,18 @@
 \label{app:code}
 
 The prototype is kept in the Norlys repository
-\texttt{cp-central-operation-api}. The version described in this thesis is
-commit \texttt{d7b7b81}, which ran Experiment~2c. It contains every earlier
-experiment version listed in Table~\ref{tab:implementation:versions}. The
-repository is internal to Norlys. The code can be shown to the examiners
-on request.
+\texttt{cp-central-operation-api}.
+Table~\ref{tab:implementation:versions} identifies the revisions used
+for the experiments, including commit \texttt{d7b7b81} for Experiment~2c.
+The repository is internal to Norlys. The code can be shown to the
+examiners on request.
 
 \section{Repository Layout}
 
-The solution file \texttt{CpCentralOperationApi.slnx} holds seven .NET~10
-projects. Table~\ref{tab:code:projects} lists them with their tests.
-
-\begin{table}[tbp]
-\centering
-\small
-\caption{Projects in the solution, with C\# files, non-empty lines and
-tests. Tests use NUnit 4.3.2 and Moq. ``Cases'' are parameterised test
-cases.}
-\label{tab:code:projects}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrrrr@{}}
-\toprule
-Project & Responsibility & Files & Lines & Tests & Cases \\
-\midrule
-\texttt{agent} & investigation library & 93 & 8,301 & -- & -- \\
-\texttt{agent.tests} & tests of the library & 47 & 5,526 & 290 & 53 \\
-\texttt{host} & web page, API, queue, worker & 14 & 689 & -- & -- \\
-\texttt{host.tests} & tests of the host & 11 & 947 & 32 & 27 \\
-\texttt{runner} & command-line runner & 7 & 888 & -- & -- \\
-\texttt{src} & test application & 40 & 914 & -- & -- \\
-\texttt{tests} & tests of the test application & 11 & 488 & 17 & 9 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+The solution file \texttt{CpCentralOperationApi.slnx} contains three
+.NET~10 projects. \texttt{agent/} contains the investigation library,
+\texttt{runner/} the command-line runner and \texttt{src/} the test
+application.
 
 The library is divided by responsibility:
 \begin{itemize}
@@ -56,25 +36,24 @@ The library is divided by responsibility:
   sheets and summaries.
 \end{itemize}
 Other folders are \texttt{infrastructure/} with the Bicep templates,
-\texttt{.github/workflows/} with the five workflows,
+\texttt{.github/workflows/} with the deployment and build workflows,
 \texttt{runner/plans/} with the eleven evaluation plans,
 \texttt{runner/*-cases/} with the development, Experiment~1 and Experiment~2
 case definitions, and
 \texttt{runner/system-context*.json} with the two system contexts.
 
-\section{Building and Testing}
+\section{Building}
 
-The code needs the .NET~10 SDK. For live evidence and models it also
-needs an Azure CLI login with the roles listed in
-Section~\ref{sec:implementation:evidence}.
+Build the solution with the .NET~10 SDK.
 
 \begin{lstlisting}[style=code,language=bash]
 dotnet build CpCentralOperationApi.slnx
-dotnet test  CpCentralOperationApi.slnx
 \end{lstlisting}
 
-The tests use made-up data and mocked Azure clients, so they need no
-Azure access. The pull request workflow runs the same test command.
+The runner uses an Azure CLI sign-in with access to the services it
+needs for the selected command. These can include live telemetry,
+the shared Blob container and the model deployments
+(Section~\ref{sec:implementation:evidence}).
 
 \section{Running the Runner}
 
@@ -99,14 +78,13 @@ summarise --plan experiment-1a --scores filled.csv --groups groups.csv
 \end{lstlisting}
 
 \texttt{evaluate} can be stopped and started again. It continues from the
-last finished slot. A run is replayed on retained evidence when a case is
-given and on live evidence when a path and window are given.
+last finished slot. With a case identifier, \texttt{investigate} replays
+retained evidence. With an endpoint path and time window, it queries
+live evidence.
 
 \section{Deploying}
 
 The test application is deployed by the main workflow on every merge.
-The host is deployed by the host workflow. Its roles are granted once by
-\texttt{infrastructure/host-access.bicep}, which needs elevated rights.
 The model deployments are created by \texttt{infrastructure/ai-models.bicep}.
 Faults are injected through the settings workflow, which accepts only
 allow-listed settings.

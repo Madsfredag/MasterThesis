@@ -4,10 +4,10 @@
 The evaluation tests whether the PoC can retrieve the evidence
 required in Chapter~\ref{cha:requirements} and what the three methods
 can diagnose with that evidence. I used live checks to assess
-telemetry access and the operator workflow. For diagnosis, I captured
-the evidence once per case so that the methods investigated the same
-observations. The cases, comparison conditions and scoring rules
-below specify the capabilities the design had to support.
+telemetry access. For diagnosis, I captured the evidence once per case
+so that the methods investigated the same observations. The cases,
+comparison conditions and scoring rules below specify the capabilities
+the design had to support.
 
 \section{Research Approach}
 \label{sec:methodology:approach}
@@ -252,9 +252,7 @@ each case's evidence view.
 I assessed operational access separately from diagnosis. The connector
 checks exercised scoped retrieval and its outcomes, including an
 empty result, missing coverage, denied access and a query failure.
-Functional checks covered investigation access, history and access to
-the controls when the test API was unavailable. The verification
-methods are listed in Table~\ref{tab:requirements:summary}.
+Table~\ref{tab:requirements:summary} lists the verification methods.
 
 Figure~\ref{fig:methodology:case-life} shows the steps for a case.
 After sending the workload, I allowed at least 15 minutes for
@@ -458,8 +456,6 @@ cause and evidence reduce the risk of rewarding plausible wording.
 The automatic check can miss legitimate evidence outside the key. I
 reviewed the answers and recorded changes to the pre-filled scores,
 but the cause and evidence judgements still relied on my assessment.
-The operator tests cover workflow and permissions. They do not measure
-usability or operator decision quality.
 
 Operational descriptions can also reveal information about how a
 fault was set up. In e-09, the recorded WAF rule description named

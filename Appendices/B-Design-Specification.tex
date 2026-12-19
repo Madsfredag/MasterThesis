@@ -164,7 +164,7 @@ Application & Logs, exceptions and dependency calls with the same operation iden
 View & What the methods can see \\
 \midrule
 \texttt{ConnectionsOnly} & Firewall connections and Cloudflare requests without action, policy and rule fields. The Cloudflare security events are hidden, and the briefing explains which fields are missing. \\
-\texttt{WithDecision} & All fields. Default for the experiments and the host. \\
+\texttt{WithDecision} & All fields. Default for the main experiments. \\
 \texttt{WithDecisionAndSummary} & All fields and the \texttt{summarise\_firewall} tool, which counts records, denials by reason and destination, allowed records by rule and denials per time bucket. \\
 \bottomrule
 \end{tabularx}
@@ -369,25 +369,28 @@ input, output and reasoning) and the numbers of model and tool calls.
 \section{Budgets, Stopping and Model Access}
 \label{app:design:budgets}
 
-Table~\ref{tab:design:budgets} gives the budgets. Before each model call
-the budget checks that calls, input tokens and output tokens remain, and
-it caps the output of the call at what remains. Evidence tools consume
-the tool allowance. Table~\ref{tab:design:stops} lists the stop reasons.
-Whatever the reason, the run record is written.
+Table~\ref{tab:design:budgets} gives the budgets. The investigation time
+limit applies to each run and includes time spent retrieving retained
+evidence and waiting for model responses. Evidence capture takes place
+before the investigation starts. Before each model call the budget
+checks that calls, input tokens and output tokens remain, and it caps
+the output of the call at what remains. Evidence tools consume the tool
+allowance. Table~\ref{tab:design:stops} lists the stop reasons. Whatever
+the reason, the run record is written.
 
 \begin{table}[htbp]
 \centering\small
 \caption[Budgets per run]{Budgets per run. The same budget applies to every method in an experiment.}
 \label{tab:design:budgets}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
 \toprule
-Limit & Host & Experiments 1, 2, security views & Pilot 1 & Pilot 2 \\
+Limit & Pilot~1 & Pilot~2 & Pilot~3, Experiments~1 and~2, and security views \\
 \midrule
-Tool calls & 30 & 60 & 40 & 60 \\
-Model calls & 20 & 45 & 30 & 45 \\
-Input tokens & 300\,000 & 800\,000 & 500\,000 & 800\,000 \\
-Output tokens & 30\,000 & 60\,000 & 50\,000 & 60\,000 \\
-Time & 10 min & 10 min & 15 min & 20 min \\
+Tool calls & 40 & 60 & 60 \\
+Model calls & 30 & 45 & 45 \\
+Input tokens & 500\,000 & 800\,000 & 800\,000 \\
+Output tokens & 50\,000 & 60\,000 & 60\,000 \\
+Investigation time limit & 15 min & 20 min & 10 min \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -409,9 +412,8 @@ Stop reason & Cause and effect \\
 
 The models are deployments in the Norlys AI Foundry account in Sweden
 Central with EU Data Zone processing, fixed model versions and no
-automatic upgrade. The system calls them with an Entra ID token from a
-managed identity that may call the models but not change the
-deployments; no API keys are used. A catalogue refuses any deployment
+automatic upgrade. The runner calls the deployments with an Entra ID
+token from the Azure CLI sign-in. A catalogue refuses any deployment
 that is not marked as EU Data Zone when real evidence is used. The
 Responses API is called with stored output disabled. The Chat
 Completions client retries up to four times on throttling, server
@@ -420,29 +422,6 @@ No temperature or seed is set, and the GPT models use low reasoning
 effort. The model receives the briefing, the conversation and the
 evidence pages after field hiding and text shortening. Configuration is
 read as setting names only, without values.
-
-\section{Host}
-\label{app:design:host}
-
-The host is an ASP.NET Core web application in its own Container App
-(Figure~\ref{fig:design:host}). It serves a single page titled ``AI
-operations'' with a form for the endpoint path (default
-\texttt{/api/items}), the window and an optional symptom of at most 500
-characters, and a list of past investigations with their status and
-diagnosis. Its interface has four operations: start an investigation,
-list investigations, read one investigation and read the signed-in user.
-Starting returns at once with an identifier and the status queued. The
-request is refused if the window ends in the future or if five
-investigations are already waiting.
-
-Users sign in with Entra ID. The browser receives a secure, HTTP-only
-cookie valid for eight hours; scripts can use a bearer token instead.
-Every operation except the health check requires the app role
-\texttt{AiOperations.Investigate}, and users without the role cannot
-sign in. The host runs as a single replica. Its identity can read the
-monitoring workspace, the Activity Log and the investigated app, call
-the models, and write only to its own Blob container. Every file in that
-container is written once and never overwritten.
 
 \section{Evaluation Harness}
 \label{app:design:harness}
@@ -579,8 +558,7 @@ F1 & Scoped retrieval & Bounded typed tools, explicit query outcomes, \texttt{no
 F2 & Traceable correlation & Shared correlation outside the model, classified path links & Descriptive review of request-path links in Experiment~1 \\
 F3 & Security evidence & Decision fields, firewall summary, view projection at the evidence boundary & Security-view comparison, Appendix~\ref{app:security-views} \\
 F4 & Checkable diagnosis & Diagnosis record with claim-to-evidence links, validator & Supported-correct scoring, Experiments 1 and 2 \\
-F5 & Interface and history & Operator interface and stored investigations & Implementation, Chapter~\ref{cha:implementation} \\
-F6 & Development and evaluation cases & Separate development, Experiment~1 and Norlys-designed Experiment~2 cases, frozen versions & Appendices~\ref{app:experiment-1} and~\ref{app:experiment-2} \\
+F5 & Development and evaluation cases & Separate development, Experiment~1 and Norlys-designed Experiment~2 cases, frozen versions & Appendices~\ref{app:experiment-1} and~\ref{app:experiment-2} \\
 N1 & Isolation and least privilege & Read-only tools, no mutation tools, separate fault injection & Implementation, Chapter~\ref{cha:implementation} \\
 N2 & Data protection & EU Data Zone deployment, field policy, no masking by Norlys decision & Model eligibility, Appendix~\ref{app:pilots} \\
 N3 & Auditability & Run records with versions, evidence and calls & All scored runs \\
@@ -628,11 +606,9 @@ F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-
 \addlinespace
 F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
 \addlinespace
-F5 & Interface and history & Norlys AC-6, adapted to a dedicated PoC interface. & RQ3 & Interface provides test calls, investigation, review and history behind an access permission. & Check request results and the investigation workflow with and without the permission. \\
+F5 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are frozen before the independent faults, which are withheld from me. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and reduced-evidence cases (Experiment~1 only). \\
 \addlinespace
-F6 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are frozen before the independent faults, which are withheld from me. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and reduced-evidence cases (Experiment~1 only). \\
-\addlinespace
-N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. Operator controls remain available during test API failure. & Review scopes and the scoped temporary rules. Test interface access during API failure. \\
+N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. & Review scopes and the temporary rules. \\
 \addlinespace
 N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
 \addlinespace

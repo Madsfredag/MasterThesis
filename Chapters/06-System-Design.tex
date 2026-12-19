@@ -9,38 +9,33 @@ same captured evidence under common limits. Both needs are served by a
 shared evidence gateway, which gives each method the same interface to
 live or retained observations.
 
-The test application runs separately from the investigation host, and
-the fault harness sits outside the investigator. This chapter explains
-those boundaries, the evidence and diagnosis formats, and how the
-three strategies use the shared tools.
+The command-line runner executes investigations separately from the
+test application. The fault harness sits outside the investigator.
+This chapter explains those boundaries, the evidence and diagnosis
+formats, and how the three strategies use the shared tools.
 
 \section{Architecture and Component Boundaries}
 \label{sec:design:architecture}
 
-The architecture contains two application responsibilities. The test API
-receives the requests whose behaviour is investigated. The investigation
-host manages the operator interface, diagnostic runs and their records.
-They belong to the same project, but the test API runs separately from
-the investigation host. Consequently, an application exception does not
-also remove the interface needed to diagnose it. The investigation host
-has read access only and cannot change the resources it investigates.
+The test API receives the requests under investigation. The runner
+can start an investigation even when the test API is unavailable because
+it runs in a separate environment. The investigator reads evidence without
+changing the resources it investigates.
 
 Figure~\ref{fig:design:architecture} shows the principal interactions.
-The operator uses an authenticated web interface to submit an endpoint,
-time interval and symptom description. The host validates this scope,
-creates an investigation record and schedules the chosen strategy. A
-strategy selects evidence tools and produces a structured diagnosis.
-Only the agent strategies use the model adapter. The same evidence
-gateway serves the rule-based procedure and both agent configurations.
+The runner accepts an endpoint path and time window for live evidence or
+uses the recorded scope of a captured case. A shared run executor applies
+the limits and invokes the chosen strategy. Each strategy uses the same
+evidence gateway and produces a structured diagnosis. The agent
+strategies also use the model adapter. The runner saves each run record
+with the evidence references and resource usage.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-1-components.drawio.pdf}
-\caption[Logical components and principal requests]{Logical components and principal requests. Blue borders mark
-components built in this project; grey boxes are existing or shared
-services. Results return to the caller. The diagram describes software
-responsibilities, not the physical order of network devices in the
-application request path.}
+\caption{Logical components of an investigation. Blue borders mark
+components built in this project. Grey boxes show the services they use.
+Dashed arrows show access to stored cases and run records.}
 \label{fig:design:architecture}
 \end{figure}
 
@@ -56,32 +51,24 @@ platform, as permitted by the Norlys specification
 The OpenTelemetry collector transports telemetry. It neither hosts the
 investigator nor decides which diagnosis is correct.
 
-The investigation host uses explicit orchestration in C\# rather than
-delegating the complete workflow to a managed agent runtime. This makes
-tool dispatch, stopping conditions and resource accounting part of
-inspectable application logic. Foundry supplies model inference through
-an adapter. Agent roles are separate conversation contexts inside the
-investigation process, rather than separately deployed services. This
-retains the specification's coordinator-and-specialist organisation
+The investigation library implements the orchestration in C\#.
+Tool dispatch, stopping conditions and resource accounting are part of
+the application logic and can be inspected in the source code. Foundry
+supplies model inference through an adapter. Agent roles use separate
+conversation contexts within the investigation process. This retains
+the specification's coordinator-and-specialist organisation
 without requiring a deployment for each role
 (Appendix~\ref{app:norlys-operations}, Architecture Sketch).
 
 Domain records for evidence and diagnoses do not depend on Azure or
 model-client types, so the model client or an evidence source can change
-without changing the result format. Starting an investigation returns
-an identifier, and a background worker advances the run. The PoC
-processes one investigation at a time, which also keeps comparison runs
-from competing for model quota.
+without changing the result format. The runner executes the scheduled
+investigations one at a time, so runs within a plan do not compete for
+model quota.
 
-The investigation host runs in Azure Container Apps in the development
-landing zone. Process separation protects
-against faults confined to the test API, but not an outage of an entire
-shared hosting environment. Experiments affecting that wider environment
-therefore require the investigation controls to be hosted outside the
-affected resource boundary. Shared production firewalls and tunnel
-connectors remain observation sources for the investigator. The
-fault-injection boundary in Section~\ref{sec:requirements:context}
-applies to a separate harness and to authorised manual changes.
+The fault harness and authorised manual changes are subject to the change
+boundary in Section~\ref{sec:requirements:context}. Investigation tools
+can consult scoped records from the shared firewall and Cloudflare.
 
 \section{Evidence Access and Data Contracts}
 \label{sec:design:evidence}
@@ -231,13 +218,11 @@ it as the exact request. A path link is classified as
 conditions used to create it. The investigator can interpret the links
 but cannot strengthen their classification without additional evidence.
 
-This produces a partial evidence graph: components and observations are
-nodes, and supported or candidate relationships are edges. It is an
-investigation artefact, not a complete network topology. The operator can
-inspect a missing segment without the interface drawing a continuous
-trace that the observations do not support. Correlation rules run outside
-the model and are shared by the three strategies, isolating the value of
-diagnostic reasoning from differences in basic record matching.
+This produces a partial evidence graph. Its nodes are components and
+observations, and its edges are supported or candidate relationships.
+Missing links stay explicit in the trace. All three strategies use the
+same correlation rules outside the model, so differences in basic
+record matching do not influence the comparison.
 
 Security features retain the distinction between a request and a logged
 network event. Table~\ref{tab:design:features} in Appendix~\ref{app:design} defines the
@@ -270,7 +255,7 @@ state what remains plausible and which observation would distinguish them.
 Uncertainty is expressed through evidence gaps and the strength of the
 supported conclusion. The design does not assign an uncalibrated numeric
 probability to the model's confidence. Before accepting an output, the
-host validates its schema, required fields, target scope and references.
+diagnosis validator checks its required fields, consistency and references.
 These checks establish that the result is well formed and traceable.
 They do not establish that its explanation is correct, which still
 requires the assessment in Section~\ref{sec:methodology:measures}.
@@ -337,14 +322,14 @@ Appendix~\ref{app:design} show every step and conclusion.}
 
 \subsection{Single and Collaborating Agents}
 
-The single investigator runs a bounded interaction loop. The host supplies
+The single investigator runs a bounded interaction loop. It supplies
 the task, tool definitions and current context. The model returns a tool
-request or a final diagnosis. For a tool request, the host validates the
-operation and arguments, executes the permitted query and returns its
-structured result. The model can then request more evidence or revise its
-conclusion. The loop stops at a valid final output, cancellation, an
-unrecoverable error or the first resource limit. A malformed call can be
-returned as a validation error within the fixed retry allowance.
+request or a final diagnosis. The tool dispatcher validates tool
+requests, executes the permitted queries and returns structured results.
+The model can then request more evidence or revise its conclusion. The loop
+stops at a valid final output, cancellation, an unrecoverable error or the
+first resource limit. A malformed call can be returned as a validation
+error within the fixed retry allowance.
 
 Figure~\ref{fig:design:single} shows one round of the loop. A reply
 without tool calls receives a short nudge. A \texttt{submit\_diagnosis}
@@ -475,48 +460,6 @@ outside the model. The diagnostic tool set contains no mutation tools
 or unrestricted network access. These controls limit
 the consequences of misleading content, while evidence review remains
 necessary to detect misleading conclusions.
-
-\section{Operator Interface and Investigation History}
-\label{sec:design:interface}
-
-The operator interface is a single web page. An operator starts an
-investigation by giving an endpoint, a time interval and a symptom
-description, and can reopen earlier investigations from a history list.
-Test requests are not sent from this page. The fault harness sends them
-as a separate workload (Section~\ref{sec:design:evaluation}).
-
-The result view shows the outcome, component, cause and uncertainty
-before the detailed evidence. The cited evidence and the request-path
-hops can then be inspected. Query failures and missing source coverage
-are shown as such, so that an empty panel cannot be mistaken for
-evidence of health. The suggested fix is shown as text only, with no
-control that applies it.
-
-Figure~\ref{fig:design:host} shows how a request moves through the
-host. Starting an investigation returns at once with an identifier, and
-a background worker runs the queued investigations one at a time, oldest
-first. At most five investigations can wait. The worker resumes after a
-restart, because the queue is read from the saved request files. The
-host uses live evidence, shows firewall decisions and applies a smaller
-budget than the experiments: 30 tool calls, 20 model calls and 10
-minutes.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-6-6-host.drawio.pdf}
-\caption[How the host handles an investigation]{How the host handles an
-investigation. Every file is written once, so a later run cannot
-overwrite an earlier one.}
-\label{fig:design:host}
-\end{figure}
-
-Entra ID authentication is checked by the backend, and starting or
-viewing investigations requires the app role
-\texttt{AiOperations.Investigate}. Hiding a control
-in the page does not authorise an action. Each investigation creates a
-new record, so a later run never overwrites the evidence behind an
-earlier diagnosis. The interface does not depend on the test API's own
-web pages.
 
 \section{Support for Controlled Evaluation}
 \label{sec:design:evaluation}

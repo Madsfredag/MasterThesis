@@ -17,8 +17,8 @@ The intended user is a Cloud Platform operations engineer investigating a
 reported endpoint failure. Norlys describes a process in which the
 engineer searches Cloudflare, Azure Firewall, Azure infrastructure and
 application telemetry separately and then connects the observations by
-hand. The requested capability is to support this investigation from a
-single interface and give an actionable explanation supported by evidence
+hand. The requested capability is to bring these observations together
+in one investigation and give an actionable explanation supported by evidence
 (Appendix~\ref{app:norlys-operations}, User Story, Background).
 
 The operator supplies an endpoint and a time window. The desired
@@ -26,7 +26,7 @@ result shows how far the request can be traced and identifies the
 component and condition that best explain the failure. If the
 observations show normal behaviour or leave the cause uncertain, the
 operator needs to see that explicitly
-(Appendix~\ref{app:norlys-operations}, AC-4, AC-6).
+(Appendix~\ref{app:norlys-operations}, AC-4).
 
 The application runs in Azure Container Apps in a Norlys development
 landing zone. Requests to its test hostname pass through Cloudflare,
@@ -60,11 +60,6 @@ prepared telemetry or queries sources directly where the parent platform
 does not yet provide access
 (Appendix~\ref{app:norlys-operations}, Relationship to the Parent Story).
 Its own responsibility is to select, relate and interpret evidence.
-
-The interface must support the investigation and history workflow
-described for Cybertron in the Norlys specification
-(Appendix~\ref{app:norlys-operations}, AC-6). The scope of the PoC is to
-demonstrate that workflow in a dedicated web interface.
 
 \section{Analysis of the Main Challenges}
 \label{sec:requirements:analysis}
@@ -171,15 +166,7 @@ behaviour rather than rely on absent errors. A confidence indication
 shall explain its basis and shall not be read as a probability of
 correctness.
 
-\noindent\textbf{F5: Operator interaction and history.}
-A dedicated web interface shall let an operator send test requests to the
-application hostname and inspect responses, timestamps and durations. It
-shall accept an endpoint and time window, display the reconstructed path,
-diagnosis and evidence, and keep past investigations in a history. Access
-shall require an Entra ID permission. This preserves the workflow of
-Norlys AC-6 in the dedicated interface.
-
-\noindent\textbf{F6: Repeatable cases and independent evaluation.}
+\noindent\textbf{F5: Repeatable cases and independent evaluation.}
 The PoC shall support setting up and resetting authorised faults and
 replaying captured cases. Development cases shall support refinement.
 The comparison on faults I design shall use repeated runs, healthy
@@ -209,9 +196,7 @@ separate identity limited to the change boundary
 (Appendix~\ref{app:norlys-operations}, AC-1). Azure access shall use
 identity-based authentication where supported. Necessary source
 credentials shall be narrowly scoped and kept out of model inputs,
-reports and source control. The operator interface and investigation
-records shall remain available when a fault makes the test API
-unavailable.
+reports and source control.
 
 \noindent\textbf{N2: Controlled disclosure and retention.}
 Norlys required that model inference on operational evidence take place
@@ -276,8 +261,7 @@ F1 & Scoped retrieval & RQ1 & Connector and query-outcome tests \\
 F2 & Traceable correlation & RQ1, RQ3 & Path links compared with case records \\
 F3 & Security evidence & RQ2 & Security-view comparison, recounted summary \\
 F4 & Checkable diagnosis & RQ3 & Output validation and scoring against answer keys \\
-F5 & Interface and history & RQ3 & Workflow tests with and without the permission \\
-F6 & Development and evaluation cases & RQ1--4 & Case separation, frozen versions, reference records \\
+F5 & Development and evaluation cases & RQ1--4 & Case separation, frozen versions, reference records \\
 N1 & Isolation and least privilege & RQ1--4 & Review of scopes and temporary rules \\
 N2 & Data protection & RQ1--4 & Deployment type and evidence-handling review \\
 N3 & Auditability & RQ1--4 & Diagnoses traced to observations \\
@@ -293,7 +277,7 @@ N5 & Model access and capability & RQ1, RQ3 & Deployment settings, format tests 
 The PoC must provide scoped evidence retrieval, traceable links,
 interpretable security records and diagnoses the operator can check.
 Read-only access (N1) and EU processing (N2) constrain the design and
-the model shortlist. Controlled cases (F6) and resource accounting
+the model shortlist. Controlled cases (F5) and resource accounting
 (N4) give the methods a common basis for comparison.
 Chapter~\ref{cha:methodology} specifies the cases, comparison
 conditions and measures used to assess them.

@@ -5,9 +5,7 @@ This chapter describes the prototype I built to realise the
 design in Chapter~\ref{cha:design}. Table~\ref{tab:implementation:map} maps
 each part to its module and to the requirements in
 Chapter~\ref{cha:requirements}. The full traceability is in
-Appendix~\ref{app:design}, Table~\ref{tab:app:design:trace}. Two
-requirements, the operator interface with history (F5) and read-only
-least-privilege access (N1), are checked in this chapter.
+Appendix~\ref{app:design}, Table~\ref{tab:app:design:trace}.
 
 \begin{table}[tbp]
 \centering
@@ -25,8 +23,8 @@ Diagnosis record and validator & \texttt{Domain} & F4 \\
 Baseline, single agent, multi-agent & \texttt{Baseline}, \texttt{Agents} & F4, N3 \\
 Model adapters and catalogue & \texttt{Models} & N2, N5 \\
 Budget and run executor & \texttt{Tools}, \texttt{Runs} & N3, N4 \\
-Capture, replay, plans, export & \texttt{Harness}, \texttt{Retained}, \texttt{Evaluation} & F6, N3 \\
-Write-once store, web host & \texttt{Storage}, host project & F5, N1, N3 \\
+Capture, replay, plans, export & \texttt{Harness}, \texttt{Retained}, \texttt{Evaluation} & F5, N3 \\
+Write-once artefact store & \texttt{Storage} & N3 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -37,55 +35,49 @@ Write-once store, web host & \texttt{Storage}, host project & F5, N1, N3 \\
 The prototype was written in C\# on .NET~10. It lived in the same
 repository as the test application it investigated. The investigation
 part was built in about 50 commits, from the telemetry foundation on 18
-November 2026 to the blind Experiment~2 cases in December. The solution
-had four projects. A core library held the evidence sources, tools,
-investigators, budget, run records, harness and scoring. A command-line
-runner wrapped the library for the experiments, with commands to capture
-cases, run plans, export blinded answers and summarise scores. A web host
-gave operators a page and an API. The fourth project was the test
-application itself. Table~\ref{tab:implementation:code} gives their size.
-About 9,900 lines of C\# made up the library, runner and host. They were
-covered by 339 NUnit tests and 89 parameterised test cases, using Moq for
-the Azure clients. Appendix~\ref{app:code} shows how to build, test and run
-the code.
+November 2026 to the blind Experiment~2 cases in December. A core library
+held the evidence sources, tools, investigators, budget, run records,
+harness and scoring. The command-line runner used this library to
+capture cases, run plans, export blinded answers and summarise scores.
+The test application was a separate .NET project.
+Table~\ref{tab:implementation:code} gives the size of these three
+components. Appendix~\ref{app:code} shows how to build and run the code.
 
 \begin{table}[tbp]
 \centering
 \small
-\caption{Projects of the prototype. Lines are non-empty lines of C\#,
-without tests, at the frozen version.}
+\caption{Implementation used in Experiment~2c, measured in C\# files
+and non-empty C\# lines.}
 \label{tab:implementation:code}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
 Project & Contents & Files & Lines \\
 \midrule
-\texttt{agent} & evidence sources and gateway, tools, baseline, agents, models, budget, runs, harness, evaluation & 93 & 8,301 \\
-\texttt{runner} & command-line runner for capture, plans, export and scoring & 7 & 888 \\
-\texttt{host} & web page, API, queue and worker & 14 & 689 \\
-\texttt{src} & the test application that is investigated & 40 & 914 \\
+\texttt{agent} & evidence sources and gateway, tools, baseline, agents, models, budget, runs, harness, evaluation & 93 & 7,053 \\
+\texttt{runner} & command-line runner for capture, plans, export and scoring & 7 & 748 \\
+\texttt{src} & the test application that is investigated & 40 & 773 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Deployment.} Figure~\ref{fig:implementation:deployment} shows
 where the parts ran. All Azure resources owned by the project were
-defined in Bicep. GitHub Actions signed in to Azure with OIDC. A pull
-request ran the tests and built the Bicep files. A merge tagged the next
-version, built the image with the same tag and deployed the test
-application, so the version shown by its health endpoint was the git tag.
-A separate settings workflow applied allow-listed overrides to the test
-application for fault injection. The host had its own workflow.
-The firewall and Cloudflare were shared Norlys resources and
-were not deployed by the project. The runner ran on my machine
-and used the same storage and model account as the host.
+defined in Bicep. GitHub Actions signed in to Azure with OIDC. The
+pull-request workflow built the solution and the Bicep files. A merge
+tagged the next version, built the image with the same tag and deployed
+the test application, so the version shown by its health endpoint was
+the git tag. A separate settings workflow applied allow-listed overrides
+to the test application for fault injection. The firewall and
+Cloudflare were shared Norlys resources. I used the runner on my machine
+with Azure services for evidence, model inference and artefact storage.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-7-1-deployment.drawio.pdf}
-\caption{Deployment. Solid arrows show deployment and request flow,
-dashed arrows show read access, with the host's role on each resource.
-Red boxes are the two ways faults were injected. The runner is shown with
-the resources it used, although it ran on my machine.}
+\caption[Test deployment and services used by the runner]{Test
+deployment and services used by the runner. Dashed arrows show access
+from the local runner to Azure services. Red boxes show how faults
+were injected.}
 \label{fig:implementation:deployment}
 \end{figure}
 
@@ -196,16 +188,14 @@ within a two-minute look-back and marked \texttt{Inferred}, or
 taken from a ten-minute window, and application records were linked by
 operation ID. A hop with no record was marked \texttt{Unobserved}.
 
-\paragraph{Read-only access (N1).} No tool could change anything. The
-investigators had exactly three evidence tools, \texttt{get\_evidence},
-\texttt{trace\_request} and \texttt{summarise\_firewall}, plus the tools
-that hand back an answer. ARM was called with GET only, on paths that the
-code built and checked. The host's managed identity had Reader on the
-Container App, Log Analytics Reader on the workspace, Cognitive Services
-User on the model account, Storage Blob Data Contributor on the artefact
-container and AcrPull on the registry. One role was broader than needed.
-The Activity Log was read for the subscription and filtered to the app in
-code, so the identity had Monitoring Reader at subscription scope.
+\paragraph{Read-only access (N1).} The investigators could query
+evidence and return an answer. Their evidence tools were
+\texttt{get\_evidence}, \texttt{trace\_request} and, when enabled,
+\texttt{summarise\_firewall}. ARM was called with GET only, on paths
+that the code built and checked. The runner authenticated to Azure
+using the Azure CLI sign-in. The Activity Log was queried at
+subscription scope and filtered to the test app in code. The runner
+wrote artefacts to Blob Storage separately from evidence retrieval.
 Faults were injected through the separate settings workflow or by
 authorised staff.
 
@@ -301,7 +291,7 @@ diagnosis. All agents drew on one shared budget.
 \label{sec:implementation:diagnosis}
 
 Every method produced the same diagnosis record
-(Section~\ref{sec:design:interface}). Its fields were an outcome
+(Section~\ref{sec:design:investigators}). Its fields were an outcome
 (\texttt{FaultFound}, \texttt{NoFaultFound} or \texttt{Inconclusive}), a
 component (Cloudflare, Firewall, ContainerPlatform, Application,
 Dependency or Unknown), a cause, the configuration item, the request path
@@ -427,10 +417,10 @@ summary command joined the reviewed scores to the run records through
 that mapping and computed the measures in
 Section~\ref{sec:methodology:measures}.
 
-\section{Persistence and Operator Interface}
+\section{Persistence}
 \label{sec:implementation:persistence}
 
-All artefacts went to one Blob container, or a local folder for tests.
+The runner could write artefacts to Blob Storage or to a local folder.
 Blobs were written once and never overwritten, which was enforced with a
 conditional write. Captured evidence was stored per case as one JSON file
 per source and kind, with a manifest written last holding a SHA-256 hash
@@ -441,17 +431,6 @@ versions), start and end times, the stop reason, the diagnosis, any
 validation problems, every step with its actor, action, evidence IDs and
 usage, and the model and tool call counts (N3). Plans, schedules, locked
 versions, keys and score sheets were stored beside them.
-
-The web host met F5. It ran ASP.NET Core with Entra~ID sign-in and
-required an app role to start or read investigations. An operator gave
-the endpoint path, the window and an optional symptom. Requests went into
-a persisted queue of at most five, which survived restarts, and one
-worker ran them oldest first on live sources through the same run
-executor. The requester was recorded, and the page listed past
-investigations with their diagnosis and steps from the same store. A
-health endpoint showed the deployed image version. The host was a
-demonstration of the operator path. All experiment runs used the runner
-on retained evidence.
 
 \section{Harness Faults Found by the Pilots}
 \label{sec:implementation:faults}
