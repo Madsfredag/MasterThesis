@@ -331,8 +331,7 @@ for the single agent.
 Each run records the hashes of the prompts and of the tool definitions,
 the output limit per call, the number of submit attempts, the model API
 and the reasoning effort. For the multi-agent method, it also records the
-calls per question and the reserved calls. A test pins the single-agent
-values frozen for Experiment~1.
+calls per question and the reserved calls.
 
 \section{Diagnosis and Validation}
 \label{app:design:diagnosis}
@@ -598,7 +597,7 @@ ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verif
 \endfoot
 \bottomrule
 \endlastfoot
-F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Test each source, query scope and retrieval outcome. \\
+F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Inspect query scope and outcomes in the case captures. \\
 \addlinespace
 F2 & Traceable correlation & Section~\ref{sec:state-of-the-art:correlation}. Different link strengths. & RQ1, RQ3 & Each link retains its records and matching basis. Ambiguous and missing links remain visible. & Compare known links, competing requests and gaps with case records. \\
 \addlinespace
@@ -614,9 +613,9 @@ N2 & Data protection & Parent specification. Minimal disclosure and controlled r
 \addlinespace
 N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
 \addlinespace
-N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Test stopping and failures. Reconcile usage and inspect shared comparison conditions. \\
+N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Compare recorded stop reasons and usage with the plan limits. \\
 \addlinespace
-N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect ownership and settings. Test valid and invalid requests and outputs. \\
+N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect deployment settings and the outcomes of the pilot runs. \\
 \end{longtable}
 \endgroup
 \end{landscape}

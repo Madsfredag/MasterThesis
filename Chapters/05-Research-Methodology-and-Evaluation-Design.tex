@@ -3,11 +3,10 @@
 
 The evaluation tests whether the PoC can retrieve the evidence
 required in Chapter~\ref{cha:requirements} and what the three methods
-can diagnose with that evidence. I used live checks to assess
-telemetry access. For diagnosis, I captured the evidence once per case
-so that the methods investigated the same observations. The cases,
-comparison conditions and scoring rules below specify the capabilities
-the design had to support.
+can diagnose with that evidence. I captured the available telemetry
+once per case so that the methods investigated the same observations.
+The cases, comparison conditions and scoring rules below specify
+the capabilities the design had to support.
 
 \section{Research Approach}
 \label{sec:methodology:approach}
@@ -249,21 +248,20 @@ each case's evidence view.
 
 \subsection{Evidence Collection and Runs}
 
-I assessed operational access separately from diagnosis. The connector
-checks exercised scoped retrieval and its outcomes, including an
-empty result, missing coverage, denied access and a query failure.
-Table~\ref{tab:requirements:summary} lists the verification methods.
-
 Figure~\ref{fig:methodology:case-life} shows the steps for a case.
 After sending the workload, I allowed at least 15 minutes for
 telemetry to arrive and captured the scoped records and configuration
 before the fault was reset so that the configuration snapshot
 reflected the fault state. The capture included records within
-scope regardless of whether they supported the reference answer and
-recorded gaps in source coverage. The methods then
-queried that fixed collection. A later run saw the same capture
-and its recorded gaps. Diagnosis time measures the investigation
-after capture and excludes the ingestion wait.
+scope regardless of whether they supported the reference answer.
+Each capture recorded the query status and the number of records
+retrieved for each evidence kind, including queries that returned
+no matches. Table~\ref{tab:requirements:summary} lists the verification
+methods.
+
+The methods queried the saved evidence. Repeated runs used the same
+case records and any gaps in coverage. Diagnosis time measures the
+investigation after capture and excludes the ingestion wait.
 
 \begin{figure}[htbp]
 \centering
@@ -447,8 +445,8 @@ reported as median and range, with budget stops shown separately.
 Shared evidence, models and budgets reduce competing explanations for
 differences between the methods. Role instructions and communication
 still differ between the agent methods, so conclusions concern the
-tested configurations. Retained evidence removes live collection
-variability, and the live connector tests address that separately.
+tested configurations. The methods used the same captured evidence
+for each case, so live collection did not vary between runs.
 
 \noindent\textbf{Measuring the intended outcome.}
 Answer keys written before capture and separate scores for component,
