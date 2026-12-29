@@ -33,12 +33,14 @@ Write-once artefact store & \texttt{Storage} & N3 \\
 
 I implemented the prototype in C\# on .NET~10. The investigation code
 and the test application shared a repository. A core library
-held the evidence sources, tools, investigators, budget, run records,
-harness and scoring. The command-line runner used this library to
-capture cases, run plans, export blinded answers and summarise scores.
+held the evidence sources, tools, investigators, budget, run records
+and fault harness. The command-line runner used this library to
+capture cases, run plans, export blinded answers and summarise the
+scores I recorded.
 The test application was a separate .NET project.
 Table~\ref{tab:implementation:code} gives the size of these three
-components. Appendix~\ref{app:code} shows how to build and run the code.
+components. Appendix~\ref{app:code} shows where to find each component
+in the repository.
 
 \begin{table}[tbp]
 \centering
@@ -51,7 +53,7 @@ in C\# files and non-empty lines of C\#.}
 Project & Contents & Files & Lines \\
 \midrule
 \texttt{agent} & evidence sources and gateway, tools, baseline, agents, models, budget, runs, harness, evaluation & 93 & 7,053 \\
-\texttt{runner} & command-line runner for capture, plans, export and scoring & 7 & 748 \\
+\texttt{runner} & command-line runner for capture, plans, export and reporting & 7 & 748 \\
 \texttt{src} & the test application that is investigated & 40 & 773 \\
 \bottomrule
 \end{tabularx}
@@ -59,11 +61,11 @@ Project & Contents & Files & Lines \\
 
 \paragraph{Deployment.} Figure~\ref{fig:implementation:deployment} shows
 where the parts ran. All Azure resources owned by the project were
-defined in Bicep. GitHub Actions used OpenID Connect to sign in to Azure. The
-pull-request workflow built the solution and the Bicep files. A merge
-tagged the next version, built the image with the same tag and deployed
-the test application, so the version shown by its health endpoint was
-the git tag. A separate settings workflow applied allow-listed overrides
+defined in Bicep. GitHub Actions used OpenID Connect to sign in to Azure.
+The pull-request workflow built the solution and the Bicep files.
+After a merge into the main branch, the deployment workflow built a
+container image and deployed it to the test application.
+A separate settings workflow applied allow-listed overrides
 to the test application for fault injection. The firewall and
 Cloudflare were shared Norlys resources. I used the runner on my machine
 with Azure services for evidence, model inference and artefact storage.
@@ -109,12 +111,19 @@ record could include the Ray ID. The infrastructure source
 read the Container Apps system and console log tables with KQL, Azure
 Monitor metrics for replicas, restarts, CPU, memory and requests by
 status class, the Activity Log filtered to the app as change history, and
-the current app configuration and revisions from ARM. The firewall source
-read the Azure Firewall network-rule and application-rule log tables and
-matched records to the app by ingress address, app subnet or app host
-name. The Cloudflare source read Logpush request and security-event
-records sent to the same workspace, kept one request record per Ray ID and
-read until ten minutes after the window to allow for delivery delay.
+the current app configuration and revisions from ARM. The Cloudflare
+source read Logpush request and security-event records sent to the same
+workspace, kept one request record per Ray ID and read until ten minutes
+after the window to allow for delivery delay.
+
+The firewall source queried both network-rule and application-rule
+logs from the start of Experiment~1. The network-rule query selected
+traffic to the application's ingress address or from its subnet.
+The application-rule query initially selected only traffic from that
+subnet. This excluded connections from the Cloudflare tunnel connector,
+which ran in a different subnet. For e-10, I extended the query to
+include records whose \texttt{Fqdn} field matched the application's
+host name.
 
 All sources were bound to one investigation scope, an endpoint path and a
 window of at most 24 hours. Log Analytics queries were capped at 5,000
@@ -140,12 +149,6 @@ saw it. When a query found nothing, the gateway returned a receipt with a
 deterministic ID, for example \texttt{fw.no\_matches:} followed by a hash of
 the query. The receipt could be cited like a record. It was added after
 pilot-2 showed that answers had nothing to cite for an absence.
-
-Firewall evidence was extended late. The firewall first exposed only
-network-rule logs. Experiment~1 case e-10 showed that traffic from the
-Cloudflare connector passed the firewall as an application rule, whose
-logs carry the host name but no destination address. Application-rule
-logs were then added for all methods alike.
 
 Listing~\ref{lst:implementation:gateway} shows the core of the gateway.
 Hidden fields are removed before any filter or text search runs, and an
@@ -383,7 +386,8 @@ two for the baseline) and cases with their symptom text. A
 reduced-evidence variant could withhold a telemetry source. The four
 variants in Experiment~1 withheld application, infrastructure,
 Cloudflare or firewall evidence, respectively
-(Section~\ref{sec:methodology:cases}).
+(Section~\ref{sec:methodology:cases}). Appendix~\ref{app:design:plans}
+shows how the cases were grouped into plans.
 The runner shuffled each repetition round using the plan seed.
 It locked prompt and tool hashes, model settings, the baseline
 hash and system context on the first run. Subsequent runs had to
@@ -391,25 +395,27 @@ match. Only the security-view plans could reuse an earlier plan's
 cases. The runner recorded the start and completion of each scheduled
 attempt separately so that it could resume an interrupted plan.
 
-\paragraph{Versions.} Table~\ref{tab:code:versions} in
-Appendix~\ref{app:code} lists the revisions used for each plan.
-The baseline graph, prompts, agent loop and validator remained
-fixed after Experiment~1a. For e-10, the evidence source, tracer
-and inbound check gained support for firewall application rules
-and the context changed to the second environment. Every method
-had access to the same records within a case. No model used a
-specified temperature or random seed.
+\paragraph{Changes between plans.}
+The baseline decision graph, prompt templates, agent loop, tool
+dispatcher and validator remained fixed after Experiment~1a.
+For e-10, the hub firewall logged the denials as application-rule
+records. I added a setting to the system context for the second
+Container Apps environment. With this setting enabled, the request
+tracer and the baseline's inbound check looked up those records by
+the application's host name. The agent briefing explained where the
+firewall logged these connections.
+All three methods had access to the same records within each
+Experiment~1 variant. No model used a specified temperature or random seed.
 
-\paragraph{Blinding and scoring.} For Experiment~1 and the security
-views, the export gave each run a label
-such as A004, assigned with a cryptographic shuffle independent of the
-plan seed. It saved the mapping from label to method and model
-outside the review folder. Each exported answer contained the
-symptom, available evidence, diagnosis and cited records. The
-summary command joined the reviewed scores to the run records through
-that mapping to calculate the diagnostic scores and resource
-measures in Sections~\ref{sec:methodology:measures}
-and~\ref{sec:methodology:analysis}.
+\paragraph{Blinding and reporting.} For Experiment~1 and the security
+views, the runner shuffled the runs independently of the plan seed
+and assigned each a label such as \texttt{A004}. The review folder
+contained the labelled answers and a score sheet. The mapping from
+labels to runs stayed in the experiment archive. I reviewed the
+diagnoses and their evidence as described in
+Section~\ref{sec:methodology:scoring}. The \texttt{summarise} command
+then used the mapping to join my final scores to the run records
+and report results by method and model.
 
 \section{Persistence}
 \label{sec:implementation:persistence}

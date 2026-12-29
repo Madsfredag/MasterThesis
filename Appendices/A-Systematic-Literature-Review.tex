@@ -61,9 +61,16 @@ following expression in the abstract field.
 \texttt{AND (log OR logs OR trace* OR tracing OR metric* OR telemetry OR "security events" OR "large language model" OR "large language models" OR LLM OR causal)}
 \end{quote}
 
-In IEEE Xplore I searched conferences, journals and early-access
-articles. I applied no open-access or language filter in the interface.
-The export contained 550 records. 
+In IEEE Xplore, I searched conference papers, journal articles and
+early-access articles from 2020 to 2026. I applied no language or
+open-access filter in the interface. I exported all 550 records
+returned by the following query.
+
+\begin{quote}\small\raggedright
+\texttt{("Abstract":cloud OR "Abstract":microservice* OR "Abstract":"distributed systems" OR "Abstract":"online service" OR "Abstract":SIEM)}\\[3pt]
+\texttt{AND ("Abstract":"root cause" OR "Abstract":"fault locali?ation" OR "Abstract":troubleshooting OR "Abstract":"incident diagnosis" OR "Abstract":"distributed tracing" OR "Abstract":remediation OR "Abstract":self-healing OR (("Abstract":security OR "Abstract":attack) AND "Abstract":investigation))}\\[3pt]
+\texttt{AND ("Abstract":log OR "Abstract":logs OR "Abstract":trace* OR "Abstract":tracing OR "Abstract":metric* OR "Abstract":telemetry OR "Abstract":"security events" OR "Abstract":"large language model*" OR "Abstract":LLM OR "Abstract":causal)}
+\end{quote}
 
 \subsection{Google Scholar Supplement}
 

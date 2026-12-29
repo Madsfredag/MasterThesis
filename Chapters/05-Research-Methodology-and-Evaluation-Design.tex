@@ -524,22 +524,24 @@ platform metric showing server errors.
 \subsection{Scoring Procedure}
 \label{sec:methodology:scoring}
 
-\noindent\textbf{Automatic checks.}
-For Experiment~1 and the security views, the export checked the
-component, cited records and allowed outcomes against the case key.
-If a fault diagnosis missed the component, the export also marked
-the cause incorrect. A citation matching at least one decisive
-record in the key gave an initial rating of supported.
+For Experiment~1 and the security views, I reviewed each valid
+answer and assigned the scores. The review files identified
+answers by label and omitted the method and model.
 
-\noindent\textbf{Manual review.}
-With the method and model hidden, I checked whether the cited
-records justified the answer. In Experiment~1, I used the case
-descriptions to complete the 149 cause judgements left open by the
-export. For the security views, I checked the evidence as the agent
-saw it. The export had matched citations against the original
-records, including fields hidden in \texttt{ConnectionsOnly}. I changed three evidence ratings on e-09
-to partly supported because the visible records located the rejection
-without identifying the rule responsible.
+\noindent\textbf{Component and cause.}
+I compared the component named in each fault diagnosis with the
+accepted components in the case key. In Experiment~1, 149 answers
+identified an accepted component. For each of these, I checked
+whether the answer explained how the injected fault caused the
+symptom. An answer that missed the component received no cause credit.
+
+\noindent\textbf{Evidence support.}
+I assessed whether the cited records justified the primary conclusion
+using only the fields visible to the investigator. For example, I
+rated three e-09 answers in \texttt{ConnectionsOnly} as
+\emph{partly supported}. The HTTP~403
+response and the missing origin status placed the rejection at
+Cloudflare. The visible fields did not identify the rule responsible.
 
 \noindent\textbf{Two answers to e-06 in Experiment~1a.}
 The storage service returned HTTP~404 when the application queried
@@ -659,11 +661,10 @@ tested configurations. The methods used the same captured evidence
 for each case, so live collection did not vary between runs.
 
 \noindent\textbf{Measuring the intended outcome.}
-Answer keys written before capture and separate scores for component,
-cause and evidence reduce the risk of rewarding plausible wording.
-The automatic check can miss legitimate evidence outside the key. I
-reviewed the answers and recorded changes to the pre-filled scores,
-but the cause and evidence judgements still relied on my assessment.
+In Experiment~1, I defined the case criteria before capture and
+assessed the component, cause and supporting evidence separately.
+I was the sole scorer, so I could not measure how consistently
+different reviewers would apply these criteria.
 
 Operational descriptions can also reveal information about how a
 fault was set up. In e-09, the recorded WAF rule description named

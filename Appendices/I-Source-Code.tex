@@ -1,90 +1,24 @@
-\chapter{Source Repository and Reproduction}
+\chapter{Source Repository Structure}
 \label{app:code}
+\automark[section]{chapter}
+\markboth{Source Repository Structure}{Source Repository Structure}
 
-The prototype is kept in the Norlys repository
-\texttt{cp-central-operation-api}. The repository is internal to
-Norlys. The code can be shown to the examiners on request. The
-repository layout below describes the current solution.
-Table~\ref{tab:code:versions} identifies the versions used for the runs.
+Figure~\ref{fig:code:repository} shows how the three .NET projects in
+\texttt{cp-central-operation-api} fit together. The test application
+(\texttt{src/}) runs separately. The command-line runner
+(\texttt{runner/}) calls the investigation library (\texttt{agent/})
+to diagnose faults in the application.
 
-\section{Repository Layout and Build}
-
-The .NET~10 solution contains the investigation library in
-\texttt{agent/}, the command-line runner in \texttt{runner/} and the
-test application in \texttt{src/}. The library contains the evidence
-sources and gateway, request tracer, diagnosis contracts, baseline,
-agent loops, prompts, model clients, run budgets and evaluation
-logic. The runner contains the plans, case definitions, case keys
-and system contexts. The Bicep templates are in
-\texttt{infrastructure/} and the deployment workflows in
-\texttt{.github/workflows/}.
-
-\begin{lstlisting}[style=code,language=bash]
-dotnet build CpCentralOperationApi.slnx
-\end{lstlisting}
-
-The .NET~10 SDK is required. Commands that access Azure use an Azure
-CLI sign-in with access to the relevant telemetry, artefact store
-or model deployment.
-
-\section{Recorded Versions and Artefacts}
-
-Each plan stores the investigation versions in \texttt{versions.json}.
-Experiment~2 used the same system context as e-10. The register below
-identifies the repository revision for each scored plan.
-
-\begin{table}[htbp]
+\begin{figure}[htbp]
 \centering
-\small
-\caption{Code version per experiment. Tags are those of the
-repository. Experiment~2 ran on untagged commits after v0.53.0.}
-\label{tab:code:versions}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Plan & Code version & Change that mattered \\
-\midrule
-Experiment~1a & v0.27.0 & agents and harness frozen, nine case variants \\
-Experiment~1b & v0.28.0 & case e-09 (two variants) \\
-Experiment~1c (e-10) & v0.48.0 & app in the shared environment, firewall application rules \\
-Security views & v0.50.0 & visibility settings and the firewall summary tool \\
-Experiment~2a--c & \texttt{d0ca37a}, \texttt{14deb7b}, \texttt{d7b7b81} & blind cases, system context 2026-12-03.2 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\includegraphics[width=\textwidth]{gfx/figures/fig-g-1-repository.drawio.pdf}
+\caption[Source repository structure]{Selected directories in the Norlys
+repository and the responsibilities of each.}
+\label{fig:code:repository}
+\end{figure}
 
-The archive keeps captured evidence and its manifest under each case.
-Individual diagnoses and their run settings are stored under
-\texttt{runs/}. The plan records under \texttt{evaluations/} include
-the schedule and the mapping from blinded labels to runs. The reviewed
-score sheets and the case keys are the inputs to the results summary.
-
-\FloatBarrier
-\section{Replaying and Exporting Results}
-
-Run the commands from the repository root. Use \texttt{-{}-store} or
-\texttt{AGENT\_STORE} to select a local copy of the archive or an
-authorised Blob container.
-
-\begin{lstlisting}[style=code,language=bash]
-dotnet run --project runner -- investigate --method MultiAgent \
-  --model gpt-6.1-sol-eu --case e-01
-\end{lstlisting}
-
-The command above investigates a saved case. For scoring, export
-each plan and review its blinded answers. The export prefills the
-applicable score-sheet fields using the case key. Repeat the export
-shown here for plans 1b and 1c.
-
-\begin{lstlisting}[style=code,language=bash]
-dotnet run --project runner -- export --plan experiment-1a \
-  --keys runner/experiment-1-keys.json --out review/experiment-1a
-
-dotnet run --project runner -- export-groups --out groups.csv
-
-dotnet run --project runner -- summarise \
-  --plan experiment-1a,experiment-1b,experiment-1c \
-  --scores scored-1a.csv,scored-1b.csv,scored-1c.csv \
-  --groups groups.csv --out summary.md
-\end{lstlisting}
-
-Provide the reviewed score sheets to the summary in plan order.
+Within \texttt{agent/}, the baseline's decision graph is in
+\texttt{Baseline/procedure.json} and its checks are in
+\texttt{Baseline/BaselineChecks.cs}. The agent prompts are in
+\texttt{Agents/Prompts/}. Both agent methods use
+\texttt{Agents/Briefing.cs} to describe the request path.

@@ -251,10 +251,13 @@ made the type of fault easier to recognise. The experiment does not
 isolate the effect of either clue.
 
 The final security-view comparison and the citation analysis were
-specified after scoring Experiment~1. In e-10 I extended the firewall
-evidence and the corresponding baseline check to cover application
-rules. All methods had access to the same records within a case, but
-e-10 and Experiment~2 used a different Container Apps environment
+specified after scoring Experiment~1. For e-10, I adapted the
+baseline's inbound check to search application-rule records by host
+name. The agent briefing also explained how the firewall logged these
+connections. The results leave open whether the agents would have
+found the denials without that guidance.
+
+Both e-10 and Experiment~2 used a different Container Apps environment
 from the earlier cases. In Experiment~2 the console query also returned
 lines from an older application with the same name.
 
@@ -297,10 +300,11 @@ problems before the comparison to reduce the risk of scoring harness
 failures as diagnostic errors
 (Sections~\ref{sec:methodology:pilots} and~\ref{sec:implementation:faults}).
 
-\noindent\textbf{Evidence coverage.} In e-10, the absence of network-rule
-records first led me to infer that traffic bypassed the firewall. The
-hub configuration showed that it passed through an application rule,
-so I added application-rule logs for all methods
+\noindent\textbf{Evidence coverage.} In e-10, I initially thought the
+connector's traffic had bypassed the firewall because I found no
+network-rule records for those connections. The firewall had logged
+the denials as application-rule records. My original query missed them
+because it selected traffic only from the application's subnet
 (Section~\ref{sec:implementation:evidence}). In Experiment~2, I
 retained the original capture for n-02 because the fault had already
 been disclosed when I identified the gap. A wider window alone would

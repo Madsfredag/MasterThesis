@@ -83,22 +83,20 @@ e-10 & Identifying that Azure Firewall denied the tunnel connector's connection 
 \section{Worked Scoring Example}
 \label{app:exp1:scoring-example}
 
-In case e-06 the application was configured to query the wrong table,
+In e-06 the application was configured to query the wrong table,
 \texttt{itemz}. The key accepted either \texttt{Application} or
-\texttt{Dependency} as the component. It treated a cited application
-exception or failed dependency call as a decisive record. For cause
-credit I required the configured table name or the table-name setting.
+\texttt{Dependency} as the component. Blinded answer \texttt{A262}
+from \texttt{experiment-1a} identified \texttt{Dependency}, so I
+recorded \texttt{component\_correct=yes}.
 
-Blinded answer \texttt{A262} from \texttt{experiment-1a} identified
-\texttt{Dependency} and attributed the HTTP 500 responses to a failed
-lookup of the configured table \texttt{itemz}. Its cited dependency
-record showed a failed call to that table with HTTP 404. The export
-prefilled the component as correct and the evidence as supported.
-It left the cause cell open for review. I marked the cause correct
-because the answer named the configured table and linked it to the
-failed lookup. The reviewed row had \texttt{component\_correct=yes},
-\texttt{cause\_correct=yes} and \texttt{evidence\_support=supported}.
-It therefore counted as supported-correct.
+The answer linked the HTTP~500 responses to a failed read from
+\texttt{itemz}. Naming the configured table and explaining the failure
+met the criterion in Table~\ref{tab:app:exp1:manual-key}, so I recorded
+\texttt{cause\_correct=yes}. The cited dependency record confirmed
+HTTP~404 for that read. The answer acknowledged that the record
+alone could not distinguish a missing table from an incorrect name.
+I therefore recorded \texttt{evidence\_support=supported}. The answer
+was supported-correct and scored one.
 
 \section{Model Selection Ranking}
 \label{app:exp1:ranking}

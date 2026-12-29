@@ -2,11 +2,10 @@
 \label{app:design}
 \automark[section]{chapter}
 
-This appendix records the evidence formats, diagnostic rules and run
-settings needed to reproduce an investigation. It also documents how
-each requirement was verified. The version records identify the
-configuration used for each experiment
-(Section~\ref{app:design:versions}).
+This appendix describes the evidence formats, diagnostic rules and
+run settings. It identifies the cases and settings used in each
+experiment plan (Section~\ref{app:design:plans}) and documents how
+each requirement was verified.
 
 \section{Evidence Access}
 \label{app:design:evidence}
@@ -446,21 +445,21 @@ and~\ref{app:experiment-2} list the evaluated cases and their symptoms.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Runner commands used to capture cases and run the experiments.}
+\caption{Available runner commands for case capture and evaluation.}
 \label{tab:design:runner}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 Command & Purpose \\
 \midrule
 \texttt{define-case} & Save a case definition with its expected outcomes and state checks. \\
-\texttt{run-case} & Run the whole case lifecycle described below; a rerun resumes. \\
+\texttt{run-case} & Run or resume the case workflow described above. \\
 \texttt{capture} & Save every evidence kind for a case window with a manifest of hashes. \\
 \texttt{investigate} & Run one method on a case or on live evidence. \\
 \texttt{plan} & Create an evaluation plan with cases, methods, model, budget and seed. \\
 \texttt{evaluate} & Run or resume all runs of a plan. \\
-\texttt{export} & Export blinded answers and a separate key. \\
-\texttt{sample} & Draw a seeded sample of answers for a second rater. \\
-\texttt{summarise} & Produce result tables over one or more plans. \\
+\texttt{export} & Export blinded answers and a score sheet for review. \\
+\texttt{sample} & Optionally draw a seeded sample for a second scorer. \\
+\texttt{summarise} & Combine completed score sheets and run records into result tables. \\
 \texttt{evidence-use} & Count which evidence kinds runs used and cited. \\
 \bottomrule
 \end{tabularx}
@@ -472,24 +471,28 @@ plan writes the versions of the system context, the procedure, the
 prompts and the tools, and the runner refuses to continue if any of
 them later differs. Experiment~2 plans are also checked against the plan
 they were selected from, so that the model, budget, view and symptom
-cannot change. Answers are exported with random labels that hide the
-method and model, and the key is stored separately. The score sheet
-records component correctness, cause correctness and evidence support.
-Reduced-evidence runs also receive an assessment of whether the answer
-was appropriate given the evidence available.
+cannot change. For Experiment~1 and the security views, the runner
+assigns random labels to the answers and stores the mapping to the
+original runs separately. The scorer records component correctness,
+cause correctness and evidence support on the score sheet. When a
+source is withheld, the scorer also assesses whether the outcome was
+appropriate given the remaining evidence.
 
-\section{Versions}
-\label{app:design:versions}
+\section{Experiment Plans}
+\label{app:design:plans}
 
-The authoritative record of the versions used in each plan is the
-\texttt{versions.json} file written when the plan first ran. The
-procedure version and hash are given above. The prompts, the agent loop,
-the tool dispatcher and the validator did not change after
-1 December 2026, the day Experiment~1 was planned. Later changes touched
-the evidence sources, the tracer and the security views, which were
-needed to read the firewall decisions for case e-10.
-The corresponding repository revisions are listed in
-Table~\ref{tab:code:versions}.
+Plan~1a covered the seven cases in which requests went directly to
+Azure, plus e-06 without application telemetry and e-07 without
+infrastructure telemetry. Plan~1b covered e-09 with and without
+Cloudflare evidence. Plan~1c covered e-10 with and without firewall
+evidence.
+
+The security-view plans reused the e-09 and e-10 captures to compare
+the single agent's diagnoses under different evidence conditions.
+
+Plans 2a, 2b and 2c covered n-01, n-02 and n-03, respectively.
+They retained the baseline, prompts, tool definitions, system context
+and selected model settings from plan~1c.
 
 
 \FloatBarrier
