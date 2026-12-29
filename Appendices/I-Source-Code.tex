@@ -1,90 +1,90 @@
-\chapter{Source Code}
+\chapter{Source Repository and Reproduction}
 \label{app:code}
 
 The prototype is kept in the Norlys repository
-\texttt{cp-central-operation-api}.
-Table~\ref{tab:implementation:versions} identifies the revisions used
-for the experiments, including commit \texttt{d7b7b81} for Experiment~2c.
-The repository is internal to Norlys. The code can be shown to the
-examiners on request.
+\texttt{cp-central-operation-api}. The repository is internal to
+Norlys. The code can be shown to the examiners on request. The
+repository layout below describes the current solution.
+Table~\ref{tab:code:versions} identifies the versions used for the runs.
 
-\section{Repository Layout}
+\section{Repository Layout and Build}
 
-The solution file \texttt{CpCentralOperationApi.slnx} contains three
-.NET~10 projects. \texttt{agent/} contains the investigation library,
-\texttt{runner/} the command-line runner and \texttt{src/} the test
-application.
-
-The library is divided by responsibility:
-\begin{itemize}
-\item \texttt{Evidence/}: the four sources, the gateway, the ledger, the
-  request tracer, the security views and the firewall summary.
-\item \texttt{Repositories/}: the Log Analytics and ARM clients.
-\item \texttt{Domain/}: the diagnosis record, its validator, the run
-  record, the scope and the system context.
-\item \texttt{Baseline/}: the procedure, its frozen hash, the checks and
-  \texttt{procedure.json}.
-\item \texttt{Agents/}: the agent loop, the single and multi-agent
-  investigators, the specialist, the tool definitions, the briefing and
-  the prompts as Markdown files.
-\item \texttt{Models/}: the Responses and Chat Completions clients and the
-  model catalogue \texttt{models.json}.
-\item \texttt{Tools/}, \texttt{Runs/}: the budget and the run executor.
-\item \texttt{Retained/}, \texttt{Harness/}: capture, replay, case
-  definitions, checks and workloads.
-\item \texttt{Evaluation/}: plans, schedules, blinded export, score
-  sheets and summaries.
-\end{itemize}
-Other folders are \texttt{infrastructure/} with the Bicep templates,
-\texttt{.github/workflows/} with the deployment and build workflows,
-\texttt{runner/plans/} with the eleven evaluation plans,
-\texttt{runner/*-cases/} with the development, Experiment~1 and Experiment~2
-case definitions, and
-\texttt{runner/system-context*.json} with the two system contexts.
-
-\section{Building}
-
-Build the solution with the .NET~10 SDK.
+The .NET~10 solution contains the investigation library in
+\texttt{agent/}, the command-line runner in \texttt{runner/} and the
+test application in \texttt{src/}. The library contains the evidence
+sources and gateway, request tracer, diagnosis contracts, baseline,
+agent loops, prompts, model clients, run budgets and evaluation
+logic. The runner contains the plans, case definitions, case keys
+and system contexts. The Bicep templates are in
+\texttt{infrastructure/} and the deployment workflows in
+\texttt{.github/workflows/}.
 
 \begin{lstlisting}[style=code,language=bash]
 dotnet build CpCentralOperationApi.slnx
 \end{lstlisting}
 
-The runner uses an Azure CLI sign-in with access to the services it
-needs for the selected command. These can include live telemetry,
-the shared Blob container and the model deployments
-(Section~\ref{sec:implementation:evidence}).
+The .NET~10 SDK is required. Commands that access Azure use an Azure
+CLI sign-in with access to the relevant telemetry, artefact store
+or model deployment.
 
-\section{Running the Runner}
+\section{Recorded Versions and Artefacts}
 
-The runner is started with \texttt{dotnet run -{}-project runner -{}-}
-followed by a command. It stores artefacts in the shared Blob container,
-or in the folder or container given by \texttt{-{}-store} or the
-\texttt{AGENT\_STORE} variable. Table~\ref{tab:design:runner} lists all
-commands. The commands used for the experiments were:
+Each plan stores the investigation versions in \texttt{versions.json}.
+Experiment~2 used the same system context as e-10. The register below
+identifies the repository revision for each scored plan.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Code version per experiment. Tags are those of the
+repository. Experiment~2 ran on untagged commits after v0.53.0.}
+\label{tab:code:versions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Plan & Code version & Change that mattered \\
+\midrule
+Experiment~1a & v0.27.0 & agents and harness frozen, nine case variants \\
+Experiment~1b & v0.28.0 & case e-09 (two variants) \\
+Experiment~1c (e-10) & v0.48.0 & app in the shared environment, firewall application rules \\
+Security views & v0.50.0 & visibility settings and the firewall summary tool \\
+Experiment~2a--c & \texttt{d0ca37a}, \texttt{14deb7b}, \texttt{d7b7b81} & blind cases, system context 2026-12-03.2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The archive keeps captured evidence and its manifest under each case.
+Individual diagnoses and their run settings are stored under
+\texttt{runs/}. The plan records under \texttt{evaluations/} include
+the schedule and the mapping from blinded labels to runs. The reviewed
+score sheets and the case keys are the inputs to the results summary.
+
+\FloatBarrier
+\section{Replaying and Exporting Results}
+
+Run the commands from the repository root. Use \texttt{-{}-store} or
+\texttt{AGENT\_STORE} to select a local copy of the archive or an
+authorised Blob container.
 
 \begin{lstlisting}[style=code,language=bash]
-# one fault case: inject, check, send requests, capture, reset, check
-run-case --file runner/experiment-1-cases/e-01.json
-# one investigation on a captured case
-investigate --method MultiAgent --model gpt-6.1-sol-eu --case e-01
-# an experiment: save the plan and its order, run it, check progress
-plan     --file runner/plans/experiment-1a.json
-evaluate --plan experiment-1a
-status   --plan experiment-1a
-# blinded answers and score sheet; the key stays in the store
-export   --plan experiment-1a --out review/
-summarise --plan experiment-1a --scores filled.csv --groups groups.csv
+dotnet run --project runner -- investigate --method MultiAgent \
+  --model gpt-6.1-sol-eu --case e-01
 \end{lstlisting}
 
-\texttt{evaluate} can be stopped and started again. It continues from the
-last finished slot. With a case identifier, \texttt{investigate} replays
-retained evidence. With an endpoint path and time window, it queries
-live evidence.
+The command above investigates a saved case. For scoring, export
+each plan and review its blinded answers. The export prefills the
+applicable score-sheet fields using the case key. Repeat the export
+shown here for plans 1b and 1c.
 
-\section{Deploying}
+\begin{lstlisting}[style=code,language=bash]
+dotnet run --project runner -- export --plan experiment-1a \
+  --keys runner/experiment-1-keys.json --out review/experiment-1a
 
-The test application is deployed by the main workflow on every merge.
-The model deployments are created by \texttt{infrastructure/ai-models.bicep}.
-Faults are injected through the settings workflow, which accepts only
-allow-listed settings.
+dotnet run --project runner -- export-groups --out groups.csv
+
+dotnet run --project runner -- summarise \
+  --plan experiment-1a,experiment-1b,experiment-1c \
+  --scores scored-1a.csv,scored-1b.csv,scored-1c.csv \
+  --groups groups.csv --out summary.md
+\end{lstlisting}
+
+Provide the reviewed score sheets to the summary in plan order.

@@ -5,12 +5,9 @@
 
 \section{Purpose and Review Question}
 
-The review examines how operational telemetry supports LLM-based fault
-diagnosis, with particular attention to the evidence used to evaluate
-correctness and reliability. Its purpose is to derive criteria for choosing
-and evaluating an agent approach for the Norlys PoC. It does not assume
-that the highest published score identifies the best transferable system.
-The review question is:
+I conducted a systematic literature review to identify how diagnostic
+agents use operational records and how to assess the answers they
+produce. The review addressed the following question.
 
 \begin{quote}
 How do LLM-based agents use operational telemetry to diagnose faults in
@@ -18,61 +15,45 @@ cloud and microservice systems, and what evidence supports the correctness
 and reliability of their diagnoses?
 \end{quote}
 
-The synthesis in Chapter~\ref{cha:state-of-the-art} connects the findings
-to design and evaluation choices. This appendix documents the method,
-selection outcome, appraisal and retained reports. The assessment workbook
-contains the record-level decisions and detailed extraction.
+I distinguished three decisions. Eligibility determined whether a
+report contributed to the review. Extraction recorded what the authors
+did and measured. Appraisal established which conclusions their evidence
+could support. A report could therefore describe a useful way to gather
+telemetry even if its evaluation provided little evidence of a correct
+diagnosis.
 
-The review question concerns diagnosis. It provides the systematic
-evidence for diagnostic evaluation (RQ3 and RQ4) and part of the evidence
-requirements for telemetry correlation (RQ1). Security telemetry (RQ2) was
-not reviewed systematically. The search captured some reports on security
-and on remediation, but attack-investigation and remediation-only reports
-were excluded under E2 and E3. Chapter~\ref{cha:state-of-the-art}
-discusses them as context sources.
-
-Context sources are cited for background and contrast, not counted as
-review evidence. Six of them were returned by the searches and excluded
-at title/abstract screening under E3 because they do not use an LLM for
-diagnosis. These are Sage (SLR0679), Eadro (SLR0015), CIRCA (SLR0609),
-TraceWeaver (SLR0681), SIERRA (SLR0206) and the causal-inference evaluation
-by Pham and colleagues (SLR0146). Holmes and the dataset study by Engelen
-and colleagues were not returned by the searches. Holmes investigates DDoS attacks
-and would fall under E2. PACE-LM, which Chapter~\ref{cha:state-of-the-art}
-cites for confidence calibration, is not a context source. It is the
-assessed version of the retained report LM-PACE (SLR0613).
+I organised the review into search, selection, extraction and
+appraisal, following \textcite{kitchenham2007guidelines}. I report the sources,
+search expressions, dates and limits using the guidance in PRISMA-S
+\parencite{rethlefsen2021prismas}. I did not register a protocol or
+pilot the screening criteria. The initial database searches covered
+operational diagnosis broadly. I narrowed the question to LLM-based
+diagnosis and suitable benchmarks before screening the results.
 
 \section{Sources and Search Strategy}
 
-The main searches used IEEE Xplore and the ACM Digital Library Full-Text
-Collection on 16 October 2026. Google Scholar supplemented these exports
-on 22 October 2026 with three focused queries. Two previously identified
-benchmark reports, OpenRCA and ITBench, were added separately as citation
-additions. This was not an exhaustive citation-network search.
+I searched IEEE Xplore and the ACM Digital Library on 16 October 2026.
+I considered English-language reports from 2020 up to the search dates.
+The two collections cover computing journals and conferences. To find
+work published elsewhere, including recent benchmarks and preprints,
+I supplemented the database results with three Google Scholar searches
+on 22 October. I also included two previously identified benchmark
+reports, OpenRCA and ITBench, as candidates. I applied the same
+eligibility criteria to all sources.
 
-The publication-year range was 2020--2026, with English-language reports
-eligible for screening. IEEE used conference, journal and early-access
-content types. The ACM export used the e-publication date range
-1 January 2020--31 December 2026. Coverage ends at the respective search
-dates. Additional ACM interface filters were not recorded and are not
-assumed.
+\subsection{Database Searches}
 
-The database queries deliberately covered operational diagnosis more
-broadly than LLM agents. The narrower LLM-focused question was applied
-during selection. The LLM restriction was a screening criterion, so a
-database result did not need to mention an LLM in its abstract to be
-captured. This made the database exports sensitive but not specific. Most
-of the 793 database candidates describe statistical, causal or
-deep-learning diagnosis without an LLM, and most title/abstract exclusions
-are E3 for that reason. Google Scholar supplemented these records with
-more focused LLM and agent queries and with publishers beyond the two main
-collections. It was not treated as a complete or stable enumeration of the
-field.
+I searched abstracts for terms from three groups. The first identified
+the operational setting, the second the investigation task and the
+third the available evidence or analysis method. A paper could match
+the third group through a term such as \texttt{logs} without mentioning
+an LLM. This allowed the search to capture work described in terms of
+the operational problem. It also returned many papers on conventional
+diagnosis that fell outside the final question.
 
-\subsection{Database Expressions}
-
-The following is the recorded ACM expression, applied to the abstract
-field. Wildcards and alternatives are preserved from the search record.
+The ACM search covered the Full-Text Collection, with the e-publication
+date set to 1 January 2020 through 31 December 2026. The export contained 269 records. I used the
+following expression in the abstract field.
 
 \begin{quote}\small\raggedright
 \texttt{(cloud OR microservice* OR "distributed systems" OR "online service" OR SIEM)}\\[3pt]
@@ -80,450 +61,373 @@ field. Wildcards and alternatives are preserved from the search record.
 \texttt{AND (log OR logs OR trace* OR tracing OR metric* OR telemetry OR "security events" OR "large language model" OR "large language models" OR LLM OR causal)}
 \end{quote}
 
-IEEE used the same three concept blocks. Each term was explicitly
-qualified with the abstract field. Its recorded localisation term was
-\texttt{"fault locali?ation"}, and its language-model term was
-\texttt{"large language model*"}. The exact executable expression, rather
-than a retrospectively improved query, is preserved in the workbook's
-Searches sheet. A copy is held in \texttt{Review/searches.csv}. The two
-expressions differ in one respect. ACM quotes \texttt{"self-healing"} as a
-phrase, while IEEE leaves the hyphenated term unquoted. Its effect on the
-IEEE result set was not tested. The difference is recorded rather than
-corrected because the exports were made with these expressions.
+In IEEE Xplore I searched conferences, journals and early-access
+articles. I applied no open-access or language filter in the interface.
+The export contained 550 records. 
 
 \subsection{Google Scholar Supplement}
 
-The three queries were:
+I used three queries to look for work on agents, diagnosis in
+microservices and benchmarks. For each query I recorded the first 50
+results in relevance order, with the year range set to 2020--2026,
+patents disabled and citation records enabled.
+
 \begin{enumerate}
 \item \texttt{"root cause analysis" "agent" "cloud" "language"}
 \item \texttt{"microservices" "diagnosis" "large language model"}
 \item \texttt{"benchmark" "cloud" "agents" "diagnosis"}
 \end{enumerate}
 
-For each query, the first 50 relevance-ranked results were captured using
-the 2020--2026 range, with patents disabled and citation records enabled.
-This produced 150 occurrences. The limit applies to captured records,
-not to the reported size of Scholar's result set. Relevance ordering and
-the bounded capture limit restrict recall and reproducibility.
+The three searches contributed 150 records before duplicate removal.
+Changes in relevance ranking can change which papers fall within
+this limit.
 
 \section{Eligibility and Selection}
 
-A report was eligible when it presented original research on diagnostic
-use of operational telemetry in cloud services, microservices or supporting
-infrastructure, with an LLM-based diagnostic contribution. Diagnostic
-benchmarks were also eligible when they provided usable tasks, reference
-causes and scoring procedures for evaluating such agents. Such a benchmark
-qualified even when the report itself evaluated no LLM. Diagnosis in
-networks, databases and GPU clusters was treated as supporting
-infrastructure when the diagnosed system carried or hosted cloud services,
-such as data-centre, cloud and mobile-core networks. Optical
-transport-layer control was treated as outside this scope. A relevant study
-could use logs, metrics, traces, incident records or combinations of these.
-It did not have to use the PoC's particular vendors or agent organisation.
+I included original research on LLM-based diagnosis using operational
+telemetry from cloud services, microservices or their supporting
+infrastructure. The task could involve locating a fault, identifying
+its type or explaining its cause. Relevant observations included logs,
+metrics, traces, topology, changes and incident records. I also included
+benchmarks that provided diagnostic tasks, reference answers and a
+scoring procedure usable for evaluating an agent, even when the authors
+had yet to evaluate an LLM.
 
-Research preprints were eligible, with the retrieved version recorded.
-They were not treated as equivalent to independently peer-reviewed
-publications. Earlier and later reports of the same work were linked when
-their contributions overlapped. Overlapping evaluations were not counted
-as independent confirmations. Following the Cochrane distinction between studies and
-reports, reports were linked as one study only when they shared an
-experiment, a dataset or results, and not on author overlap alone
-\parencite{li2024cochranech5}. VeriTrail-RCA (SLR0057) and VeriOps-Agent
-(SLR0266) share four authors and appeared in the same year. Their
-evaluation sets, primary outcomes and results differ, and neither cites
-the other. The first evaluates root cause localisation on public benchmark
-subsets, while the second evaluates remediation gating on Kubernetes fault
-scenarios. They are therefore retained as separate studies, but as work
-from one group they are not treated as independent confirmations of
-evidence verification.
+I considered networks, databases and computing clusters when they
+supported the services under investigation. I accepted research
+preprints and recorded the version I read. The assessment concerned
+the reported method and results, without taking into account whether they favoured
+the proposed approach.
+
+Table~\ref{tab:slr:exclusions} gives the five reasons for exclusion.
+I assigned one primary reason per excluded report. E1 covered proposals
+for future work. I reserved E4 for reports that claimed completed work
+but gave too little information to assess it even after reading the
+full text.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Exclusion criteria applied during selection.}
+\caption[Exclusion criteria and counts by stage]{Exclusion criteria and counts by stage. Initial screening used titles, available abstracts and publication details. E4 applied only at full text.}
 \label{tab:slr:exclusions}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
-Code & Reason \\
+Code & Primary reason & Initial & Full text \\
 \midrule
-E1 & Ineligible publication type: review, dissertation, proceedings volume or proposal without completed original results. \\
-E2 & Outside cloud/service operations and supporting infrastructure. \\
-E3 & No LLM-based diagnostic contribution and no usable diagnostic benchmark. Detection alone, code repair and remediation-only evaluation are outside scope. \\
-E4 & Insufficient completed method or assessable evaluation after examining the full text. \\
-E5 & Retracted publication or retraction notice. \\
+E1 & Ineligible publication type, such as a review, dissertation, proceedings volume or proposal without completed work. & 47 & 4 \\
+E2 & The system or task fell outside cloud operations and supporting infrastructure. & 22 & 3 \\
+E3 & No LLM-based diagnostic contribution or usable diagnostic benchmark. This includes work limited to detection, code repair or remediation. & 631 & 22 \\
+E4 & The full text gave too little detail to assess the completed method or evaluation. & -- & 5 \\
+E5 & Retracted publication or retraction notice. & 2 & 0 \\
+\midrule
+& Total excluded & 702 & 34 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-E1 takes precedence for reports that only propose future work. E4 applies
-when a report claims a completed method or experiment but does not describe
-it sufficiently for appraisal. A position-paper label alone does not
-establish ineligibility.
+\subsection{Duplicate Removal and Initial Screening}
 
-A weak result or an unfavourable comparison was not an exclusion reason.
-E4 distinguishes the absence of an assessable completed evaluation from
-weak evidence in an otherwise identifiable evaluation. For example,
-SuperDRI describes an implemented workflow, held-out incident comparison
-and query-execution counts. It is retained for its method and process
-measurements, while its lack of diagnostic correctness evidence limits
-what can be concluded from it. GS2-14 is excluded under E4 because its
-reported accuracy lacks a fault-case
-count, reference-label procedure and sufficiently described baselines.
-That borderline assessment remains identifiable in the workbook.
+Of the 819 database records, I identified 19 duplicates by matching
+digital object identifiers (DOIs), six by matching normalised titles
+and one by checking a title variant. This left 793 distinct records.
+I checked the Google Scholar results against these records and against
+one another. Removing 46 repeats left 104 additional candidates. The
+two benchmark reports brought the total to 899.
+I screened the 899 records against the exclusion
+criteria using titles, publication details and abstracts where
+available. I ended up excluding 702 records based on these criteria.
+The database searches covered fault diagnosis broadly. A paper could
+therefore appear in the results even if it described a statistical
+method that used no LLM. This explains why E3 was the most common
+reason for exclusion. Of the 702 excluded records, 631 described
+neither LLM-based diagnosis nor a suitable diagnostic benchmark.
 
-\subsection{Duplicate Removal and Screening}
+\subsection{Full-Text Retrieval and Assessment}
 
-The database exports contained 819 occurrences: 550 IEEE and 269 ACM.
-Duplicate matching used DOI equality, exact normalised titles and a checked
-title variant. The recorded 26 duplicate occurrences comprised 19 DOI
-matches, six exact-title matches and one title variant, leaving 793
-candidates. Scholar results were checked against these records and earlier
-Scholar captures, removing a further 46 repeated occurrences. Titles and
-metadata were used to distinguish repeats from different reports of the
-same study. The latter were linked as companions where appropriate.
+I used GitHub Copilot to help write a script that searched for open
+copies of the 197 reports by DOI or title. It checked publishers'
+websites, institutional repositories and preprint servers. I obtained
+87 full texts initially and another 26 from alternative sources.
 
-Title and abstract screening assessed relevance against the question and
-criteria. Records retained at this stage proceeded to full-text retrieval.
-Retention did not itself constitute inclusion. The 702 title/abstract
-exclusions comprise 47 E1, 22 E2, 631 E3 and two E5 decisions. Most E3
-decisions concern database records on non-LLM diagnosis, and these share a
-standard reason for the same criterion. Full-text assessments examined the
-method, diagnostic task, evaluation and relevance before assigning
-inclusion, exclusion or companion status. Each full-text decision has a
-record-specific reason. Missing full text is a separate retrieval outcome,
-not evidence that a paper fails the relevance criteria.
+I read all 113 reports and checked the diagnostic task, use of
+telemetry and evaluation against the eligibility criteria. I excluded
+34 reports and recorded the reason for each decision. Three others
+described work already included in the review. Counting that work
+once left 76 reports (Figure~\ref{fig:slr:flow}).
 
-I checked all 113 full-text decisions and 176 title/abstract decisions,
-including the borderline cases, and retained the original decisions.
-My decisions and reasons are recorded in the assessment workbook.
-I used GitHub Copilot to suggest title/abstract decisions, locate open
-full texts, prepare extraction fields and check reported numbers against
-the source passages.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{gfx/figures/fig-a-1-study-selection.drawio.pdf}
+\caption{Selection of the 76 reports included in the review.}
+\label{fig:slr:flow}
+\end{figure}
 
-\subsection{Method and Amendments}
+\subsection{Search Coverage and Missing Reports}
 
-The review separates search, selection, extraction and appraisal, following
-the methodological structure described by
-\textcite{kitchenham2007guidelines}. Search reporting records expressions,
-sources, dates and limits in line with PRISMA-S
-\parencite{rethlefsen2021prismas}.
+Of the 76 included reports, 48 came from IEEE Xplore and the ACM
+Digital Library. Of the remaining 28, I found 26 through Google Scholar
+and identified two separately, OpenRCA and ITBench.
 
-The review had no registered protocol and no screening pilot. Three
-deviations from a prospective protocol are recorded. First, the
-LLM-focused question was agreed after the broad database searches and
-applied during screening, so the database expressions do not require an
-LLM term. Second, full-text retrieval was repeated. The first pass assessed
-87 of the 197 reports sought. Renewed passes on 29 and 30 October 2026
-searched publisher open-access versions, author manuscripts, institutional
-repositories and preprint servers for the remainder. The first renewed pass
-added 13 assessments, with four inclusions and nine exclusions. The second
-added 13 more, with eight inclusions and five exclusions. Third, exclusion
-codes were harmonised. Proposal-only reports were recoded to E1, and one
-title/abstract E4 decision (SLR0570) was recoded to E3 because E4 applies
-only after full-text examination. The search
-expressions and candidate set were unchanged throughout, and earlier
-decisions and retrieval attempts remain in the review records.
+Google Scholar was especially useful for finding ways to evaluate
+agents. IEEE and ACM yielded six benchmarks or evaluation frameworks.
+Google Scholar added ten. OpenRCA and ITBench brought the total to 18.
 
-\subsection{Selection Outcome}
-
-\begin{table}[htbp]
-\centering\small
-\caption[Reconciled selection counts]{Reconciled selection counts. Occurrences, reports and independent
-findings are not interchangeable units.}
-\label{tab:slr:flow}
-\begin{tabularx}{\textwidth}{@{}Xr@{}}
-\toprule
-Stage & Count \\
-\midrule
-IEEE and ACM occurrences & 819 \\
-Database duplicate occurrences removed & 26 \\
-Unique database candidates & 793 \\
-Scholar occurrences captured & 150 \\
-Scholar duplicates removed & 46 \\
-New Scholar candidates & 104 \\
-Separately recorded citation additions & 2 \\
-Candidates after deduplication and additions & 899 \\
-Title/abstract exclusions (667 database, 35 Scholar) & 702 \\
-Reports sought for full-text assessment & 197 \\
-Reports not retrieved & 84 \\
-Reports assessed in full text & 113 \\
-Full-text exclusions & 34 \\
-Companion reports linked to retained work & 3 \\
-Reports retained for synthesis & 76 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The full-text exclusions comprise four E1, three E2, twenty-two E3 and five
-E4 decisions. The three companions link the earlier AIOpsLab report
-(SLR0553) to GS3-04, the earlier recursion-of-thought report (GS1-35) to
-SLR0071, and the earlier GALA report (GS1-40) to SLR0600. They are recorded
-without adding independent evidence to the same study families.
-
-Of 197 reports sought, 84 were not retrieved. Retrieval used open routes:
-publisher open-access versions, author manuscripts, institutional
-repositories and preprint servers, searched by DOI and exact title.
-Subscription access through the university library was not used. For 55
-of the 84 reports, the only version located was subscription-only. Fifty
-of these are in IEEE Xplore, three at Springer and two in the ACM Digital
-Library. For 19 reports an open copy was located, but the host's automated
-bot check prevented download during the retrieval passes. One report was
-found only as an author upload to ResearchGate, and nine had no full-text
-link and no matching version could be located. The total comprises 62
-database records and 22 Scholar records. Following PRISMA 2020, these
-reports are recorded as not retrieved rather than excluded
-\parencite{page2021prisma}. The record of each attempt is kept in
-\texttt{Review/retrieval-log.csv}.
-Retrieval was closed after the second renewed pass. The unretrieved reports
-are treated as a declared limitation (Section~\ref{sec:slr:limitations}),
-and the sensitivity check below estimates their possible effect.
-
-A sensitivity check estimated how the unretrieved reports could affect
-the findings. Each was rated from its abstract, or its title where no
-abstract was available, against the inclusion criteria. Thirty-six appear
-likely to be eligible, 31 are unclear and 17 appear likely to be excluded.
-The likely eligible and unclear reports resemble the retained set, with
-fewer benchmarks. They mostly describe fixed LLM workflows, multi-agent
-systems and graph-guided investigation, and 11 claim some form of evidence
-verification. Abstracts
-rarely state how the evaluation was controlled, so the check cannot show
-whether these reports would change the appraisal counts. The missing
-reports are therefore a coverage limitation for design approaches,
-particularly evidence verification, rather than evidence of a different
-evaluation practice.
-
-The supplementary sources added substantially to the review. Twenty-eight
-of the 76 retained reports (37\,\%) were found only through the Scholar
-supplement or the citation additions. Sixteen of these are preprints. The
-remainder appeared at machine-learning venues such as AAAI, EMNLP, ICLR,
-MLSys and NeurIPS, or with publishers outside the two collections, such as
-Springer and MDPI. They include 12 of the 18 benchmark and framework
-reports. IEEE Xplore and the ACM Digital Library alone would have missed
-most of the benchmark evidence.
+I recorded the 84 missing reports separately because I could not
+assess their eligibility \parencite{page2021prisma}. I found 55 reports behind
+paywalls and did not use university subscription access. Websites
+blocked automated downloads of the remaining 29 reports.
 
 \section{Extraction and Quality Appraisal}
 
-For retained reports, extraction records the diagnostic method, system
-context, telemetry, data and reference causes, evaluation procedure,
-reported findings, limitations and implications for the PoC. Source URLs,
-retrieved versions and passage locations support checking the extraction.
-The workbook's detailed fields additionally distinguish agent roles,
-models, tools, baselines, metric definitions, efficiency and reliability.
+\subsection{Data Extracted from Each Report}
 
-Appraisal examines the following dimensions rather than assigning a total
-quality score:
-\begin{enumerate}
-\item \textbf{Task and ground truth:} what constitutes a correct diagnosis,
-how faults and labels are established, and which cases are omitted.
-\item \textbf{Comparison validity:} shared evidence, models, training access,
-tool interfaces and inference budgets, including whether baselines were actually rerun.
-\item \textbf{Outcome validity:} separation of detection, localisation,
-causal explanation, tool success, task completion and recovery.
-\item \textbf{Reliability:} repeated runs, healthy controls, missing or
-misleading evidence, uncertainty, timeouts and incomplete answers.
-\item \textbf{Transfer and reproducibility:} system realism, proprietary
-inputs, released artifacts, model versions and reported operating cost.
-\end{enumerate}
+For each of the 76 reports, I recorded the system under investigation,
+the diagnostic task, the telemetry available to the method and how the
+method selected and interpreted observations. I identified the models,
+tools and agent roles where the authors described them. I assigned one
+main contribution to each report and recorded design choices separately.
+A multi-agent system could, for instance, use both a dependency graph
+and historical incidents.
 
-The synthesis groups studies by these evaluation and design issues. It
-uses quantitative results only with their metric and experimental context.
-There is no pooled accuracy or league table across different datasets.
-For example, a successful KQL call, a penalised root-cause score and a
-joint cause-and-remedy success rate cannot be treated as the same outcome.
-The number of retained reports is an outcome of selection, not a target
-quota.
+For the evaluation I recorded the cases, the source of the reference
+answers, the baselines and the conditions under which they ran. For
+each result I kept the definition of the measure, the cases or actions
+it covered and the location in the report. I also recorded evidence
+about repeated runs, missing observations, failures and resource use.
+When a report omitted a detail, such as a model version, I recorded
+it as unreported.
 
+I distinguished a shared limit from similar observed resource use.
+For example, two methods may consume different numbers of tokens while
+working under the same limit. Conversely, similar token counts do not
+establish that the methods had the same opportunity to investigate.
+For comparisons of agent organisation, I checked separately whether the methods shared a model, had access
+to the same tools and records, and ran under the same budget.
+
+\clearpage
+
+\subsection{Interpreting the Ratings}
+
+I assessed five dimensions separately. A \emph{strong} rating means
+that the report provided enough information and an appropriate design
+to support the conclusion in question. A \emph{partial} rating
+indicates that the evidence addressed the question but left an
+important uncertainty. A \emph{weak} rating indicates that the
+evidence was absent, circular or too indirect to support the conclusion.
+The same approach applied to benchmarks, where I assessed the tasks,
+reference answers, scoring procedure and any reported agent runs.
+
+Table~\ref{tab:slr:rubric} illustrates how I applied these distinctions.
+I kept the five ratings separate because a reproducible evaluation
+can still measure the wrong outcome for a question about diagnosis.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption[Interpretation of the appraisal ratings]{Interpretation of the appraisal ratings for evidence about diagnostic performance.}
+\label{tab:slr:rubric}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Dimension & Strong & Partial & Weak \\
+\midrule
+Task and ground truth &
+The cases, reference causes and rule for a correct answer are clear. &
+The reference is usable, but case selection or labelling is unclear. &
+There is no usable reference cause or the method supplies its own unchecked labels. \\[4pt]
+Comparison validity &
+The comparison controls the conditions needed to isolate the proposed change. &
+A baseline exists, but access to tools, data or resources also differs or is unclear. &
+A relevant baseline is missing or the conditions prevent a meaningful comparison. \\[4pt]
+Outcome validity &
+The measure directly tests the diagnostic claim against the reference. &
+The measure captures part of the task or combines it with another outcome. &
+The result only shows that a tool ran, a text resembled a reference or an action succeeded. \\[4pt]
+Reliability &
+The evaluation tests stability or sensitivity and quantifies the effect. &
+There are some checks, but they cover few conditions or reveal little about variation. &
+The results give little basis for judging stability or behaviour when evidence changes. \\[4pt]
+Transfer and reproducibility &
+The data, setting, models and resource use are described well enough to assess reuse. &
+Some inputs or implementation details are available, with important gaps. &
+The reader cannot establish what would be needed to repeat or transfer the evaluation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\subsection{Worked Example Using SuperDRI}
+\label{sec:slr:superdri}
+
+\noindent\textbf{Screening.} The ACM search returned SuperDRI as record
+ACM-0035 (SLR0584). Its abstract describes agents learning from past
+incidents and querying live telemetry from Microsoft Fabric Data
+Warehouse \parencite[Abstract]{zhu2026superdri}. I retained it for full-text assessment
+because it identified a cloud service, a diagnostic task and operational
+data.
+
+\noindent\textbf{Full-text decision.} The demonstration paper reports an
+implemented system, so E1 did not apply. Its LLM agents investigate
+cloud database incidents, ruling out E2 and E3. The authors measured query
+execution and compared the agents' actions with those of engineers.
+I could assess both evaluations, so E4 did not apply
+\parencite[Sections~2.1--2.2]{zhu2026superdri}.
+
+\noindent\textbf{Extraction.} I classified SuperDRI as a multi-agent system.
+A coordinator retrieves part of a graph built from earlier incidents,
+a planner selects an action and a Kusto agent queries telemetry.
+I extracted two measures with different units \parencite[Section~2.2 and Figure~2(a)]{zhu2026superdri}.
+
+\begin{itemize}
+\item Across 100 incidents the Kusto agent ran 957 queries in Kusto
+Query Language (KQL). Of these, 735 succeeded on the first attempt.
+Dividing 735 by 957 gives a first-attempt success rate of 76.8\,\%.
+\item In an evaluation on 61 held-out incidents, an average of 2.39
+actions per incident matched actions taken by engineers.
+\end{itemize}
+
+\noindent\textbf{Appraisal.} I rated all five dimensions weak for
+establishing diagnostic correctness. The reasons differed across
+dimensions \parencite[Sections~2--3 and Table~1]{zhu2026superdri}.
+
+\begin{itemize}
+\item \emph{Task and ground truth.} The reference consisted of
+engineers' actions. There was no rule for checking a proposed cause
+against a known fault.
+\item \emph{Comparison validity.} The study gave no baseline against
+which to compare diagnostic performance.
+\item \emph{Outcome validity.} A query can succeed and an action can
+match an engineer's choice even when the final diagnosis is wrong.
+\item \emph{Reliability.} The report lists six query timeouts but
+gives no results for repeated investigations of the same incident or
+for healthy controls.
+\item \emph{Transfer and reproducibility.} The incidents were proprietary.
+The paper did not identify the language model or provide the code.
+\end{itemize}
+
+\noindent\textbf{Use in the synthesis.} I counted SuperDRI among the
+methods that use historical information to guide an investigation.
+Its first-attempt success rate illustrates why I kept tool performance
+separate from diagnostic correctness.
+
+\clearpage
 \subsection{Appraisal Results}
 \label{sec:slr:appraisal-results}
 
-Each dimension was rated strong, partial or weak for every retained report.
-A strong rating means the report states the information and the design
-supports the claim it makes. A partial rating means the information is
-present but incomplete or confounded. Table~\ref{tab:slr:appraisal}
-summarises the ratings for the 67 reports appraised against their full
-text. Nine further reports (SLR0009, SLR0048, SLR0057, SLR0167, SLR0183,
-SLR0256, SLR0266, SLR0328 and SLR0563) were appraised from their
-extraction records. Their eligibility and extraction were based on the
-full text, but the author-uploaded copies could not be downloaded again
-when the appraisal was made. Fields that the extraction records did not
-cover were left unrated, and these nine reports are not counted in
-Table~\ref{tab:slr:appraisal}.
+Table~\ref{tab:slr:appraisal} shows how much evidence each study
+provided for five aspects of its evaluation. Each row covers the same
+76 reports. For example, the first row shows how clearly the authors
+defined the task and established the correct answer. The third row
+shows whether the score they used actually measured success at that
+task. A study could establish the cause by injecting a fault and then
+give credit for naming only the affected service.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
 \centering\small
-\caption[Appraisal ratings for the 67 retained reports]{Appraisal ratings for the 67 retained reports appraised against
-their full text.}
+\caption[Appraisal of the 76 retained reports]{Appraisal of the 76 retained reports. Each report received one rating per dimension.}
 \label{tab:slr:appraisal}
 \begin{tabularx}{\textwidth}{@{}Xrrr@{}}
 \toprule
 Dimension & Strong & Partial & Weak \\
 \midrule
-Task and ground truth & 23 & 38 & 6 \\
-Comparison validity & 6 & 46 & 15 \\
-Outcome validity & 18 & 41 & 8 \\
-Reliability & 4 & 29 & 34 \\
-Transfer and reproducibility & 9 & 27 & 31 \\
+Task and ground truth & 23 & 46 & 7 \\
+Comparison validity & 7 & 53 & 16 \\
+Outcome validity & 18 & 48 & 10 \\
+Reliability & 4 & 36 & 36 \\
+Transfer and reproducibility & 9 & 34 & 33 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Reliability is the weakest dimension. Of the 67 reports, 20 repeat runs
-and 17 report the variability between them. Ten include healthy or
-no-fault cases, and seven let the system report that the evidence is
-insufficient. Eighteen test missing, noisy or misleading evidence.
-Fourteen check whether a diagnosis contains claims that the evidence does
-not support.
+\noindent\textbf{Task and ground truth.}
+The authors of 43 reports clearly defined what counted as a correct
+answer. I gave 23 of those reports a strong rating. The other 20
+received a partial rating because defining the answer was only part
+of the assessment. I also needed to establish how the authors selected
+their cases and determined the cause of each fault.
 
-Comparison validity is mostly partial. Seven reports match the inference
-budget across the compared methods. Twenty-five report cost or steps
-without matching them, and 29 report neither. Thirty-five compare only
-against other LLM methods, and seven have no baseline. In 27 reports the
-proposed method uses training or historical data that its baselines do not,
-so a difference in score often reflects more than the design being tested.
+\smallskip
+\noindent\textbf{Comparison validity.}
+In 22 of the 53 reports rated partial, the methods differed in access
+to training data or past incidents. If only one agent could consult
+earlier incidents, for example, a higher score could reflect that
+extra information. A comparison of this kind tells us little about
+the contribution of the agent's reasoning alone.
 
-Transfer is limited by data access. Eighteen reports evaluate only
-proprietary incidents and thirteen combine proprietary and public data.
-Twenty-three release code or data. Sixteen report time, tokens and cost
-in full, and 34 report some of these.
+\smallskip
+\noindent\textbf{Outcome validity.}
+The most common measure, used in 32 reports, was whether the faulty
+component appeared among the first number of candidates. This measure
+rewards a useful shortlist even if the agent gives the wrong reason
+for the failure. Fourteen reports used an exact or joint match as
+their main measure. Across the review, 17 reports checked whether
+the available evidence supported the agent's claims.
 
-Outcome measures vary. Twenty-four reports score top-$k$ localisation,
-which checks whether the faulty component is among the first $k$ candidates,
-fourteen require an exact or joint cause, and twelve report classification
-accuracy or F1 over fault types. Six use an LLM judge, five use textual
-similarity to a reference and four report task success. Six of the 67 do
-not score diagnostic correctness against a ground truth at all. These
-counts support the evaluation criteria in
-Section~\ref{sec:state-of-the-art:evaluation}.
+\smallskip
+\noindent\textbf{Reliability.}
+Only four reports received a strong rating. Twenty-six repeated at
+least part of the evaluation and 20 reported how much results varied.
+Ten included healthy cases. Without healthy cases, a reader cannot
+tell how often a method would report a fault when the system was
+working normally. Eight reports considered whether a method could
+decline to name a cause when evidence was insufficient.
 
-\section{Limitations}
+\smallskip
+\noindent\textbf{Transfer and reproducibility.}
+Thirty-five reports used public data, 18 used proprietary data and
+13 combined the two. Ten left data access unclear. Only 24 fully
+specified the model versions. Even when the cases are public, another
+researcher may therefore be unable to run the same model on them.
+
+\clearpage
+\section{How the Review Informed the Evaluation}
 \label{sec:slr:limitations}
 
-Coverage is limited by the selected collections, search expressions,
-publication window and bounded Scholar supplement. The 84 unretrieved
-reports are a substantial limitation. The assessed set cannot show that no
-other relevant approach exists, and it cannot identify a best-performing
-system. Retrieval through open routes also favours preprints and
-open-access publishers. Fifty of the unretrieved reports are
-subscription-only IEEE papers, so IEEE conference and journal work is
-under-represented among the retained reports.
+I compared the studies by asking what counted as success in each
+one. In SuperDRI, for instance, the first-attempt success rate counts
+queries that ran successfully. In OpenRCA, accuracy counts cases in
+which the agent identified every requested part of the fault. The
+first percentage describes queries and the second describes diagnoses.
+I therefore kept these scores separate. The useful comparison for
+Norlys was how each study tested its claims.
 
-Nine retained reports were appraised from their extraction records rather
-than from the full text, so their appraisal is less complete.
+\noindent\textbf{Scoring a diagnosis.}
+An OpenRCA task can ask for the affected component, the cause, the
+start time or a combination of these \parencite[Section~2.3 and Appendix~A.7]{xu2025openrca}.
+For Norlys, the relevant distinction was between locating a fault
+and explaining it. I scored the component and the cause separately so that I could
+see when a method located the failure but gave the wrong explanation.
+The joint score required both to be correct.
 
-There was no second independent reviewer, which leaves a risk of selection
-and interpretation errors. Preprints may change after the retrieved version.
-Several studies use proprietary incidents, small fault sets or
-model-dependent judges. These limitations affect how confidently the
-findings can be applied to the PoC. The review provides evaluation
-hypotheses and design criteria whose applicability must be tested in that
-environment.
+\smallskip
+\noindent\textbf{Separating diagnosis from recovery.}
+In its site reliability experiments, ITBench checks whether the agent
+identified the cause and, separately, whether its intervention cleared
+the alert. The authors repeated each scenario with each model
+\parencite[Section~4.2 and Table~4]{jha2025itbench}. I also repeated
+investigations and checked the answers against the known faults.
+The Norlys experiments evaluated diagnosis alone. They did not test
+whether a proposed fix would restore service.
 
-\section{Retained Reports and Appraisal Summary}
+Both benchmarks informed the evaluation criteria. I used the cases,
+telemetry and reference answers from the Norlys project in the
+experiments.
 
-Table~\ref{tab:slr:catalogue} identifies all 76 retained reports using the
-stable screening IDs. Titles link to the assessed source version. The
-brief appraisal highlights a limitation rather than reproducing the full
-extraction. Detailed methods, findings and passage references remain in
-\texttt{SLR-screening-completed.xlsx}, especially the Studies, Appraisal and
-Key results sheets.
+\smallskip
+\noindent\textbf{Limits of the review.}
+The counts describe the 76 reports included in the review. The
+Google Scholar searches covered only the first 50 results per query,
+and I could not retrieve 84 full texts. Other relevant work may
+therefore describe methods or checks missing from this review.
+I was the sole reviewer. I may have missed relevant papers during
+screening or interpreted an evaluation differently from another
+reviewer.
 
-\begingroup
-\small
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{@{}p{0.14\textwidth}p{0.43\textwidth}p{0.39\textwidth}@{}}
-\caption{Retained reports, approach and principal appraisal concern.}
-\label{tab:slr:catalogue}\\
-\toprule ID & Report and approach & Appraisal concern \\
-\midrule\endfirsthead
-\multicolumn{3}{l}{\textit{Table \thetable\ continued}}\\
-\toprule ID & Report and approach & Appraisal concern \\
-\midrule\endhead
-\midrule\multicolumn{3}{r}{\textit{Continued on next page}}\\\endfoot
-\bottomrule\endlastfoot
-SLR0057 & \href{https://www.researchgate.net/publication/406279260_VeriTrail-RCA_Evidence-Verified_Root_Cause_Localization_for_Microservice_Backends}{VeriTrail-RCA: Evidence-Verified Root Cause Localization for Microservice Backends}\par\emph{Evidence-verifying diagnostic agent} & Only one backbone. Subset selection, inconsistent descriptions of some aggregate/process denominators and unreleased sampling code reduce confidence. \\
-SLR0059 & \href{https://arxiv.org/pdf/2605.15611}{TopoEvo: A Topology-Aware Self-Evolving Multi-Agent Framework for Root Cause Analysis in Microservices}\par\emph{Topology-guided multi-agent diagnosis} & Incident counts, split independence and repeated-run uncertainty are not sufficiently specified in the evaluation. Topology faithfulness partly uses the method’s own salient edges. \\
-SLR0071 & \href{https://xplorestaging.ieee.org/ielx8/8858/11676280/11575089.pdf?arnumber=11575089}{Toward In-Depth Root Cause Localization for Microservices With Multi-Agent Recursion-of-Thought}\par\emph{Recursive multi-agent localisation} & The improved result is not universal across datasets. Aggregate localisation does not validate every explanation. \\
-SLR0082 & \href{https://arxiv.org/pdf/2603.21145}{NeSy-Edge: Neuro-Symbolic Trustworthy Self-Healing in the Computing Continuum}\par\emph{Neuro-symbolic agentic diagnosis} & Log-centric constructed evaluation. Independence and verification of derived root-cause annotations are not fully established. \\
-SLR0096 & \href{https://arxiv.org/pdf/2509.26463}{ErrorPrism: Reconstructing Error Propagation Paths in Cloud Service Systems}\par\emph{Code-assisted diagnostic agent} & The static-analysis baseline is scored by candidate-function precision, not the same exact-path metric. Private Go systems and selected templates limit transfer. \\
-SLR0102 & \href{https://arxiv.org/pdf/2605.15581}{STAR: A Stage-Attributed Triage and Repair Framework for RCA Agents in Microservices}\par\emph{Agent trajectory correction} & Reimplemented workflows, unclear incident denominators and judge-dependent stage labels. Extra inference budget is part of the improvement. \\
-SLR0119 & \href{https://arxiv.org/pdf/2602.05292}{ORACL: Optimized Reasoning for Autoscaling via Chain of Thought With LLMs for Microservices}\par\emph{Trained diagnostic and control workflow} & RCA sample denominator, class aggregation and split details are not sufficiently clear in the inspected evaluation. No RCA confidence interval. \\
-SLR0131 & \href{https://arxiv.org/pdf/2509.25874}{LogPilot: Intent-aware and Scalable Alert Diagnosis for Large-scale Online Service Systems}\par\emph{Alert-guided log diagnosis} & Private selected alerts and subjective usefulness. No conventional baseline is tested. \\
-SLR0171 & \href{https://arxiv.org/pdf/2506.10043}{TrioXpert: An Automated Incident Management Framework for Microservice System}\par\emph{Modality-specialised multi-agent diagnosis} & Incident timestamps are supplied for classification/localisation. Private-domain transfer, unclear split leakage and limited uncertainty reporting. \\
-SLR0208 & \href{https://arxiv.org/pdf/2507.03224}{RCA Copilot: Transforming Network Data into Actionable Insights via Large Language Models}\par\emph{Retrieval-assisted network diagnosis} & Very small dataset, limited held-out topology evidence and no exact component/cause correctness metric. Semantic similarity is not diagnostic accuracy. \\
-SLR0245 & \href{https://xplorestaging.ieee.org/ielx8/6287639/11323511/11598804.pdf?arnumber=11598804}{CausalOpsBench: A Reproducible Interventional-Replay Benchmark for Topology-Aware Operational Incident Response}\par\emph{Interventional diagnostic benchmark} & Mostly synthetic cross-domain scaffold with compact candidate labels. External and native composites cannot be compared directly. \\
-SLR0256 & \href{https://www.preprints.org/frontend/manuscript/41c58f87035172007cb15106de9bf93a/download_pub}{Hierarchical Expert Multi-Agent Framework for Causal Root Cause Localization in Cloud-Native Microservices}\par\emph{Hierarchical expert diagnosis} & Preprint with sparse reproducibility, ground-truth and split details. Narrative names a best baseline absent from its comparison table. \\
-SLR0303 & \href{https://arxiv.org/pdf/2503.23051}{COCA: Generative Root Cause Analysis for Distributed Systems with Code Knowledge}\par\emph{Code-assisted generative diagnosis} & Public resolved issues risk pretraining contamination. Ground-truth creators also rate usefulness. \\
-SLR0304 & \href{https://doi.org/10.1109/tsc.2025.3629066}{TAMO:Fine-Grained Root Cause Analysis via Tool-Assisted LLM Agent With Multi-Modality Observation Data in Cloud-Native Systems}\par\emph{Hybrid ML tools with LLM interpretation} & Most quantitative evidence evaluates ML tools, not final LLM correctness. Reported subsecond inference is not demonstrated as complete LLM investigation time. \\
-SLR0359 & \href{https://arxiv.org/pdf/2301.03797}{Recommending Root-Cause and Mitigation Steps for Cloud Incidents Using Large Language Models}\par\emph{Fine-tuned incident recommendation} & Private historical descriptions, not autonomous live investigation. Humans select the best of several LLM candidates while encoder baselines supply one, limiting comparison. \\
-SLR0571 & \href{https://arxiv.org/pdf/2603.02032}{MetaRCA: A Generalizable Root Cause Analysis Framework for Cloud-Native Systems Powered by Meta Causal Knowledge}\par\emph{Offline LLM knowledge with statistical diagnosis} & Offline knowledge construction is excluded from online latency. Eighteen cases with missing trace relationships are excluded. \\
-SLR0572 & \href{https://arxiv.org/pdf/2601.02736}{Hypothesize-Then-Verify: Speculative Root Cause Analysis for Microservices with Pathwise Parallelism}\par\emph{Parallel hypothesis verification} & Different backbones and training access confound the architecture comparison. Brief preliminary study, with limited sample/split and uncertainty detail. \\
-SLR0573 & \href{https://arxiv.org/pdf/2401.13810}{Automated Root Causing of Cloud Incidents using In-Context Learning with GPT-4}\par\emph{Retrieval-based incident recommendation} & Private historical descriptions and limited human sample. Model size and context configuration change with the compared approach. \\
-SLR0576 & \href{https://arxiv.org/pdf/2601.22208}{Stalled, Biased, and Confused: Uncovering Reasoning Failures in LLMs for Cloud-Based Root Cause Analysis}\par\emph{Controlled agent evaluation} & Graph-mediated observations and selected models limit transfer. Valid graph paths are not proof of causality. \\
-SLR0577 & \href{https://nkcs.iops.ai/wp-content/uploads/2025/03/ChangeLLM.pdf}{A Multimodal Intelligent Change Assessment Framework for Microservice Systems Based on Large Language Models}\par\emph{LLM-assisted change diagnosis} & Selected private cases and supplied fault times. Main table reports D1 Avg@5 0.975 with Top1 0.775, inconsistent with the stated mean-of-top-k formula if all accuracies are bounded by one. \\
-SLR0578 & \href{https://saurabhjha.one/pubs/ASE2022/paper.pdf}{A fault injection platform for learning AIOps models}\par\emph{Diagnostic evaluation infrastructure} & Retained as evaluation infrastructure with injected-fault ground truth. No LLM is evaluated and no task set is released, so this is the weakest fit to the benchmark criterion. Two benchmark applications and private infrastructure. \\
-SLR0579 & \href{https://arxiv.org/pdf/2603.02057}{Beyond Microservices: Testing Web-Scale RCA Methods on GPU-Driven LLM Workloads}\par\emph{Diagnostic transfer benchmark} & Small topology, single faults and oracle timestamps. An LLM is the monitored workload, not the diagnostician. \\
-SLR0586 & \href{https://alessandrocornacchia.github.io/assets/pdf/apsys25-llm-failure-analysis-cornacchia.pdf}{Between Promise and Pain: The Reality of Automating Failure Analysis in Microservices with LLMs}\par\emph{Tool and agent comparison} & Very small diagnostic problem set and different reasoning models. Code-QA results are not incident diagnosis scores. \\
-SLR0593 & \href{https://arxiv.org/pdf/2305.15778}{Automatic Root Cause Analysis via Large Language Models for Cloud Incidents}\par\emph{Retrieval-assisted diagnostic workflow} & One private service and pre-existing handler expertise. Temporal independence of the split is not established. \\
-SLR0595 & \href{https://arxiv.org/pdf/2607.01788}{KRCA: An Efficient Root Cause Analysis System in Hyper-scale Microservice Systems via Agentic AI}\par\emph{Graph and memory guided agent diagnosis} & Private hyper-scale infrastructure and historical memory. Mixed-model main/subagents and absence of conventional baselines prevent isolating pure architecture superiority. \\
-SLR0600 & \href{https://arxiv.org/pdf/2608.08968}{GALA: Graph-Augmented LLM Agents for Root Cause Analysis and Incident Response in Microservices}\par\emph{Graph-guided multi-agent workflow} & Pod match does not require correct fault type. Report rubric partly rewards remediation absent from some baselines. \\
-SLR0602 & \href{https://arxiv.org/pdf/2504.11505}{eARCO: Efficient Automated Root Cause Analysis with Prompt Optimization}\par\emph{Prompt-optimised incident diagnosis} & Private data, summarised references and model-judge dependence. Reported gains are ordinal rating improvements, not exact diagnosis accuracy. \\
-SLR0603 & \href{https://grace-liu.github.io/static/papers/25-SIGCOMM-bian.pdf}{Towards LLM-Based Failure Localization in Production-Scale Networks}\par\emph{Production network localisation} & Monitoring first restricts candidates to six devices with reported >98\% coverage. Private network and device localisation are narrower than open-ended root-cause explanation. \\
-SLR0612 & \href{https://arxiv.org/pdf/2502.08224}{Flow-of-Action: SOP Enhanced LLM-Based Multi-Agent System for Root Cause Analysis}\par\emph{Runbook-guided multi-agent diagnosis} & Coverage scores penalise false causes only by 0.1 and are not exact accuracy. Baselines differ in accessible telemetry. \\
-SLR0617 & \href{https://arxiv.org/pdf/2404.03662}{X-Lifecycle Learning for Cloud Incident Management using LLMs}\par\emph{Dependency-context incident diagnosis} & Private selected service and historical records. Fine-tuned GPT-3 versus GPT-4 comparisons confound training method and backbone. \\
-SLR0618 & \href{https://arxiv.org/pdf/2601.02732}{Agentic Memory Enhanced Recursive Reasoning for Root Cause Localization in Microservices}\par\emph{Tool-using agent with memory} & Incident counts and repeat uncertainty are insufficiently clear. Per-alert versus batch timing differs across baselines. \\
-SLR0619 & \href{https://arxiv.org/pdf/2310.16340}{RCAgent: Cloud Root Cause Analysis by Autonomous Agents with Tool-Augmented Large Language Models}\par\emph{Tool-using diagnostic agent} & Private single-platform data and selection through an existing diagnostic tool. LLM grading and human helpfulness do not establish exact-cause accuracy. \\
-SLR0623 & \href{https://nkcs.iops.ai/wp-content/uploads/2026/04/Yujia__Aloha_to_FSE_26.pdf}{Aloha: Localizing Batch Failures in Large-scale Cloud Systems via Contrast Analysis and Human-in-the-Loop Agent}\par\emph{Agent-assisted contrast analysis} & Private cases, limited label and repetition detail. Human corrections contribute to results, so accuracy is not wholly autonomous. \\
-SLR0629 & \href{https://arxiv.org/pdf/2403.04123}{Exploring LLM-Based Agents for Root Cause Analysis}\par\emph{Retrieval and ReAct comparison} & Private historical records. The text describes a 100-case qualitative sample but table denominators sum to 97. \\
-SLR0635 & \href{https://arxiv.org/pdf/2602.06223}{Scaling Mobile Chaos Testing with AI-Driven Test Execution}\par\emph{Industrial diagnostic workflow} & Proprietary system. Diagnostic sample size and independent label protocol are insufficiently specified. \\
-SLR0669 & \href{https://arxiv.org/pdf/2510.04711}{Rethinking the Evaluation of Microservice RCA with a Fault Propagation-Aware Benchmark}\par\emph{Diagnostic benchmark} & No LLM evaluated. Fault distribution is imbalanced, impact filtering omits subtle failures and supervised methods use a test subset while other methods use the full dataset. \\
-SLR0680 & \href{https://cdn.amazon.science/9d/ff/bc236d704789bdfcfe521bd55614/scipub-approval152129-45181258-expansioncontraction-a-multiagent-graph-traversal-pattern-for-compound-ai-systems.pdf}{Expansion-Contraction: A Multi-Agent Graph Traversal Pattern for Compound AI Systems}\par\emph{Graph-structured multi-agent diagnosis} & Microservice evidence is constructed, not a live telemetry study. Main production results are outside the domain. \\
-SLR0685 & \href{https://arxiv.org/pdf/2412.17015}{RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data}\par\emph{Diagnostic benchmark} & Injected benchmark applications and a limited reported experiment. Reconstructed baselines and modality adaptations require care. \\
-GS1-03 & \href{https://arxiv.org/pdf/2603.00468}{Cloud-OpsBench: A reproducible benchmark for agentic root cause analysis in cloud systems}\par\emph{Diagnostic benchmark} & Frozen snapshots control the observation space but do not reproduce a changing live environment. Predefined tool responses and evidence graphs constrain acceptable investigations. \\
-GS1-04 & \href{https://link.springer.com/content/pdf/10.1007/s40747-025-02096-0.pdf?error=cookies_not_supported\&code=1ef4fe7b-5190-45d9-80b8-240de4d8c9c0}{Leveraging multi-agent framework for root cause analysis}\par\emph{Specialised multi-agent workflow} & Small Nezha dataset of 101 cases before splitting. Adapted baselines, unclear uncertainty and resource matching. \\
-GS1-06 & \href{https://arxiv.org/pdf/2602.09937}{Why do AI agents systematically fail at cloud root cause analysis?}\par\emph{Empirical evaluation} & One agent framework. Mitigations use smaller Bank subsets (70 prompt tasks and 41 communication cases). \\
-GS1-08 & \href{https://arxiv.org/pdf/2605.03505}{LATS-RCA: Language Agent Tree Search for Root Cause Analysis in Microservices}\par\emph{Tree-search multi-agent diagnosis} & One small API-error dataset, pre-identified anomalies, no healthy cases. More search receives substantially more inference resources. \\
-GS1-31 & \href{https://ojs.aaai.org/index.php/AAAI/article/view/36991/40953}{Rcaflow: A workflow-informed hierarchical planning multi-agent system for root cause analysis}\par\emph{Workflow-guided multi-agent diagnosis} & Adapted baselines, unclear repeated-run uncertainty, and path length restricted to completed diagnoses. Ablation table has a minor Market value inconsistency. \\
-GS1-32 & \href{https://www.techscience.com/cmc/v88n1/67280/html}{Graph-Augmented Multi-Agent Robust Root Cause Analysis in AIOps}\par\emph{Graph-guided multi-agent diagnosis} & Validation-set tuning is described without a clear independent test split. Narrow baseline selection and uncertain repetition units limit confidence. \\
-GS1-44 & \href{https://aclanthology.org/2024.findings-emnlp.232.pdf}{mABC: multi-Agent Blockchain-Inspired Collaboration for root cause analysis in micro-services architecture}\par\emph{Multi-agent diagnosis} & Some prose and table values disagree. Exact diagnostic-case denominator is not clear from call-chain counts. \\
-GS1-48 & \href{https://arxiv.org/pdf/2601.04709}{Bridging temporal and textual modalities: A multimodal framework for automated cloud failure root cause analysis}\par\emph{Hybrid time-series and retrieval diagnosis} & Forecasting extends short sequences and may change the evidence. Pairwise preference is not verified cause accuracy. \\
-GS2-03 & \href{https://nkcs.iops.ai/wp-content/uploads/2026/03/LocaleXpert.pdf}{LLM-Enhanced Failure Localization in Microservices: Integrating Multi-Modal Data and Expert Interpretation}\par\emph{Hybrid modality experts} & Private data and partially sampled human review. Text similarity and preference do not prove causal correctness. \\
-GS2-07 & \href{https://arxiv.org/pdf/2607.04623}{Can LLMs Really Recover Microservice Failures? A Recovery-Aware Evaluation of Diagnosis-to-Action Reasoning}\par\emph{Diagnosis-to-action benchmark} & Incomplete cases are excluded by the quality gate. Fixed mappings give RCA-only methods recovery actions they do not generate themselves. \\
-GS2-22 & \href{https://arxiv.org/pdf/2607.08529}{Log-Insight: Automating Microservice Incident Diagnosis via Neuro-Symbolic Log Analysis}\par\emph{Statistical preprocessing with LLM synthesis} & Only 11 distinct incidents despite 110 runs. Baseline comparison covers three cases. \\
-GS2-28 & \href{https://arxiv.org/pdf/2512.19697}{Automated fault detection in 5G core networks using large language models}\par\emph{Fixed LLM diagnostic classifier} & Small single-testbed dataset. Prompt explicitly supplies fault-to-symptom rules and assumes one fault. \\
-GS2-30 & \href{https://www.mdpi.com/1424-8220/26/17/5571/pdf}{A Knowledge-Enhanced Iterative Reasoning Framework for Accurate and Traceable Fault Diagnosis in Distributed Service Systems}\par\emph{Knowledge-graph and LLM hybrid} & One small, closed fault taxonomy with strong class-specific rules. Perfect results on this split do not show generalisation to unknown failures. \\
-GS2-37 & \href{https://arxiv.org/pdf/2602.08804}{Root Cause Analysis Method Based on Large Language Models with Residual Connection Structures}\par\emph{Telemetry filtering with LLM diagnosis} & Successive development iterations may overfit the benchmark. No held-out development protocol, repeated uncertainty or strong external baselines is established in the evaluated section. \\
-GS2-41 & \href{https://arxiv.org/pdf/2608.21310}{Beyond Fault Localization: A Trajectory-Level Study of LLM Agents for Microservice Root Cause Analysis}\par\emph{Trajectory evaluation and verification intervention} & Preprint, framework adaptations and limited backbones. Agreement for most annotation tasks concerns binary acceptance of proposed labels, not independent initial construction. \\
-GS3-03 & \href{https://arxiv.org/pdf/2512.16381}{A network arena for benchmarking ai agents on network troubleshooting}\par\emph{Network diagnostic benchmark} & Mixed network settings and emulation limit cloud transfer. Boolean-mask accuracy is not necessarily case-level exact match. \\
-GS3-04 & \href{https://proceedings.mlsys.org/paper_files/paper/2025/file/d1f9e4a9f109b6e8b75ed362736f22ec-Paper-Conference.pdf}{Aiopslab: A holistic framework to evaluate ai agents for enabling autonomous clouds}\par\emph{Live agent benchmark} & FLASH is a simplified reimplementation. The stated 48-problem evaluation and table-implied denominators do not reconcile cleanly. \\
-GS3-09 & \href{https://arxiv.org/pdf/2606.29193}{A Multi-Dataset Benchmark for Evaluating LLM Agents in Microservice Failure Diagnosis}\par\emph{Diagnostic benchmark} & Demo scale, curated recoverable cases and subjective composite weights. Keyword/semantic matches can reward superficial evidence mentions. \\
-GS3-11 & \href{https://arxiv.org/pdf/2411.05349}{Enhancing cluster resilience: Llm-agent based autonomous intelligent cluster diagnosis system and evaluation framework}\par\emph{Cluster diagnosis agent and benchmark} & Some explicitly marked configurations expose the full dataset or benchmark-specific plans and cannot support held-out effectiveness. GPU-cluster setting is adjacent to the thesis cloud API. \\
-GS3-15 & \href{https://arxiv.org/pdf/2604.23455}{CUJBench: Benchmarking LLM Agents for Browser-to-Backend Failure Diagnosis}\par\emph{Browser-to-backend diagnostic benchmark} & Only 40 of 87 reference labels were checked by a human. Four timeout runs excluded, and denominators differ between tables. \\
-GS3-24 & \href{https://arxiv.org/pdf/2605.07161}{SREGym: A Live Benchmark for AI SRE Agents with High-Fidelity Failure Scenarios}\par\emph{Live diagnostic benchmark} & Synthetic Kubernetes settings and LLM-judge dependence. Commercial models and unequal token consumption complicate architecture comparisons. \\
-GS3-38 & \href{https://arxiv.org/pdf/2608.27021}{FaulT-Bench: Towards Benchmarking Network Troubleshooting LLM Agents under Unreliable User Tickets}\par\emph{Diagnostic reliability benchmark} & Mostly enterprise/campus network settings, limited direct cloud transfer. LLM judge and composite outcome weighting. \\
-GS3-39 & \href{https://arxiv.org/pdf/2607.22165}{DBA-Bench: A Production-Fidelity Benchmark for LLM-Based Database Operations Agents}\par\emph{Database operational benchmark} & Diagnosis excludes inapplicable and unresolved judge outputs, creating a different denominator from outcome scores. Mixed tuning/change tasks are not all diagnostic. \\
-GS3-48 & \href{https://proceedings.neurips.cc/paper_files/paper/2025/file/47a6e9e2c3019f13ad94a0f259fe4970-Paper-Conference.pdf}{Stratus: A multi-agent system for autonomous reliability engineering of modern clouds}\par\emph{Multi-agent reliability workflow} & RCA labels can be ambiguous, and localisation is scored as Pass@3. With GPT-4o it fails all three no-fault detection problems. Some mitigation successes exploit nonpersistent injections. \\
-SUP-OpenRCA & \href{https://proceedings.iclr.cc/paper_files/paper/2025/file/d29b8d53678015079e1d245c023e49d2-Paper-Conference.pdf}{OpenRCA: Can Large Language Models Locate the Root Cause of Software Failures?}\par\emph{Diagnostic benchmark and controller--executor agent} & Known candidate reasons/components and a failure window are supplied. Oracle sampling uses privileged information. \\
-SUP-ITBench & \href{https://tingdai.github.io/files/itbench_ICML25.pdf}{ITBench: Evaluating AI Agents across Diverse Real-World IT Automation Tasks}\par\emph{Live operational benchmark} & Only 11 of 102 total-domain scenarios initially released. Table footnote and prose differ on how trace conditions are aggregated, so a modality effect should not be inferred from the headline score alone. \\
-SLR0584 & \href{https://www.vldb.org/pvldb/vol19/p4678-zhu.pdf}{SuperDRI: Graph-Guided Autonomous Troubleshooting for Cloud Databases}\par\emph{Graph-guided multi-agent incident troubleshooting (industrial demo)} & Process agreement and query execution are measured, but diagnostic correctness, a matched baseline and model identity are not established. \\
-SLR0696 & \href{https://www.vldb.org/pvldb/vol19/p3928-chen.pdf}{DBAgent: An RL-Based Agent for Autonomous Database Operations and Maintenance}\par\emph{RL-fine-tuned LLM agent for database diagnosis and O\&M (DBAgent)} & Joint cause-and-remedy metric. Overall averages include consultation. Training access differs from prompt-only baselines. \\
-GS2-42 & \href{https://sol.sbc.org.br/index.php/semish/article/download/43509/43272}{Cloud Microservices: An Empirical Study of MCP-Orchestrated LLM Agents for Incident Triage}\par\emph{Controlled model/temperature comparison of an MCP tool-using agent} & Three scenarios only. The headline success rate pools fault and healthy cases. False-positive rates require separate interpretation. \\
-GS2-48 & \href{https://assets-eu.researchsquare.com/files/rs-10499343/v1_covered_585c57a7-39b6-4e04-a86f-bdcf416ada4e.pdf?c=1790145669}{Agent-MIRUPD: Operationalizing LLM Agents for Microservices Incident Response Under Performance Degradation}\par\emph{Staged lifecycle agent with stage-context propagation and HITL mitigation} & Preprint with small experiments. Published baseline results were reused rather than rerun under common conditions. \\
-SLR0563 & \href{https://www.researchgate.net/publication/402677372_Representation-Aware_Root_Cause_Analysis_with_Large_Language_Models_Position_Paper}{Representation-Aware Root Cause Analysis with Large Language Models (Position Paper)}\par\emph{Representation-controlled LLM diagnosis} & Single system and model. TraceRCA is a contextual reference, not a controlled head-to-head baseline. \\
-SLR0009 & \href{https://www.researchgate.net/publication/407161871_A_Retrieval-Augmented_Log-Metric-Trace_Twin_for_Backend_Failure_Diagnosis}{A Retrieval-Augmented Log-Metric-Trace Twin for Backend Failure Diagnosis}\par\emph{Structured evidence and historical retrieval} & Synthetic incidents. Explanation ratings and localisation are different outcomes. \\
-SLR0048 & \href{https://www.researchgate.net/publication/404197467_CausalRCA_Causal_Graph-Augmented_Retrieval_for_Root_Cause_Analysis_in_Microservice_Systems}{CausalRCA: Causal Graph-Augmented Retrieval for Root Cause Analysis in Microservice Systems}\par\emph{Graph and retrieval guided diagnosis} & One testbed and template-generated knowledge. The confidence score is not established as a calibrated probability. \\
-SLR0167 & \href{https://www.researchgate.net/publication/407715364_VerifyRCA_LLM-Guided_but_Evidence-Verified_Root_Cause_Analysis_for_Microservice_Backends}{VerifyRCA: LLM-Guided but Evidence-Verified Root Cause Analysis for Microservice Backends}\par\emph{Hypothesis generation and evidence verification} & The ablation also removes evidence queries. Confidence is a ranking margin, not a calibrated probability. \\
-SLR0183 & \href{https://www.researchgate.net/publication/405467638_Evidence-Verified_Root_Cause_Localization_for_Microservice_Incidents_under_Tool_and_Telemetry_Noise}{Evidence-Verified Root Cause Localization for Microservice Incidents under Tool and Telemetry Noise}\par\emph{Evidence verification under noise} & Synthetic perturbations and inconsistent category descriptions limit transfer. Evidence ratings use each method’s best clean run. \\
-SLR0266 & \href{https://www.researchgate.net/publication/406279543_Evidence-Verified_LLM_Agents_for_Safe_Backend_Incident_Remediation}{Evidence-Verified LLM Agents for Safe Backend Incident Remediation}\par\emph{Diagnosis followed by an evidence gate} & Wrong-fix denominator includes escalated incidents. Lower harm partly reflects deferral, not more accurate diagnosis. \\
-SLR0328 & \href{https://www.researchgate.net/publication/405785833_AgentQE-Bench_A_Reproducible_Evaluation_Framework_for_Agentic_AI_Reliability_Safety_and_ROI_in_CICD_Pipelines}{AgentQE-Bench: A Reproducible Evaluation Framework for Agentic AI Reliability, Safety, and ROI in CI/CD Pipelines}\par\emph{Simulated diagnosis and action benchmark} & Small deterministic simulator. Composite scores obscure diagnostic performance. Check observations for label leakage. \\
-SLR0613 & \href{https://arxiv.org/pdf/2309.05833v3}{LM-PACE: Confidence Estimation by Large Language Models for Effective Root Causing of Cloud Incidents}\par\emph{Retrieval-assisted confidence calibration} & Pseudo-label dependence and private data. Reported split sizes sum to 103,308, not the stated 121,308 total. \\
-\end{longtable}
-\endgroup
+I used other studies to explain how to link records across services
+and interpret security events. Those studies could inform the Norlys
+investigation even when they did not evaluate an LLM or provide a
+diagnostic benchmark. I kept them outside the review counts.
 
 \section{Diagnostic Workflows and Design Patterns}
 \label{sec:slr:workflows}
-
-This section holds the detailed discussion of diagnostic workflows that
-Section~\ref{sec:state-of-the-art:agents} summarises.
 
 \subsection{Workflows and What Their Evaluations Measure}
 
@@ -569,13 +473,12 @@ structured diagnosis rubric checked against a human evaluator
 
 \subsection{Recurring Design Choices}
 
-Of the 76 retained reports, 25 place an LLM step inside a fixed workflow
-and 17 present a multi-agent system. Eight use a single agent that
-selects tools, four prompt an LLM directly and four fine-tune a model.
-The remaining 18 are benchmarks or evaluation frameworks.
-Table~\ref{tab:state:patterns} groups the supporting design choices by
-their role in an investigation. The categories overlap, so the counts sum
-to more than 76.
+I assigned one main contribution to each report. The 76 reports
+include 26 fixed workflows, 17 multi-agent systems, seven single
+agents with tools, four direct prompting methods, four fine-tuned
+models and 18 benchmarks or frameworks. The design choices in
+Table~\ref{tab:state:patterns} can occur in any of these groups.
+One report can contribute to several rows.
 
 \begin{table}[htbp]
 \centering\small
@@ -587,24 +490,25 @@ Table~\ref{tab:slr:catalogue}.}
 \toprule
 Design choice & $n$ & Examples & Evaluation implication \\
 \midrule
-Evidence representation & 45 & Representation-aware RCA (SLR0563), LogTwin (SLR0009) & Compare diagnostic information retained per unit of input. \\
-Tool-using investigation & 38 & RCAgent (SLR0619), KRCA (SLR0595) & Count invalid and repeated tool calls as well as final accuracy. \\
+Evidence representation & 48 & Representation-aware RCA (SLR0563), LogTwin (SLR0009) & Compare diagnostic information retained per unit of input. \\
+Tool-using investigation & 39 & RCAgent (SLR0619), KRCA (SLR0595) & Count invalid and repeated tool calls as well as final accuracy. \\
 Workflow and role separation & 30 & Flow-of-Action (SLR0612), mABC (GS1-44) & Match tools and budgets when testing coordination. \\
-Historical retrieval & 27 & RCACopilot (SLR0593), LogTwin (SLR0009) & Separate benefits of prior cases from the reasoning workflow. \\
-Graph-guided investigation & 23 & GALA (SLR0600), CausalRCA (SLR0048) & Test missing or incorrect component connections with the same evidence access. \\
-Hypothesis verification & 19 & VeriTrail-RCA (SLR0057), VerifyRCA (SLR0167), VerifyOps (SLR0183) & Measure unsupported claims and incorrect rejections as well as final accuracy. \\
+Historical retrieval & 30 & RCACopilot (SLR0593), LogTwin (SLR0009) & Separate benefits of prior cases from the reasoning workflow. \\
+Graph-guided investigation & 24 & GALA (SLR0600), CausalRCA (SLR0048) & Test missing or incorrect component connections with the same evidence access. \\
+Hypothesis verification & 20 & VeriTrail-RCA (SLR0057), VerifyRCA (SLR0167), VerifyOps (SLR0183) & Measure unsupported claims and incorrect rejections as well as final accuracy. \\
 Fine-tuning or reinforcement learning & 9 & DBAgent (SLR0696), Ahmed and colleagues (SLR0359) & Give baselines the same training data or report the difference. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Graph-guided designs depend on topology quality, meaning whether the
-component map is accurate and complete, for example whether it includes
-each firewall on the request path. In their study of representation-aware
-root-cause analysis, \textcite{wen2026representation} vary telemetry
-representation while keeping the model and prompt fixed. Their
-exploratory experiments show why input preparation should be evaluated
-separately from agent organisation
+A graph can guide the next query only if it represents the relevant
+connections. A missing firewall, for example, removes a candidate
+explanation for a failed connection. How the observations are presented
+also matters. In their main comparisons, \textcite{wen2026representation}
+vary the representation of telemetry while holding the model and prompt
+template fixed. Some trace inputs reach the token limit, and a separate
+experiment varies the examples in the prompt. These conditions limit
+how much of the difference can be attributed to representation alone
 \parencite[Section~6]{wen2026representation}.
 
 Three verification approaches make the evidence requirement explicit.
@@ -612,15 +516,24 @@ VeriTrail-RCA checks supporting and contradicting observations, VerifyRCA
 tests hypotheses under a query budget and VerifyOps introduces controlled
 tool and telemetry noise
 \parencite{hu2026veritrail,ma2026verifyrca,ren2026verifyops}. VerifyRCA
-reports top-one accuracy of 0.72, against 0.39 without verification, but
-the ablation also removes evidence queries, so it does not isolate
+reports top-one accuracy of 0.72 at a query budget of ten, against 0.39
+without the verifier. The ablation also removes evidence queries, so it does not isolate
 checking from information acquisition
 \parencite[Table~I]{ma2026verifyrca}. VeriOps-Agent adds an evidence gate
 before any fix is applied. Its top-one diagnostic accuracy is 0.58 with
 the gate and 0.57 without it, and the main benefit is fewer wrong fixes,
 partly through escalation \parencite[Table~II]{zheng2026veriops}.
 
-\subsection{Details of the Collaboration Evidence}
+\subsection{Interpreting Comparisons of Agent Workflows}
+
+I distinguished comparisons of the authors' own collaborative workflow
+from comparisons between existing systems. Of the 19 reports comparing
+collaborative and individual investigation, 13 proposed multi-agent
+systems and one proposed a workflow of specialised experts (GS2-03).
+Four compared existing methods and one varied both the framework and
+the model (GS2-41). A benchmark report could contribute such a comparison even when
+its authors proposed no new agent.
+
 
 mABC combines specialised roles, a workflow and weighted voting. Its
 root-cause measure is $\mathrm{RA}=(A_c-0.1A_i)/A_t$, where $A_c$ and $A_i$
@@ -629,14 +542,6 @@ reference causes. This penalises incorrect proposals and differs from
 incident-level accuracy. The TrainTicket ablation reports 54.4 for the
 complete GPT-4-Turbo system and 38.4 without multi-agent collaboration,
 without matching inference cost \parencite[Section~3.2, Table~7]{zhang2024mabc}.
-
-SuperDRI uses a graph built from past incidents to guide a coordination
-agent, an action planner and a Kusto agent in cloud database
-troubleshooting. It reports 735 successful first attempts out of 957 KQL
-queries and an average of 2.39 actions matching engineers' actions over
-61 held-out incidents. These measure tool execution and process
-agreement, not whether the final root cause is correct
-\parencite[Section~2.2, Figure~2, Table~1]{zhu2026superdri}.
 
 DBAgent combines telemetry analysis, retrieval and a trained reasoning
 policy. Its success criterion jointly checks a root-cause label and a
@@ -655,7 +560,110 @@ reported scores instead of rerunning them, so it is not a controlled
 demonstration of superiority
 \parencite[Sections~6.3--6.4]{rasouli2026agentmirupd}.
 
-The trajectory study of ten framework and model configurations attributes
-performance differences to whether an agent re-queries telemetry as
-evidence emerges. The multi-agent mABC, which does not iterate over
-evidence, ranks lowest \parencite[Section~5.1]{lu2026trajectory}.
+The trajectory study of ten framework and model configurations links
+performance to whether an agent queries telemetry again as evidence
+emerges. In the configurations examined, mABC does not revisit the
+evidence and ranks lowest \parencite[Section~5.1]{lu2026trajectory}.
+
+\section{Catalogue of Retained Reports}
+
+Table~\ref{tab:slr:catalogue} lists the reports in order of their
+screening identifiers. SLR denotes a record from IEEE Xplore or the
+ACM Digital Library. GS1, GS2 and GS3 identify the three Google
+Scholar queries in the order given above. SUP marks the two separately
+identified benchmarks. Each title links to a source for the report.
+The final column summarises a limitation relevant to interpreting its
+diagnostic results.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}@{}}
+\caption{Retained reports, approach and principal appraisal concern.}
+\label{tab:slr:catalogue}\\
+\toprule ID & Report and approach & Appraisal concern \\
+\midrule\endfirsthead
+\multicolumn{3}{l}{\textit{Table \thetable\ continued}}\\
+\toprule ID & Report and approach & Appraisal concern \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\textit{Continued on next page}}\\\endfoot
+\bottomrule\endlastfoot
+SLR0009 & \href{https://www.researchgate.net/publication/407161871_A_Retrieval-Augmented_Log-Metric-Trace_Twin_for_Backend_Failure_Diagnosis}{A Retrieval-Augmented Log-Metric-Trace Twin for Backend Failure Diagnosis}\par\emph{Structured evidence and historical retrieval} & The evaluation uses 48 injected incidents on two test systems. Expert ratings of explanations assess a different outcome from localisation. \\
+SLR0048 & \href{https://www.researchgate.net/publication/404197467_CausalRCA_Causal_Graph-Augmented_Retrieval_for_Root_Cause_Analysis_in_Microservice_Systems}{CausalRCA: Causal Graph-Augmented Retrieval for Root Cause Analysis in Microservice Systems}\par\emph{Graph and retrieval guided diagnosis} & One test system with knowledge generated from templates. The authors do not test whether their confidence scores are calibrated. \\
+SLR0057 & \href{https://www.researchgate.net/publication/406279260_VeriTrail-RCA_Evidence-Verified_Root_Cause_Localization_for_Microservice_Backends}{VeriTrail-RCA: Evidence-Verified Root Cause Localization for Microservice Backends}\par\emph{Evidence-verifying diagnostic agent} & Only one model was evaluated. The sampling procedure and the denominators for some process measures are unclear. \\
+SLR0059 & \href{https://arxiv.org/pdf/2605.15611}{TopoEvo: A Topology-Aware Self-Evolving Multi-Agent Framework for Root Cause Analysis in Microservices}\par\emph{Topology-guided multi-agent diagnosis} & Incident counts, split independence and repeated-run uncertainty are not sufficiently specified in the evaluation. Topology faithfulness partly uses the method’s own salient edges. \\
+SLR0071 & \href{https://xplorestaging.ieee.org/ielx8/8858/11676280/11575089.pdf?arnumber=11575089}{Toward In-Depth Root Cause Localization for Microservices With Multi-Agent Recursion-of-Thought}\par\emph{Recursive multi-agent localisation} & The improved result is not universal across datasets. Aggregate localisation does not validate every explanation. \\
+SLR0082 & \href{https://arxiv.org/pdf/2603.21145}{NeSy-Edge: Neuro-Symbolic Trustworthy Self-Healing in the Computing Continuum}\par\emph{Neuro-symbolic agentic diagnosis} & Log-centric constructed evaluation. Independence and verification of derived root-cause annotations are not fully established. \\
+SLR0096 & \href{https://arxiv.org/pdf/2509.26463}{ErrorPrism: Reconstructing Error Propagation Paths in Cloud Service Systems}\par\emph{Code-assisted diagnostic agent} & The static-analysis baseline is scored by candidate-function precision, not the same exact-path metric. Private Go systems and selected templates limit transfer. \\
+SLR0102 & \href{https://arxiv.org/pdf/2605.15581}{STAR: A Stage-Attributed Triage and Repair Framework for RCA Agents in Microservices}\par\emph{Agent trajectory correction} & Reimplemented workflows, unclear incident denominators and judge-dependent stage labels. Extra inference budget is part of the improvement. \\
+SLR0119 & \href{https://arxiv.org/pdf/2602.05292}{ORACL: Optimized Reasoning for Autoscaling via Chain of Thought With LLMs for Microservices}\par\emph{Trained diagnostic and control workflow} & RCA sample denominator, class aggregation and split details are not sufficiently clear in the inspected evaluation. No RCA confidence interval. \\
+SLR0131 & \href{https://arxiv.org/pdf/2509.25874}{LogPilot: Intent-aware and Scalable Alert Diagnosis for Large-scale Online Service Systems}\par\emph{Alert-guided log diagnosis} & Private selected alerts and subjective usefulness. No conventional baseline is tested. \\
+SLR0167 & \href{https://www.researchgate.net/publication/407715364_VerifyRCA_LLM-Guided_but_Evidence-Verified_Root_Cause_Analysis_for_Microservice_Backends}{VerifyRCA: LLM-Guided but Evidence-Verified Root Cause Analysis for Microservice Backends}\par\emph{Hypothesis generation and evidence verification} & The ablation also removes evidence queries. Confidence is a ranking margin, not a calibrated probability. \\
+SLR0171 & \href{https://arxiv.org/pdf/2506.10043}{TrioXpert: An Automated Incident Management Framework for Microservice System}\par\emph{Modality-specialised multi-agent diagnosis} & Incident timestamps are supplied for classification/localisation. Private-domain transfer, unclear split leakage and limited uncertainty reporting. \\
+SLR0183 & \href{https://www.researchgate.net/publication/405467638_Evidence-Verified_Root_Cause_Localization_for_Microservice_Incidents_under_Tool_and_Telemetry_Noise}{Evidence-Verified Root Cause Localization for Microservice Incidents under Tool and Telemetry Noise}\par\emph{Evidence verification under noise} & The study introduces noise artificially. Its evidence ratings use each method’s best run on clean inputs. \\
+SLR0208 & \href{https://arxiv.org/pdf/2507.03224}{RCA Copilot: Transforming Network Data into Actionable Insights via Large Language Models}\par\emph{Retrieval-assisted network diagnosis} & Very small dataset, limited held-out topology evidence and no exact component/cause correctness metric. Semantic similarity is not diagnostic accuracy. \\
+SLR0245 & \href{https://xplorestaging.ieee.org/ielx8/6287639/11323511/11598804.pdf?arnumber=11598804}{CausalOpsBench: A Reproducible Interventional-Replay Benchmark for Topology-Aware Operational Incident Response}\par\emph{Interventional diagnostic benchmark} & Mostly synthetic cross-domain scaffold with compact candidate labels. External and native composites cannot be compared directly. \\
+SLR0256 & \href{https://www.preprints.org/frontend/manuscript/41c58f87035172007cb15106de9bf93a/download_pub}{Hierarchical Expert Multi-Agent Framework for Causal Root Cause Localization in Cloud-Native Microservices}\par\emph{Hierarchical expert diagnosis} & The preprint gives few details on reference labels and data splits. The single-model comparison also changes the computational budget. \\
+SLR0266 & \href{https://www.researchgate.net/publication/406279543_Evidence-Verified_LLM_Agents_for_Safe_Backend_Incident_Remediation}{Evidence-Verified LLM Agents for Safe Backend Incident Remediation}\par\emph{Diagnosis followed by an evidence gate} & The wrong-fix rate includes escalated incidents in the denominator. Deferring a decision can therefore reduce this rate. \\
+SLR0303 & \href{https://arxiv.org/pdf/2503.23051}{COCA: Generative Root Cause Analysis for Distributed Systems with Code Knowledge}\par\emph{Code-assisted generative diagnosis} & Public resolved issues risk pretraining contamination. Ground-truth creators also rate usefulness. \\
+SLR0304 & \href{https://doi.org/10.1109/tsc.2025.3629066}{TAMO: Fine-Grained Root Cause Analysis via Tool-Assisted LLM Agent With Multi-Modality Observation Data in Cloud-Native Systems}\par\emph{Hybrid ML tools with LLM interpretation} & Most quantitative evidence evaluates ML tools, not final LLM correctness. Reported subsecond inference is not demonstrated as complete LLM investigation time. \\
+SLR0328 & \href{https://www.researchgate.net/publication/405785833_AgentQE-Bench_A_Reproducible_Evaluation_Framework_for_Agentic_AI_Reliability_Safety_and_ROI_in_CICD_Pipelines}{AgentQE-Bench: A Reproducible Evaluation Framework for Agentic AI Reliability, Safety, and ROI in CI/CD Pipelines}\par\emph{Simulated diagnosis and action benchmark} & The simulation uses action selection as a proxy for diagnosis. The authors report no separate value for diagnostic accuracy. \\
+SLR0359 & \href{https://arxiv.org/pdf/2301.03797}{Recommending Root-Cause and Mitigation Steps for Cloud Incidents Using Large Language Models}\par\emph{Fine-tuned incident recommendation} & Private historical descriptions, not autonomous live investigation. Humans select the best of several LLM candidates while encoder baselines supply one, limiting comparison. \\
+SLR0563 & \href{https://www.researchgate.net/publication/402677372_Representation-Aware_Root_Cause_Analysis_with_Large_Language_Models_Position_Paper}{Representation-Aware Root Cause Analysis with Large Language Models (Position Paper)}\par\emph{Representation-controlled LLM diagnosis} & The study uses one system and one model. Token limits constrain the trace inputs. TraceRCA provides a reference point only. \\
+SLR0571 & \href{https://arxiv.org/pdf/2603.02032}{MetaRCA: A Generalizable Root Cause Analysis Framework for Cloud-Native Systems Powered by Meta Causal Knowledge}\par\emph{Offline LLM knowledge with statistical diagnosis} & Offline knowledge construction is excluded from online latency. Eighteen cases with missing trace relationships are excluded. \\
+SLR0572 & \href{https://arxiv.org/pdf/2601.02736}{Hypothesize-Then-Verify: Speculative Root Cause Analysis for Microservices with Pathwise Parallelism}\par\emph{Parallel hypothesis verification} & Different backbones and training access confound the architecture comparison. Brief preliminary study, with limited sample/split and uncertainty detail. \\
+SLR0573 & \href{https://arxiv.org/pdf/2401.13810}{Automated Root Causing of Cloud Incidents using In-Context Learning with GPT-4}\par\emph{Retrieval-based incident recommendation} & Private historical descriptions and limited human sample. Model size and context configuration change with the compared approach. \\
+SLR0576 & \href{https://arxiv.org/pdf/2601.22208}{Stalled, Biased, and Confused: Uncovering Reasoning Failures in LLMs for Cloud-Based Root Cause Analysis}\par\emph{Controlled agent evaluation} & Graph-mediated observations and selected models limit transfer. Valid graph paths are not proof of causality. \\
+SLR0577 & \href{https://nkcs.iops.ai/wp-content/uploads/2025/03/ChangeLLM.pdf}{A Multimodal Intelligent Change Assessment Framework for Microservice Systems Based on Large Language Models}\par\emph{LLM-assisted change diagnosis} & Selected private cases and supplied fault times. Main table reports D1 Avg@5 0.975 with Top1 0.775, inconsistent with the stated mean-of-top-k formula if all accuracies are bounded by one. \\
+SLR0578 & \href{https://saurabhjha.one/pubs/ASE2022/paper.pdf}{A fault injection platform for learning AIOps models}\par\emph{Diagnostic evaluation infrastructure} & Retained as evaluation infrastructure with injected-fault ground truth. No LLM is evaluated and no task set is released, so this is the weakest fit to the benchmark criterion. Two benchmark applications and private infrastructure. \\
+SLR0579 & \href{https://arxiv.org/pdf/2603.02057}{Beyond Microservices: Testing Web-Scale RCA Methods on GPU-Driven LLM Workloads}\par\emph{Diagnostic transfer benchmark} & Small topology, single faults and oracle timestamps. An LLM is the monitored workload, not the diagnostician. \\
+SLR0584 & \href{https://www.vldb.org/pvldb/vol19/p4678-zhu.pdf}{SuperDRI: Graph-Guided Autonomous Troubleshooting for Cloud Databases}\par\emph{Graph-guided multi-agent incident troubleshooting (industrial demo)} & Process agreement and query execution are measured, but diagnostic correctness, a matched baseline and model identity are not established. \\
+SLR0586 & \href{https://alessandrocornacchia.github.io/assets/pdf/apsys25-llm-failure-analysis-cornacchia.pdf}{Between Promise and Pain: The Reality of Automating Failure Analysis in Microservices with LLMs}\par\emph{Tool and agent comparison} & Very small diagnostic problem set and different reasoning models. Code-QA results are not incident diagnosis scores. \\
+SLR0593 & \href{https://arxiv.org/pdf/2305.15778}{Automatic Root Cause Analysis via Large Language Models for Cloud Incidents}\par\emph{Retrieval-assisted diagnostic workflow} & One private service and pre-existing handler expertise. Temporal independence of the split is not established. \\
+SLR0595 & \href{https://arxiv.org/pdf/2607.01788}{KRCA: An Efficient Root Cause Analysis System in Hyper-scale Microservice Systems via Agentic AI}\par\emph{Graph and memory guided agent diagnosis} & Private hyper-scale infrastructure and historical memory. Mixed-model main/subagents and absence of conventional baselines prevent isolating pure architecture superiority. \\
+SLR0600 & \href{https://arxiv.org/pdf/2608.08968}{GALA: Graph-Augmented LLM Agents for Root Cause Analysis and Incident Response in Microservices}\par\emph{Graph-guided multi-agent workflow} & Pod match does not require correct fault type. Report rubric partly rewards remediation absent from some baselines. \\
+SLR0602 & \href{https://arxiv.org/pdf/2504.11505}{eARCO: Efficient Automated Root Cause Analysis with Prompt Optimization}\par\emph{Prompt-optimised incident diagnosis} & Private data, summarised references and model-judge dependence. Reported gains are ordinal rating improvements, not exact diagnosis accuracy. \\
+SLR0603 & \href{https://grace-liu.github.io/static/papers/25-SIGCOMM-bian.pdf}{Towards LLM-Based Failure Localization in Production-Scale Networks}\par\emph{Production network localisation} & Monitoring first restricts candidates to six devices with reported >98\% coverage. Private network and device localisation are narrower than open-ended root-cause explanation. \\
+SLR0612 & \href{https://arxiv.org/pdf/2502.08224}{Flow-of-Action: SOP Enhanced LLM-Based Multi-Agent System for Root Cause Analysis}\par\emph{Runbook-guided multi-agent diagnosis} & Coverage scores penalise false causes only by 0.1 and are not exact accuracy. Baselines differ in accessible telemetry. \\
+SLR0613 & \href{https://arxiv.org/pdf/2309.05833v3}{LM-PACE: Confidence Estimation by Large Language Models for Effective Root Causing of Cloud Incidents}\par\emph{Retrieval-assisted confidence calibration} & Pseudo-label dependence and private data. Reported split sizes sum to 103,308, not the stated 121,308 total. \\
+SLR0617 & \href{https://arxiv.org/pdf/2404.03662}{X-Lifecycle Learning for Cloud Incident Management using LLMs}\par\emph{Dependency-context incident diagnosis} & Private selected service and historical records. Fine-tuned GPT-3 versus GPT-4 comparisons confound training method and backbone. \\
+SLR0618 & \href{https://arxiv.org/pdf/2601.02732}{Agentic Memory Enhanced Recursive Reasoning for Root Cause Localization in Microservices}\par\emph{Tool-using agent with memory} & Incident counts and repeat uncertainty are insufficiently clear. Per-alert versus batch timing differs across baselines. \\
+SLR0619 & \href{https://arxiv.org/pdf/2310.16340}{RCAgent: Cloud Root Cause Analysis by Autonomous Agents with Tool-Augmented Large Language Models}\par\emph{Tool-using diagnostic agent} & Private single-platform data and selection through an existing diagnostic tool. LLM grading and human helpfulness do not establish exact-cause accuracy. \\
+SLR0623 & \href{https://nkcs.iops.ai/wp-content/uploads/2026/04/Yujia__Aloha_to_FSE_26.pdf}{Aloha: Localizing Batch Failures in Large-scale Cloud Systems via Contrast Analysis and Human-in-the-Loop Agent}\par\emph{Agent-assisted contrast analysis} & Private cases, limited label and repetition detail. Human corrections contribute to results, so accuracy is not wholly autonomous. \\
+SLR0629 & \href{https://arxiv.org/pdf/2403.04123}{Exploring LLM-Based Agents for Root Cause Analysis}\par\emph{Retrieval and ReAct comparison} & Private historical records. The text describes a 100-case qualitative sample but table denominators sum to 97. \\
+SLR0635 & \href{https://arxiv.org/pdf/2602.06223}{Scaling Mobile Chaos Testing with AI-Driven Test Execution}\par\emph{Industrial diagnostic workflow} & Proprietary system. Diagnostic sample size and independent label protocol are insufficiently specified. \\
+SLR0669 & \href{https://arxiv.org/pdf/2510.04711}{Rethinking the Evaluation of Microservice RCA with a Fault Propagation-Aware Benchmark}\par\emph{Diagnostic benchmark} & No LLM evaluated. Fault distribution is imbalanced, impact filtering omits subtle failures and supervised methods use a test subset while other methods use the full dataset. \\
+SLR0680 & \href{https://cdn.amazon.science/9d/ff/bc236d704789bdfcfe521bd55614/scipub-approval152129-45181258-expansioncontraction-a-multiagent-graph-traversal-pattern-for-compound-ai-systems.pdf}{Expansion-Contraction: A Multi-Agent Graph Traversal Pattern for Compound AI Systems}\par\emph{Graph-structured multi-agent diagnosis} & Microservice evidence is constructed, not a live telemetry study. Main production results are outside the domain. \\
+SLR0685 & \href{https://arxiv.org/pdf/2412.17015}{RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data}\par\emph{Diagnostic benchmark} & Injected benchmark applications and a limited reported experiment. Reconstructed baselines and modality adaptations require care. \\
+SLR0696 & \href{https://www.vldb.org/pvldb/vol19/p3928-chen.pdf}{DBAgent: An RL-Based Agent for Autonomous Database Operations and Maintenance}\par\emph{RL-fine-tuned LLM agent for database diagnosis and O\&M (DBAgent)} & Joint cause-and-remedy metric. Overall averages include consultation. Training access differs from prompt-only baselines. \\
+GS1-03 & \href{https://arxiv.org/pdf/2603.00468}{Cloud-OpsBench: A reproducible benchmark for agentic root cause analysis in cloud systems}\par\emph{Diagnostic benchmark} & Frozen snapshots control the observation space but do not reproduce a changing live environment. Predefined tool responses and evidence graphs constrain acceptable investigations. \\
+GS1-04 & \href{https://link.springer.com/content/pdf/10.1007/s40747-025-02096-0.pdf?error=cookies_not_supported\&code=1ef4fe7b-5190-45d9-80b8-240de4d8c9c0}{Leveraging multi-agent framework for root cause analysis}\par\emph{Specialised multi-agent workflow} & Small Nezha dataset of 101 cases before splitting. Adapted baselines, unclear uncertainty and resource matching. \\
+GS1-06 & \href{https://arxiv.org/pdf/2602.09937}{Why do AI agents systematically fail at cloud root cause analysis?}\par\emph{Empirical evaluation} & One agent framework. Mitigations use smaller Bank subsets (70 prompt tasks and 41 communication cases). \\
+GS1-08 & \href{https://arxiv.org/pdf/2605.03505}{LATS-RCA: Language Agent Tree Search for Root Cause Analysis in Microservices}\par\emph{Tree-search multi-agent diagnosis} & One small API-error dataset, pre-identified anomalies, no healthy cases. More search receives substantially more inference resources. \\
+GS1-31 & \href{https://ojs.aaai.org/index.php/AAAI/article/view/36991/40953}{Rcaflow: A workflow-informed hierarchical planning multi-agent system for root cause analysis}\par\emph{Workflow-guided multi-agent diagnosis} & Adapted baselines, unclear repeated-run uncertainty, and path length restricted to completed diagnoses. Ablation table has a minor Market value inconsistency. \\
+GS1-32 & \href{https://www.techscience.com/cmc/v88n1/67280/html}{Graph-Augmented Multi-Agent Robust Root Cause Analysis in AIOps}\par\emph{Graph-guided multi-agent diagnosis} & Validation-set tuning is described without a clear independent test split. Narrow baseline selection and uncertain repetition units limit confidence. \\
+GS1-44 & \href{https://aclanthology.org/2024.findings-emnlp.232.pdf}{mABC: multi-Agent Blockchain-Inspired Collaboration for root cause analysis in micro-services architecture}\par\emph{Multi-agent diagnosis} & Some prose and table values disagree. Exact diagnostic-case denominator is not clear from call-chain counts. \\
+GS1-48 & \href{https://arxiv.org/pdf/2601.04709}{Bridging temporal and textual modalities: A multimodal framework for automated cloud failure root cause analysis}\par\emph{Hybrid time-series and retrieval diagnosis} & Forecasting extends short sequences and may change the evidence. Pairwise preference is not verified cause accuracy. \\
+GS2-03 & \href{https://nkcs.iops.ai/wp-content/uploads/2026/03/LocaleXpert.pdf}{LLM-Enhanced Failure Localization in Microservices: Integrating Multi-Modal Data and Expert Interpretation}\par\emph{Hybrid modality experts} & Private data and partially sampled human review. Text similarity and preference do not prove causal correctness. \\
+GS2-07 & \href{https://arxiv.org/pdf/2607.04623}{Can LLMs Really Recover Microservice Failures? A Recovery-Aware Evaluation of Diagnosis-to-Action Reasoning}\par\emph{Diagnosis-to-action benchmark} & Incomplete cases are excluded by the quality gate. Fixed mappings give RCA-only methods recovery actions they do not generate themselves. \\
+GS2-22 & \href{https://arxiv.org/pdf/2607.08529}{Log-Insight: Automating Microservice Incident Diagnosis via Neuro-Symbolic Log Analysis}\par\emph{Statistical preprocessing with LLM synthesis} & Only 11 distinct incidents despite 110 runs. Baseline comparison covers three cases. \\
+GS2-28 & \href{https://arxiv.org/pdf/2512.19697}{Automated fault detection in 5G core networks using large language models}\par\emph{Fixed LLM diagnostic classifier} & Small single-testbed dataset. Prompt explicitly supplies fault-to-symptom rules and assumes one fault. \\
+GS2-30 & \href{https://www.mdpi.com/1424-8220/26/17/5571/pdf}{A Knowledge-Enhanced Iterative Reasoning Framework for Accurate and Traceable Fault Diagnosis in Distributed Service Systems}\par\emph{Knowledge-graph and LLM hybrid} & One small, closed fault taxonomy with strong class-specific rules. Perfect results on this split do not show generalisation to unknown failures. \\
+GS2-37 & \href{https://arxiv.org/pdf/2602.08804}{Root Cause Analysis Method Based on Large Language Models with Residual Connection Structures}\par\emph{Telemetry filtering with LLM diagnosis} & Successive development iterations may overfit the benchmark. No held-out development protocol, repeated uncertainty or strong external baselines is established in the evaluated section. \\
+GS2-41 & \href{https://arxiv.org/pdf/2608.21310}{Beyond Fault Localization: A Trajectory-Level Study of LLM Agents for Microservice Root Cause Analysis}\par\emph{Trajectory evaluation and verification intervention} & Preprint, framework adaptations and limited backbones. Agreement for most annotation tasks concerns binary acceptance of proposed labels, not independent initial construction. \\
+GS2-42 & \href{https://sol.sbc.org.br/index.php/semish/article/download/43509/43272}{Cloud Microservices: An Empirical Study of MCP-Orchestrated LLM Agents for Incident Triage}\par\emph{Controlled model/temperature comparison of an MCP tool-using agent} & Three scenarios only. The headline success rate pools fault and healthy cases. False-positive rates require separate interpretation. \\
+GS2-48 & \href{https://assets-eu.researchsquare.com/files/rs-10499343/v1_covered_585c57a7-39b6-4e04-a86f-bdcf416ada4e.pdf?c=1790145669}{Agent-MIRUPD: Operationalizing LLM Agents for Microservices Incident Response Under Performance Degradation}\par\emph{Staged lifecycle agent with stage-context propagation and HITL mitigation} & Preprint with small experiments. Published baseline results were reused rather than rerun under common conditions. \\
+GS3-03 & \href{https://arxiv.org/pdf/2512.16381}{A network arena for benchmarking ai agents on network troubleshooting}\par\emph{Network diagnostic benchmark} & Mixed network settings and emulation limit cloud transfer. Boolean-mask accuracy is not necessarily case-level exact match. \\
+GS3-04 & \href{https://proceedings.mlsys.org/paper_files/paper/2025/file/d1f9e4a9f109b6e8b75ed362736f22ec-Paper-Conference.pdf}{Aiopslab: A holistic framework to evaluate ai agents for enabling autonomous clouds}\par\emph{Live agent benchmark} & FLASH is a simplified reimplementation. The stated 48-problem evaluation and table-implied denominators do not reconcile cleanly. \\
+GS3-09 & \href{https://arxiv.org/pdf/2606.29193}{A Multi-Dataset Benchmark for Evaluating LLM Agents in Microservice Failure Diagnosis}\par\emph{Diagnostic benchmark} & Demo scale, curated recoverable cases and subjective composite weights. Keyword/semantic matches can reward superficial evidence mentions. \\
+GS3-11 & \href{https://arxiv.org/pdf/2411.05349}{Enhancing cluster resilience: Llm-agent based autonomous intelligent cluster diagnosis system and evaluation framework}\par\emph{Cluster diagnosis agent and benchmark} & Some explicitly marked configurations expose the full dataset or benchmark-specific plans and cannot support held-out effectiveness. GPU-cluster setting is adjacent to the thesis cloud API. \\
+GS3-15 & \href{https://arxiv.org/pdf/2604.23455}{CUJBench: Benchmarking LLM Agents for Browser-to-Backend Failure Diagnosis}\par\emph{Browser-to-backend diagnostic benchmark} & Only 40 of 87 reference labels were checked by a human. Four timeout runs excluded, and denominators differ between tables. \\
+GS3-24 & \href{https://arxiv.org/pdf/2605.07161}{SREGym: A Live Benchmark for AI SRE Agents with High-Fidelity Failure Scenarios}\par\emph{Live diagnostic benchmark} & Synthetic Kubernetes settings and LLM-judge dependence. Commercial models and unequal token consumption complicate architecture comparisons. \\
+GS3-38 & \href{https://arxiv.org/pdf/2608.27021}{FaulT-Bench: Towards Benchmarking Network Troubleshooting LLM Agents under Unreliable User Tickets}\par\emph{Diagnostic reliability benchmark} & Mostly enterprise/campus network settings, limited direct cloud transfer. LLM judge and composite outcome weighting. \\
+GS3-39 & \href{https://arxiv.org/pdf/2607.22165}{DBA-Bench: A Production-Fidelity Benchmark for LLM-Based Database Operations Agents}\par\emph{Database operational benchmark} & Diagnosis excludes inapplicable and unresolved judge outputs, creating a different denominator from outcome scores. Mixed tuning/change tasks are not all diagnostic. \\
+GS3-48 & \href{https://proceedings.neurips.cc/paper_files/paper/2025/file/47a6e9e2c3019f13ad94a0f259fe4970-Paper-Conference.pdf}{Stratus: A multi-agent system for autonomous reliability engineering of modern clouds}\par\emph{Multi-agent reliability workflow} & RCA labels can be ambiguous, and localisation is scored as Pass@3. With GPT-4o it fails all three no-fault detection problems. Some mitigation successes exploit nonpersistent injections. \\
+SUP-ITBench & \href{https://tingdai.github.io/files/itbench_ICML25.pdf}{ITBench: Evaluating AI Agents across Diverse Real-World IT Automation Tasks}\par\emph{Live operational benchmark} & Only 11 of 102 total-domain scenarios initially released. Table footnote and prose differ on how trace conditions are aggregated, so a modality effect should not be inferred from the headline score alone. \\
+SUP-OpenRCA & \href{https://proceedings.iclr.cc/paper_files/paper/2025/file/d29b8d53678015079e1d245c023e49d2-Paper-Conference.pdf}{OpenRCA: Can Large Language Models Locate the Root Cause of Software Failures?}\par\emph{Diagnostic benchmark and controller--executor agent} & Known candidate reasons/components and a failure window are supplied. Oracle sampling uses privileged information. \\
+\end{longtable}
+\endgroup

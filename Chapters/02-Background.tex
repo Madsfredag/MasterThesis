@@ -17,8 +17,9 @@ a client usually passes several components, each with its own task, before
 it reaches the code that handles it. This sequence of components is the
 \emph{request path}. The Norlys use case describes such a path through
 Cloudflare, Azure Firewall, Azure infrastructure and the application
-(Appendix~\ref{app:norlys-operations}, Background). These layers perform
-different tasks and therefore provide different views of a failure.
+(Appendix~\ref{app:norlys-operations}, Background). Figure~\ref{fig:background-request-path}
+shows what each layer can record. A firewall can report a permitted
+connection even when the application later fails to read from storage.
 
 \begin{figure}[htbp]
     \centering
@@ -51,9 +52,11 @@ connections may pass between networks. Azure Firewall does this through
 configured rules. The rules it evaluates depend on their type and the
 direction of the connection. For example, application rules are used for
 supported outbound traffic and are not applied to inbound connections
-\parencite{microsoft2026firewallrules}. A firewall on the request path can
-therefore affect both the request arriving at the application and the
-connections the application makes to other services.
+\parencite{microsoft2026firewallrules}. The point of reference matters on a
+tunnelled path. The HTTP request is inbound to the application, but
+the tunnel connector opens a connection towards the application.
+The firewall can therefore record the connector's outgoing connection
+under an application rule.
 
 \noindent\textbf{Container hosting.} The test application runs on Azure
 Container Apps, a service that runs software packaged as containers
@@ -119,8 +122,9 @@ database query made while handling a web request
 component is not set up to record tracing data, its operations are
 missing from the trace, so a missing span does not prove that the request
 never reached that component \parencite{ashok2024traceweaver}. Figure~\ref{fig:background:three-signals} shows how
-the three signals relate. Only a shared identifier links records about
-the same request. Otherwise they can only be matched by time.
+the three signals relate. In this example, the log entry and the span share a trace
+identifier. The metric places the increase in errors in the same interval
+without identifying the individual requests.
 
 \begin{figure}[htbp]
 \centering

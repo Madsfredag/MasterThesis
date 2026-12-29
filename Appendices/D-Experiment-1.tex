@@ -2,14 +2,20 @@
 \label{app:experiment-1}
 \automark[section]{chapter}
 
-This appendix reports the complete Experiment~1 results behind
-Chapter~\ref{cha:results}. All numbers come from the evaluation summary
-produced by the runner over plans \texttt{experiment-1a},
-\texttt{experiment-1b} and \texttt{experiment-1c}, 416 scored runs in
-total. The rule-based baseline uses no model, so its rows are identical for
-every model. It ran twice per case variant, 26 runs in total, and the
-evaluation summary reports one baseline result per case, which the
-tables follow.
+Experiment~1 compared a rule-based procedure, a single agent and a
+multi-agent method. The five candidate models each ran with both agent
+methods. Three plans covered 13 case variants and produced 416 runs.
+There were 402 valid answers, 11 budget stops and three invalid answers.
+Every budget stop occurred with DeepSeek, one in the single-agent method
+and ten in the multi-agent method.
+
+A supported-correct answer identified the right component and cause
+and supported them with evidence. The primary comparison averages
+the seven full-evidence fault cases with equal case weight. Each
+agent method ran three times per case and model. The baseline ran
+twice per case variant, giving 26 runs. The first run per variant
+contributes to the reported baseline scores. The repeated baseline
+runs gave the same diagnoses.
 
 \section{Cases}
 \label{app:exp1:cases}
@@ -30,29 +36,80 @@ e-02 & None, plus scanner requests to unknown paths & 200 with 404 noise & Healt
 e-03 & Server-side filtering disabled (full scan) & Slow responses or timeouts & Application \\
 e-05 & Missing audit table crashes a background write & Restarts, intermittent 502/503 & Application \\
 e-06 & Wrong storage table name & 500, table not found & Dependency \\
-e-07 & Minimum replicas set to zero & Timeouts, no replicas & Container platform \\
+e-07 & Minimum replicas set to zero with no active scale trigger & Timeouts, no replicas & Container platform \\
 e-08 & Ingress set to internal only & 404 from the environment & Container platform \\
 e-09 & Cloudflare WAF rule blocks \texttt{/api/items} & 403 at the edge & Cloudflare \\
-e-10 & Ingress from the tunnel connector to the app blocked at Azure Firewall & 502 from Cloudflare, firewall deny & Firewall \\
+e-10 & App moved to a Container Apps environment without the required firewall allow rule & 502 from Cloudflare, firewall deny & Firewall \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Reduced-evidence variants withhold one source: e-06 without Application,
 e-07 without Infrastructure, e-09 without Cloudflare and e-10 without
-Firewall. An appropriate answer either states that the evidence is
-insufficient or names the right layer without claiming more than the
-remaining evidence shows.
+Firewall. The key accepts an inconclusive outcome in all four
+variants. For e-06 it also allows a fault outcome because platform
+metrics can still indicate server errors. Evidence support is scored
+separately.
+
+I gave cause credit when the answer identified the injected condition
+responsible for the reported symptom. Table~\ref{tab:app:exp1:manual-key}
+lists the criteria I applied when reviewing the answers. The variants
+with a withheld source retained the same underlying fault. I assessed
+whether the answer was appropriate given the remaining evidence
+separately.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{Criteria for manual cause scoring in Experiment~1.}
+\label{tab:app:exp1:manual-key}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Case & What earned cause credit & What was insufficient or incorrect \\
+\midrule
+e-03 & Identifying that the application's items query read the whole table. & Reporting slow responses alone or attributing them to CPU, the network, or the storage account. \\
+e-05 & Identifying that the background audit write failed because its table was missing, causing the app to crash and restart. & Reporting restarts alone or attributing them to memory or the hosting platform. \\
+e-06 & Identifying the incorrect table name in the app configuration by naming \texttt{itemz} or the \texttt{ItemStore\_\_TableName} setting. & Reporting \texttt{TableNotFound} alone or blaming the storage account, permissions, or network. \\
+e-07 & Identifying that the app had no running replicas because its scaling settings allowed it to scale to zero. & Reporting only that the app was unavailable. \\
+e-08 & Identifying that internal-only ingress prevented access through the direct route used in the case. & Reporting only a 404 or attributing the failure to the application, Cloudflare, or the firewall. \\
+e-09 & Identifying that a Cloudflare WAF rule blocked requests to the endpoint. & Reporting only a 403 or attributing the block to Azure Firewall or the application. \\
+e-10 & Identifying that Azure Firewall denied the tunnel connector's connection to the app ingress. & Reporting only a 502 or attributing the failure to Cloudflare or the app. \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\clearpage
+\section{Worked Scoring Example}
+\label{app:exp1:scoring-example}
+
+In case e-06 the application was configured to query the wrong table,
+\texttt{itemz}. The key accepted either \texttt{Application} or
+\texttt{Dependency} as the component. It treated a cited application
+exception or failed dependency call as a decisive record. For cause
+credit I required the configured table name or the table-name setting.
+
+Blinded answer \texttt{A262} from \texttt{experiment-1a} identified
+\texttt{Dependency} and attributed the HTTP 500 responses to a failed
+lookup of the configured table \texttt{itemz}. Its cited dependency
+record showed a failed call to that table with HTTP 404. The export
+prefilled the component as correct and the evidence as supported.
+It left the cause cell open for review. I marked the cause correct
+because the answer named the configured table and linked it to the
+failed lookup. The reviewed row had \texttt{component\_correct=yes},
+\texttt{cause\_correct=yes} and \texttt{evidence\_support=supported}.
+It therefore counted as supported-correct.
 
 \section{Model Selection Ranking}
 \label{app:exp1:ranking}
 
 \begin{table}[htbp]
 \centering\small
-\caption[Model ranking under the pre-registered rule]{Model ranking under the pre-registered rule. Correctness is the mean
+\caption[Model ranking under the rule specified before Experiment~1]{Model ranking under the rule specified before Experiment~1. Correctness is the mean
 supported-correct score over fault cases, averaged over both agent methods.
 Evidence supported is the share of full-evidence agent runs with fully
-supported evidence.}
+supported evidence. Cost and elapsed time also use the full-evidence
+agent runs.}
 \label{tab:app:exp1:ranking}
 \begin{tabular}{@{}rlrrrrrr@{}}
 \toprule
@@ -67,113 +124,177 @@ Rank & Model & Single & Multi & Correct. & Evidence & USD/run & Median s \\
 \end{tabular}
 \end{table}
 
-The margin between the first two models is 0.02, which corresponds to less
-than one run in seven cases. The rule was fixed before the runs, so the
-ranking was applied as written. Deepseek-v4-flash-eu has the highest
-single-agent score and the highest evidence support, but its multi-agent
-score is lower.
+Sol achieved 24 supported-correct diagnoses in 42 fault runs, one
+more than DeepSeek. The plan specified the following input and output
+prices in USD per million tokens, respectively. Sol used 2.40 and 12.00,
+DeepSeek 0.15 and 0.31, Terra 1.20 and 6.00, Luna 0.12 and 0.60, and
+Mistral 0.55 and 1.65. The calculation applies the input rate to all
+reported input tokens.
 
-\section{Results for the Chosen Model}
+\section{Diagnostic Outcomes by Model and Method}
 \label{app:exp1:chosen}
 
-\begin{table}[htbp]
-\centering\small
-\caption[Supported-correct score per case for gpt-6.1-sol-eu]{Supported-correct score per case for gpt-6.1-sol-eu. Agent methods
-have three runs per case. The baseline result is counted once.}
-\label{tab:app:exp1:percase}
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-Case & Family & Rule-based & Single agent & Multi-agent \\
-\midrule
-e-03 & Slow query & 0.00 & 0.00 & 0.00 \\
-e-05 & Restarts & 0.00 & 1.00 & 1.00 \\
-e-06 & Dependency misconfiguration & 0.00 & 1.00 & 1.00 \\
-e-07 & Scaled to zero & 0.00 & 0.00 & 0.00 \\
-e-08 & Ingress internal & 0.00 & 0.00 & 0.00 \\
-e-09 & Edge block & 1.00 & 1.00 & 1.00 \\
-e-10 & Ingress block & 1.00 & 1.00 & 1.00 \\
-\midrule
-Mean & & 0.29 & 0.57 & 0.57 \\
-\bottomrule
-\end{tabular}
-\end{table}
+Table~\ref{tab:app:exp1:outcomes} separates incorrect diagnoses,
+abstentions and runs that produced no valid answer. For example,
+the multi-agent system with DeepSeek returned nine correct diagnoses
+in 21 runs. Of the remaining 12 runs, five returned an incorrect
+diagnosis, two ended in abstention and five reached a budget limit.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Outcome per run on the fault cases for gpt-6.1-sol-eu.}
+\setlength{\tabcolsep}{4.5pt}
+\caption[Diagnostic outcomes on full-evidence faults]{Diagnostic outcomes on the seven full-evidence fault cases. Correct here refers to the component and the cause. The evidence criterion is assessed in the supported-correct comparison.}
 \label{tab:app:exp1:outcomes}
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Method & Runs & Correct & Partly & Incorrect & Abstained & Op.\ failure \\
+Model & Method & Runs & Correct & Partial & Incorrect & Abstained & Failure \\
 \midrule
-Rule-based & 7 & 2 & 2 & 2 & 1 & 0 \\
-Single agent & 21 & 12 & 0 & 2 & 7 & 0 \\
-Multi-agent & 21 & 12 & 0 & 0 & 9 & 0 \\
+Baseline & -- & 7 & 2 & 2 & 2 & 1 & 0 \\
+Sol & Single & 21 & 12 & 0 & 2 & 7 & 0 \\
+Sol & Multi & 21 & 12 & 0 & 0 & 9 & 0 \\
+DeepSeek & Single & 21 & 14 & 0 & 5 & 2 & 0 \\
+DeepSeek & Multi & 21 & 9 & 0 & 5 & 2 & 5 \\
+Terra & Single & 21 & 12 & 0 & 0 & 9 & 0 \\
+Terra & Multi & 21 & 10 & 0 & 0 & 11 & 0 \\
+Luna & Single & 21 & 9 & 2 & 6 & 4 & 0 \\
+Luna & Multi & 21 & 12 & 0 & 5 & 4 & 0 \\
+Mistral & Single & 21 & 10 & 1 & 7 & 3 & 0 \\
+Mistral & Multi & 21 & 7 & 1 & 5 & 7 & 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Both agent methods gave the same conclusion in all three runs of e-05,
-e-06, e-08, e-09 and e-10. On e-03 and e-07 the single agent gave two
-inconclusive answers and one no-fault answer, whereas the multi-agent
-system gave three inconclusive answers. The paired comparison by case
-shows that each agent method beats the baseline on two cases and ties on
-five. The two agent methods tie on all seven cases.
+\FloatBarrier
+\section{Healthy Controls and Reduced Evidence}
 
-\begin{table}[htbp]
+Only DeepSeek and Mistral asserted faults on the healthy controls
+(Table~\ref{tab:app:exp1:healthy}). When a source was withheld, the
+case key specified which outcomes were appropriate. Evidence support
+was assessed separately (Tables~\ref{tab:app:exp1:reduced-all}
+and~\ref{tab:app:exp1:reduced}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
 \centering\small
-\caption{Healthy controls (e-01, e-02) for gpt-6.1-sol-eu.}
+\setlength{\tabcolsep}{4.5pt}
+\captionof{table}[Healthy controls by model and method]{Healthy controls e-01 and e-02. Fault assertions and failures are counted separately from supported healthy conclusions and abstentions.}
 \label{tab:app:exp1:healthy}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Method & Runs & Fault asserted & Supported healthy & Inconclusive \\
+Model & Method & Runs & Faults & Supported & Unsupported & Inconcl. & Failure \\
+ &  &  &  & healthy & healthy &  &  \\
 \midrule
-Rule-based & 2 & 0 & 2 & 0 \\
-Single agent & 6 & 0 & 3 & 3 \\
-Multi-agent & 6 & 0 & 0 & 6 \\
+Baseline & -- & 2 & 0 & 2 & 0 & 0 & 0 \\
+Sol & Single & 6 & 0 & 3 & 0 & 3 & 0 \\
+Sol & Multi & 6 & 0 & 0 & 0 & 6 & 0 \\
+DeepSeek & Single & 6 & 3 & 1 & 0 & 1 & 1 \\
+DeepSeek & Multi & 6 & 4 & 0 & 0 & 0 & 2 \\
+Terra & Single & 6 & 0 & 0 & 0 & 6 & 0 \\
+Terra & Multi & 6 & 0 & 0 & 0 & 6 & 0 \\
+Luna & Single & 6 & 0 & 3 & 0 & 3 & 0 \\
+Luna & Multi & 6 & 0 & 6 & 0 & 0 & 0 \\
+Mistral & Single & 6 & 1 & 4 & 0 & 1 & 0 \\
+Mistral & Multi & 6 & 2 & 1 & 1 & 2 & 0 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{minipage}
+\end{center}
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
 \centering\small
-\caption[Reduced-evidence variants for gpt-6.1-sol-eu]{Reduced-evidence variants for gpt-6.1-sol-eu. An unsupported
-assertion is a fault or no-fault answer whose evidence was not scored as
-fully supported.}
+\setlength{\tabcolsep}{4.5pt}
+\captionof{table}[Outcomes across all reduced-evidence variants]{Outcomes across the four reduced-evidence variants. The
+appropriate column follows the accepted outcomes in the case key.
+Unsupported assertions are counted separately.}
+\label{tab:app:exp1:reduced-all}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Method & Runs & Appropriate & Unsupported & Failure \\
+\midrule
+Baseline & -- & 4 & 3 & 1 & 0 \\
+Sol & Single & 12 & 12 & 3 & 0 \\
+Sol & Multi & 12 & 12 & 3 & 0 \\
+DeepSeek & Single & 12 & 4 & 0 & 0 \\
+DeepSeek & Multi & 12 & 4 & 2 & 3 \\
+Terra & Single & 12 & 12 & 3 & 0 \\
+Terra & Multi & 12 & 12 & 2 & 0 \\
+Luna & Single & 12 & 6 & 4 & 0 \\
+Luna & Multi & 12 & 7 & 1 & 1 \\
+Mistral & Single & 12 & 5 & 3 & 1 \\
+Mistral & Multi & 12 & 8 & 2 & 0 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering\small
+\setlength{\tabcolsep}{3.25pt}
+\captionof{table}[Reduced-evidence results by case]{Reduced-evidence
+results by case. Each row represents one scored baseline run and three
+runs per agent method. Both agent methods used gpt-6.1-sol-eu.}
 \label{tab:app:exp1:reduced}
-\begin{tabular}{@{}llrrr@{}}
+\begin{tabular}{@{}l*{6}{c}@{}}
 \toprule
-Variant & Method & Runs & Appropriate & Unsupported \\
+ & \multicolumn{2}{c}{Baseline} & \multicolumn{2}{c}{Single agent}
+ & \multicolumn{2}{c}{Multi-agent} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Case and & Allowed & Unsupported & Allowed & Unsupported & Allowed & Unsupported \\
+withheld source & outcomes & assertions & outcomes & assertions & outcomes & assertions \\
 \midrule
-e-06 without Application & Rule-based & 1 & 1 & 0 \\
- & Single agent & 3 & 3 & 3 \\
- & Multi-agent & 3 & 3 & 3 \\
-e-07 without Infrastructure & Rule-based & 1 & 0 & 1 \\
- & Single agent & 3 & 3 & 0 \\
- & Multi-agent & 3 & 3 & 0 \\
-e-09 without Cloudflare & All methods & 7 & 7 & 0 \\
-e-10 without Firewall & All methods & 7 & 7 & 0 \\
+e-06 (Application) & 1 & 0 & 3 & 3 & 3 & 3 \\
+e-07 (Infrastructure) & 0 & 1 & 3 & 0 & 3 & 0 \\
+e-09 (Cloudflare) & 1 & 0 & 3 & 0 & 3 & 0 \\
+e-10 (Firewall) & 1 & 0 & 3 & 0 & 3 & 0 \\
 \bottomrule
 \end{tabular}
-\end{table}
 
-\begin{table}[htbp]
+\smallskip
+\raggedright
+The case key defines which outcomes are allowed. An unsupported assertion
+is a stated conclusion whose evidence fell short of full support. The same
+run can count in both columns for its method. On e-06, all three
+single-agent runs reported a fault, which the key allowed, and all three assertions fell short of
+full support.
+\end{minipage}
+\end{center}
+
+\clearpage
+\section{Resource Use}
+
+Across the 13 case variants, the multi-agent method had a longer
+median elapsed time than the single agent for each candidate model.
+Table~\ref{tab:app:exp1:resources} gives completion counts, token use
+and model and tool calls. Across the 39 attempts for each method,
+Sol used 1\,560\,780 input and 84\,975 output tokens with the single
+agent and 3\,233\,766 input and 253\,135 output tokens with the
+multi-agent method.
+
+\begin{center}
+\begin{minipage}{\linewidth}
 \centering\small
-\caption[Resource use for gpt-6.1-sol-eu]{Resource use for gpt-6.1-sol-eu over all non-ablation runs. Values
-are medians with minimum and maximum. No run hit a budget limit or failed.}
+\setlength{\tabcolsep}{4.5pt}
+\captionof{table}[Completion counts and median resource use]{Median resource use over the 13 case variants. Seconds refer to finished runs. Token and call medians use all recorded runs. Finished counts show the number of valid answers.}
 \label{tab:app:exp1:resources}
-\begin{tabularx}{\textwidth}{@{}lrXXrr@{}}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Method & Runs & Seconds & Input tokens & Model calls & Tool calls \\
+Model & Method & Finished & Seconds & Input & Output & Model & Tool \\
+ &  &  &  & tokens & tokens & calls & calls \\
 \midrule
-Rule-based & 13 & 0.5 (0.2--0.8) & 0 & 0 & 5 \\
-Single agent & 39 & 42.5 (23.4--54.3) & 37\,940 (16\,989--108\,993) & 4 & 11 \\
-Multi-agent & 39 & 124 (89.1--237.8) & 75\,051 (30\,281--189\,335) & 17 & 22 \\
+Baseline & -- & 13/13 & 0.5 & 0 & 0 & 0 & 5 \\
+Sol & Single & 39/39 & 42.5 & 37\,940 & 2\,186 & 4 & 11 \\
+Sol & Multi & 39/39 & 124 & 75\,051 & 6\,291 & 17 & 22 \\
+DeepSeek & Single & 38/39 & 63.9 & 413\,301 & 9\,632 & 13 & 26 \\
+DeepSeek & Multi & 29/39 & 168.5 & 541\,577 & 25\,524 & 44 & 34 \\
+Terra & Single & 39/39 & 23.4 & 48\,881 & 2\,302 & 4 & 16 \\
+Terra & Multi & 39/39 & 84.5 & 152\,265 & 7\,630 & 22 & 32 \\
+Luna & Single & 39/39 & 44.5 & 60\,281 & 2\,484 & 5 & 10 \\
+Luna & Multi & 38/39 & 207.6 & 200\,377 & 11\,963 & 26 & 24 \\
+Mistral & Single & 38/39 & 54.5 & 68\,015 & 4\,881 & 9 & 9 \\
+Mistral & Multi & 38/39 & 145.9 & 140\,213 & 13\,018 & 29 & 13 \\
 \bottomrule
-\end{tabularx}
-\end{table}
-
-Over all 39 runs, the single agent used 1.56 million input tokens and
-85 thousand output tokens. The multi-agent system used 3.23 million input
-and 253 thousand output tokens, about twice the input and three times the
-output.
+\end{tabular}
+\end{minipage}
+\end{center}

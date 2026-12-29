@@ -1,15 +1,32 @@
 \chapter{State of the Art}
 \label{cha:state-of-the-art}
 
-Research on operational diagnosis informs both what the Norlys PoC
-should be able to do and how to test it. I first compare representative
-conventional machine learning (ML) methods and LLM-based workflows to
-motivate the approaches evaluated in the thesis. A systematic
-literature review of 76 retained reports informs the synthesis on
-correlation, agent organisation and evaluation. I use additional
-security studies to examine how to interpret the records and features
-relevant to RQ2. Appendix~\ref{app:systematic-literature-review}
-documents the review's search, selection and appraisal.
+An agent can execute every query successfully and still identify the
+wrong cause.
+To decide how to evaluate the methods at Norlys, I examined how
+LLM-based agents use operational telemetry to diagnose faults in cloud
+and microservice systems and what evidence supports the correctness
+and reliability of their diagnoses.
+
+I searched IEEE Xplore and the ACM Digital Library in October 2026 for
+work published from 2020 onwards. Three Google Scholar searches and
+two previously identified benchmarks brought the total to 899 distinct
+records. I sought 197 full texts after screening and obtained 113.
+I retained 76 reports on LLM-based diagnosis or benchmarks that could
+be used to evaluate it. The other 37 comprised 34 exclusions and three
+earlier accounts of work already represented in the review.
+
+For each retained report I examined how the authors established the
+cause, what they compared, what counted as success and how they tested
+reliability. I also considered whether another investigator could
+reproduce the evaluation or apply the method in a different setting.
+The results below cover all 76 reports. Appendix~\ref{app:systematic-literature-review}
+gives the search expressions, selection decisions and appraisal criteria.
+
+I first consider conventional machine learning (ML), request tracing
+and security telemetry in the context of the Norlys investigation. These contextual comparisons draw on additional literature.
+The systematic review then provides the evidence for comparing
+diagnostic workflows and choosing evaluation criteria.
 
 \section{Conventional ML and LLM-Based Diagnosis}
 \label{sec:state-of-the-art:ml-llm}
@@ -43,7 +60,9 @@ selects diagnostic tools and consults specialised log and code analysis
 agents, so it can retrieve further observations as the investigation
 develops \parencite[Sections~2--3]{wang2024rcagent}. RCACopilot gathers
 diagnostic information with incident handlers and retrieves historical
-incidents before predicting a cause category. On 653 Microsoft incidents
+incidents before predicting a cause category. The study measures how well
+it assigns these categories using micro-F1, which combines precision and
+recall after pooling predictions across categories. On 653 Microsoft incidents
 its GPT-4 workflow reports a micro-F1 of 0.766, against 0.076 for
 FastText, 0.022 for XGBoost and 0.026 for a simpler GPT-4 prompting
 variant \parencite[Sections~5.1--5.3, Table~2]{chen2024rcacopilot}. The
@@ -62,7 +81,7 @@ tool calls \parencite[Sections~2--3]{wang2024rcagent}.
 Aspect & Conventional ML examples & LLM-based workflows \\
 \midrule
 Diagnostic output & Sage, CIRCA and Eadro rank causes, indicators or services. & Proposed component or cause with a written explanation. \\
-Data requirements & Depending on the method: labelled incidents, pre-failure measurements or a dependency graph. & Retrieved observations, system context and sometimes historical incidents. \\
+Data requirements & The method may need labelled incidents, pre-failure measurements or a dependency graph. & Retrieved observations, system context and sometimes historical incidents. \\
 Evidence collection & Follows each method's implemented analysis procedure. & A controller can select further tools from earlier observations. \\
 Operator review & Outputs need interpretation against the system and its records. & Explanations can cite records but need checks for unsupported claims. \\
 \bottomrule
@@ -135,60 +154,79 @@ can be checked against them.
 \section{LLM Agents for Operational Diagnosis}
 \label{sec:state-of-the-art:agents}
 
-Of the 76 retained reports, 25 place an LLM step inside a fixed workflow,
-17 present a multi-agent system, eight use a single tool-selecting agent,
-four prompt an LLM directly, four fine-tune a model and 18 are benchmarks
-or evaluation frameworks. A fixed workflow is therefore the most common
-design. The studies also measure different outcomes. Category F1, text
-similarity to a reference and LLM-assigned scores cannot be ranked
-against each other, and a plausible explanation can resemble a reference
-answer while naming the wrong component. Appendix~\ref{sec:slr:workflows}
-describes the workflows, the recurring design choices and the evaluation
-each requires.
+I classified each report by its main contribution. Of the 76 reports,
+26 place an LLM step in a fixed workflow, 17 describe a multi-agent
+system and seven use a single agent that selects tools. Four prompt
+an LLM directly and four fine-tune a model. The remaining 18 provide
+benchmarks or evaluation frameworks.
 
-\noindent\textbf{Evidence for collaboration.} Across the review, 19 of
-the 76 reports compare a multi-agent design with a single agent or a
-single LLM. In 14 of them the authors propose the multi-agent system, and
-all 14 report an advantage for it. These comparisons are rarely
-controlled. Five state that both variants use the same model, three that
-they share tools, and none matches the inference budget. The mABC
-ablation is typical. Removing collaboration lowers its TrainTicket
-root-cause score from 54.4 to 38.4, but inference cost is not matched
+The distinction between fixed and agent-directed workflows concerns
+who chooses the next observation. In RCACopilot, an incident handler
+determines which records to gather. In RCAgent, the controller can
+use the results of one query to select the next. Across the review,
+39 reports describe tool use and 30 describe retrieval from previous
+incidents. These features can occur together. A comparison that gives
+only one method access to earlier incidents changes both the workflow
+and the information available to it.
+
+\noindent\textbf{Evidence for collaboration.} Nineteen reports compare
+a multi-agent or specialist workflow with a single agent or LLM.
+In 14, the authors evaluate their own collaborative approach. In each of
+these reports, at least one result favours the proposed workflow. Only five
+document the same model on both sides and three document the same
+tools and evidence. None documents a matched inference budget.
+
+The mABC study illustrates the difficulty. Its score rewards correct
+causes and deducts a smaller penalty for incorrect proposals. Removing
+collaboration lowers the TrainTicket score from 54.4 to 38.4, but inference
+cost is not matched
 \parencite[Section~3.2, Table~7]{zhang2024mabc}.
 
-In four further comparisons, neither design is the authors' own. Three
-favour a single agent. In SREGym, Claude Code diagnoses 72.6\,\% of
+Four further reports compare existing approaches. Three favour a
+single agent on the outcomes examined here. In SREGym, Claude Code diagnoses 72.6\,\% of
 failures and the multi-agent Stratus 61.5\,\%, with the same model,
 although Claude Code uses 1.47 million tokens against 812 thousand
 \parencite[Table~3]{clark2026sregym}. In \emph{Between Promise and Pain},
 a single GPT-4o ReAct agent reaches 50.0\,\% top-one accuracy on the
 performance problems against 20.0\,\% for a three-agent system with the
-same tools \parencite[Table~4]{cornacchia2025promise}. In DBA-Bench, a
-ReAct agent completes 30.8\,\% of tasks, including resolving the problem,
-against 14.0\,\% for the multi-expert D-Bot, whose estimated token cost is
-9.6 times higher \parencite[Section~6.5]{chen2026dbabench}. STAR reports the opposite,
-with mABC ahead of RCAgent at 37.2\,\% against 23.8\,\% top-one accuracy
-\parencite[Table~II]{wang2026star}. A trajectory study adds that
-changing the backbone model of one leading framework moved accuracy five
-times as much as the spread between the leading frameworks
-\parencite[Section~5.1]{lu2026trajectory}.
+same tools \parencite[Table~4]{cornacchia2025promise}.
 
-Collaboration helped in some workflows. The limited control of models,
-tools and budgets across these comparisons leaves its contribution
-uncertain. RQ3 therefore compares two agent arrangements with those
-conditions held in common.
+DBA-Bench measures task completion, including resolution of the problem.
+On its PostgreSQL tasks, a ReAct agent met the objective in 30.8\,\% of
+cases and the multi-expert D-Bot in 14.0\,\%. Where comparable cost
+records were available, D-Bot's mean estimated token cost was 9.6 times
+that of ReAct \parencite[Section~6.5]{chen2026dbabench}. STAR reports
+the opposite ordering for localisation,
+with mABC ahead of RCAgent at 37.2\,\% against 23.8\,\% top-one accuracy
+\parencite[Table~II]{wang2026star}. The remaining study compares frameworks and also varies the model
+within one framework. The effect of changing the model on accuracy
+was about five times the gap between the leading frameworks \parencite[Section~5.1, Table~2]{lu2026trajectory}.
+
+Across the 19 reports, ten document a shared model and six document
+the same access to tools and evidence. Eight describe different
+budgets and eleven leave budget matching unclear. The comparisons
+therefore leave open how much collaboration itself contributes.
+RQ3 addresses this question by comparing the two agent arrangements
+with the same model, evidence interface and resource limits.
 
 \section{Evidence for Evaluating Diagnostic Agents}
 \label{sec:state-of-the-art:evaluation}
 
-The appraisal found gaps in how diagnostic agents are evaluated
-(Section~\ref{sec:slr:appraisal-results}). Of the 67 retained reports
-appraised against their full text, only ten include healthy cases in
-which no fault should be reported. Twenty report repeated runs and 17
-report how much the results vary. Seven match the inference budget of the
-compared systems, and 14 check whether the cited evidence supports the
-diagnosis. Eleven use an LLM judge or text similarity as the primary
-measure, and six report no correctness measure against a ground truth.
+The most common primary measure was top-$k$ localisation, used in
+32 of the 76 reports. It credits the method when the correct location
+appears among its first $k$ candidates.
+This can narrow an investigation. At Norlys, however, a
+request to the wrong table and a request to a table that has been
+deleted can implicate the same service. The operator needs to know
+which of the two occurred before deciding what to change.
+
+The unit of measurement also matters. In SuperDRI, 735 of 957 queries
+succeeded on the first attempt across 100 incidents
+\parencite[Section~2.2]{zhu2026superdri}. The resulting 76.8\,\%
+describes query execution. It gives no estimate of how often the
+agent identified the correct cause. Six reports provided no measure
+of diagnostic correctness against a reference answer, and only 17
+checked for claims unsupported by the available evidence.
 
 \noindent\textbf{Correctness and evidence grounding.} A diagnosis can
 name a component, a fault type, a time or a propagation path. OpenRCA
@@ -201,15 +239,21 @@ should therefore be scored on both component and cause, with
 component-only results reported separately. Cited records must exist and
 support the claim, and agreement between agents does not satisfy this
 requirement. The reference answer should come from the controlled fault,
-recorded before the methods run, and scenario labels that reveal the
-answer must be kept out of the evidence. Confidence needs its own check.
+recorded before the methods run, and the evidence should be checked for
+scenario labels that could reveal the answer. Confidence needs its own check.
 PACE-LM, the earlier version of LM-PACE, calibrates confidence in
 proposed cloud root causes, but depends on model-generated labels
 \parencite[Sections~4--5]{zhang2023pacelm}. A score called confidence
 should not be presented as a probability without such a check.
 
-\noindent\textbf{Healthy cases and incomplete evidence.} Souza and
-Cola\c{c}o J\'unior evaluate an MCP-based agent on two fault scenarios and
+\noindent\textbf{Healthy cases and incomplete evidence.} Only ten of
+the 76 reports include healthy cases. Eight consider whether the system
+can abstain when evidence is insufficient. A method that always names
+a fault can therefore look effective in an evaluation that contains
+only faulty systems.
+
+Souza and Cola\c{c}o J\'unior evaluate an MCP-based agent on two fault
+scenarios and
 one healthy control. Their best configuration reports 71.1\% success
 pooled over all 45 runs, yet produces two false diagnoses in 15 healthy
 runs. Across eight configurations, false-positive rates range from 0\% to
@@ -223,12 +267,16 @@ an explicit statement that the evidence is insufficient, and include
 missing records and competing symptoms
 \parencite{clark2026sregym,rasouli2026agentmirupd}.
 
-\noindent\textbf{Fair comparison and resource use.} Isolating the effect
+\noindent\textbf{Fair comparison and resource use.} Nine of the 76 reports
+document matching budgets, all in comparisons outside the 19 reports
+on agent organisation. Isolating the effect
 of agent organisation requires a shared model, evidence interface,
 scenario set, scoring rules and budget. Training access must be reported,
 as DBAgent's comparison of a trained agent with prompted ones shows
-\parencite{chen2026dbagent}. Repeated runs measure stability but do not
-turn one fault into many. Timeouts, invalid outputs and failed tool calls
+\parencite{chen2026dbagent}. Of the 76 reports, 26 describe repeated runs for at least part of the
+evaluation, and 20 report variability. Repeating an investigation
+can reveal how consistently a method handles the same fault. It
+leaves the number of distinct faults unchanged. Timeouts, invalid outputs and failed tool calls
 belong in the denominator, as in SREGym and AIOpsLab
 \parencite{clark2026sregym,chen2025aiopslab}. Time, tokens, model calls
 and tool calls are secondary outcomes alongside correctness.
@@ -238,17 +286,16 @@ Chapter~\ref{cha:methodology} turns into measures.
 \begin{table}[htbp]
 \centering
 \small
-\caption[Evaluation criteria derived from the review]{Evaluation criteria derived from the review. Exact thresholds and
-scenario sampling belong in the evaluation design.}
+\caption[Evaluation criteria derived from the review]{Evaluation criteria derived from the review and their implications for fault diagnosis at Norlys.}
 \label{tab:sota:evaluation}
-\begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 Criterion & Operational interpretation for the PoC \\
 \midrule
 Diagnostic correctness & Component and cause match the injected fault. Report component-only and joint results separately. \\
 Evidence grounding & Cited observations exist, are relevant and support the explanation. Record unsupported claims. \\
-Healthy-system behaviour & Count false diagnoses and appropriate abstention on healthy or insufficient-evidence cases. \\
-Robustness & Repeat cases and perturb evidence availability, background symptoms and initial assumptions. \\
+Healthy-system behaviour & Report false diagnoses on healthy cases separately from appropriate abstention when evidence is insufficient. \\
+Robustness & Repeat investigations and test how missing evidence or competing symptoms affect the answer. \\
 Fair comparison & Share cases, evidence, model and budgets when isolating agent organisation. Disclose training access. \\
 Efficiency & Record time, tokens, model calls and tool calls, including failed attempts. \\
 Operational reliability & Report timeouts, non-submission, invalid outputs and tool failures with all-run denominators. \\
@@ -273,36 +320,51 @@ and an application, then identify the cause of the same failures under
 shared conditions. Table~\ref{tab:sota:implications} relates that
 question to the priorities of the PoC.
 
+For the comparison to be useful to Norlys, a higher score must be
+interpretable. More correct diagnoses could come from a different
+model, access to more records or a greater opportunity to query the
+same source. Comparing agent methods within each model and recording
+resource use help distinguish these explanations. Independently designed
+faults address a separate question. They test how far the findings
+carry over when the person who developed the methods no longer
+selects the faults.
+
 \begin{table}[htbp]
 \centering
 \small
 \caption{How the literature informs the requirements and evaluation.}
 \label{tab:sota:implications}
-\begin{tabularx}{\textwidth}{@{}p{0.07\textwidth}p{0.20\textwidth}XX@{}}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.20\textwidth}*{2}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
 RQ & Literature basis & Design priority & Evidence to collect \\
 \midrule
-RQ1 & SLR and contextual tracing studies & Preserve identifiers and distinguish inferred links. & Per-hop availability and how each link was made, with source records. \\
-RQ2 & Contextual security studies & Select interpretable fields and test useful aggregates. & Availability, scenario relevance and effects of removing features. \\
-RQ3 & SLR diagnostic studies and benchmarks & Share evidence, tool capabilities and run limits. Match models when comparing the agent methods. & Component and cause correctness, evidence quality, cost and repeated-run variation for each method and model. \\
-RQ4 & SLR benchmarks and evaluation findings & Fix all three methods before testing them on previously unseen faults designed independently at Norlys. & The same measures on the independent faults, and whether the ranking of the methods changes. \\
+RQ1 & Diagnostic and tracing studies & Preserve identifiers and distinguish inferred links. & Which layers can be linked and which records justify each link. \\[3pt]
+RQ2 & Security studies & Interpret a security decision in the context of the affected traffic. & How the diagnosis changes when decisions or a summary become available. \\[3pt]
+RQ3 & Diagnostic studies and benchmarks & Share the evidence and limits. Compare both agent methods with each model. & Correctness, support, false diagnoses, resource use and variation across runs. \\[3pt]
+RQ4 & Benchmark design and transfer & Keep the methods fixed when testing faults designed independently at Norlys. & Agreement with the engineer's key and changes in performance on new faults. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The gap motivates a controlled comparison on the Norlys path, with
-healthy controls and an additional test on independently designed
-faults. The review's coverage limits this conclusion. Of the 197
-reports sought for full-text assessment, 113 were assessed and 84 could
-not be retrieved. The abstracts indicate that 11 of the possibly
-eligible unretrieved reports included some form of evidence
-verification (Section~\ref{sec:slr:limitations}).
+\FloatBarrier
+I could not retrieve 84 of the 197 reports sought.
+Their titles and available abstracts suggested that 36 were likely to
+qualify, 31 were uncertain and 17 were unlikely to qualify. Eleven
+records in the first two groups mentioned evidence verification.
+The review may therefore underrepresent ways of checking the support
+for a diagnosis. These counts describe the reports I could assess. They cannot
+establish how common each practice is across the field.
 
 \section*{Summary}
 
-The review motivates keeping the basis of request-path links visible,
-interpreting security decisions in context and comparing diagnostic
-methods under shared conditions. Chapter~\ref{cha:requirements} turns
-these priorities into requirements for the Norlys investigation.
-Chapter~\ref{cha:methodology} uses the evaluation criteria in
-Table~\ref{tab:sota:evaluation} to test the methods.
+Three priorities follow for the Norlys investigation. First, the
+operator needs to see why records from different layers have been
+linked. Second, a security decision is useful only if it can be
+related to the affected traffic. Third, a comparison of diagnostic
+methods needs shared conditions and a way to recognise when the
+evidence is insufficient.
+
+Chapter~\ref{cha:requirements} translates these priorities into
+requirements. Chapter~\ref{cha:methodology} uses the criteria in
+Table~\ref{tab:sota:evaluation} to design the comparison, including
+healthy controls and a separate test on independently designed faults.

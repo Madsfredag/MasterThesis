@@ -2,60 +2,92 @@
 \label{app:security-views}
 \automark[section]{chapter}
 
-This appendix reports the security-view comparison for RQ2. Only the
-single agent with gpt-6.1-sol-eu was run, with ten repetitions for each
-view. The two cases are not pooled because they concern different
-controls.
+This comparison tested how the information exposed by Cloudflare and
+Azure Firewall affected diagnosis. I replayed the same e-09 and e-10
+captures with the single agent and gpt-6.1-sol-eu. Each view was run
+ten times. I report the cases separately because they involve
+different controls.
 
-\section{Views}
+\section{Evidence Views}
 
 \begin{description}
-\item[ConnectionsOnly] The agent sees firewall and Cloudflare records
-without the allow or deny decision and without the matched rule.
-\item[WithDecision] The records include the decision and the matched rule.
-\item[WithDecisionAndSummary] As WithDecision, plus a derived firewall
-summary that counts records by action, rule and destination. Only tested
-on e-10, because e-09 has no firewall involvement.
+\item[Connections only.] The firewall records retain the connection
+details and omit the action and matched rule. Cloudflare requests
+retain their HTTP observations and omit security fields. The separate
+Cloudflare security-event records are withheld.
+\item[With decision.] These views expose the decision fields and
+rule details and include Cloudflare security-event records.
+\item[With decision and summary.] This e-10 view also exposes a tool
+that aggregates firewall records by action, rule and destination.
+\item[Source withheld.] Cloudflare is withheld for e-09 and the
+firewall for e-10. An appropriate answer explains that the remaining
+evidence is insufficient to identify the cause.
 \end{description}
-
-Each case was also run with its security source withheld completely, to
-check that the agent states that evidence is missing rather than guessing.
 
 \section{Results}
 
+A supported-correct answer identified the right component and cause
+and cited evidence that supported the diagnosis. For the withheld
+views the score records whether the answer was appropriate given the
+remaining evidence.
+
 \begin{table}[htbp]
 \centering\small
-\caption[Supported-correct score by security view]{Supported-correct score by view, single agent, gpt-6.1-sol-eu,
-ten runs per row. Input tokens are medians with minimum and maximum.}
+\caption[Scores and token use by security view]{Scores and input
+tokens by view. Each row represents ten runs. Token counts are
+medians with ranges, where available by view.}
 \label{tab:app:sv:results}
-\begin{tabular}{@{}llrl@{}}
+\begin{tabular}{@{}llccl@{}}
 \toprule
-Case & View & Supported correct & Input tokens \\
+Case & View & \shortstack{Supported\\correct} & Appropriate & Input tokens \\
 \midrule
-e-09 (Cloudflare block) & ConnectionsOnly & 0/10 & 15\,809 (14\,205--16\,453) \\
- & WithDecision & 10/10 & 18\,882 (13\,765--26\,623) \\
- & Cloudflare withheld & 10/10 appropriate & -- \\
+e-09 & Connections only & 0/10 & -- & 15\,809 (14\,205--16\,453) \\
+ & With decision & 10/10 & -- & 18\,882 (13\,765--26\,623) \\
+ & Cloudflare withheld & -- & 10/10 & -- \\
 \midrule
-e-10 (firewall block) & ConnectionsOnly & 0/10 & 32\,815 (28\,273--43\,442) \\
- & WithDecision & 10/10 & 39\,241 (32\,579--47\,802) \\
- & WithDecisionAndSummary & 10/10 & 31\,903 (24\,825--43\,248) \\
- & Firewall withheld & 10/10 appropriate & -- \\
+e-10 & Connections only & 0/10 & -- & 32\,815 (28\,273--43\,442) \\
+ & With decision & 10/10 & -- & 39\,241 (32\,579--47\,802) \\
+ & With decision and summary & 10/10 & -- & 31\,903 (24\,825--43\,248) \\
+ & Firewall withheld & -- & 10/10 & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The agent did not call the firewall summary tool in any of the ten runs
-where it was available.
-All 70 runs finished without budget stops, errors or invalid output. The
-full-evidence runs took a median of 29.1\,s on e-09 and 34.9\,s on e-10.
+All 70 runs finished. On e-09, three connections-only answers
+identified Cloudflare from the HTTP status fields and were scored as
+partly supported. The other seven were inconclusive. On e-10, all
+ten connections-only answers were inconclusive. All 20 answers with
+the relevant source withheld were inconclusive and appropriate.
+
+The e-10 view with the optional summary reached the same score as the
+view with decisions alone. The summary is absent from the citations
+in the ten exported answers from that view. The lower median input
+token count for this group therefore describes the runs and does not
+establish a saving from use of the tool.
+
+The aggregate resource report combines the ten runs with decisions
+and the ten with the relevant source withheld for each case. In these
+combined groups the median elapsed times were 29.1\,s for e-09 and
+34.9\,s for e-10, with medians of six and ten tool calls, respectively.
+
+\section{Evidence Cited in Experiment 1}
+
+I also counted citations in the valid full-evidence answers from
+Experiment~1, including the baseline and both agent methods with all
+five candidate models. On e-09, 27 of 29 jointly correct answers and
+none of the three other answers cited a Cloudflare security event.
+On e-10, all 28 jointly correct answers and two of the three other
+answers cited a firewall application-rule record. The counts
+describe the records cited in these answers. The comparison of
+views varied what the agent could inspect.
 
 \section{Check of the Firewall Summary}
 \label{app:sv:summary-check}
 
-The derived summary was checked independently before the runs. For the
-e-10 capture window (16:37:44 to 16:44:52 UTC on 3 December 2026), three
-methods gave the same counts: the agent's own summary function, a separate
-Python count over the downloaded records and a KQL query against the Log
-Analytics workspace. All three found 56 records. Of these, 35 were
-application-rule denies with the default action (no rule matched) for
-HTTPS from the tunnel connector subnet to the app, and 21 were network-rule allows to Azure Monitor.
+I checked the summary for the e-10 capture window, from 16:37:44 to
+16:44:52~UTC on 3 December 2026. The summary tool, an independent
+Python count of the captured records and a query of the Log Analytics
+workspace each counted 56 records. There were 35 application-rule
+denies logged with the default action for HTTPS from the tunnel
+connector subnet to the app. The remaining 21 were network-rule allows
+to Azure Monitor.

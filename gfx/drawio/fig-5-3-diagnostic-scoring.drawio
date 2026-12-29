@@ -1,0 +1,43 @@
+<mxfile host="Electron" compressed="false">
+  <diagram id="fig-5-3-diagnostic-scoring" name="Scoring a fault diagnosis">
+    <mxGraphModel dx="780" dy="286" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="780" pageHeight="286" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="component" value="&lt;b&gt;Component&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:18px;color:#333333&quot;&gt;The answer names an&lt;br&gt;accepted component&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="2" width="208" height="88" />
+        </mxCell>
+        <mxCell id="cause" value="&lt;b&gt;Cause&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:18px;color:#333333&quot;&gt;The answer identifies&lt;br&gt;the injected condition&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="230" y="2" width="208" height="88" />
+        </mxCell>
+        <mxCell id="evidence" value="&lt;b&gt;Evidence&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:18px;color:#333333&quot;&gt;The cited records justify the&lt;br&gt;conclusion and its stated uncertainty&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="462" y="2" width="316" height="88" />
+        </mxCell>
+        <mxCell id="joint" value="&lt;b&gt;Jointly correct&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="126" width="436" height="48" />
+        </mxCell>
+        <mxCell id="support" value="&lt;b&gt;Supported&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="462" y="126" width="316" height="48" />
+        </mxCell>
+        <mxCell id="combined" value="&lt;b&gt;Supported-correct&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:18px;color:#333333&quot;&gt;The run scores 1 only if both conditions hold.&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EDF5EC;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=21;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="136" y="210" width="568" height="74" />
+        </mxCell>
+        <mxCell id="component-to-joint" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.23853211009174313;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="component" target="joint">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="cause-to-joint" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.7614678899082569;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cause" target="joint">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="evidence-to-support" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="evidence" target="support">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="joint-to-combined" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.14788732394366197;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="joint" target="combined">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="support-to-combined" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.852112676056338;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="support" target="combined">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

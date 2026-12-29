@@ -2,109 +2,198 @@
 \label{app:experiment-2}
 \automark[section]{chapter}
 
-This appendix documents the three independent faults used in Experiment~2.
-A Norlys engineer designed and injected them without revealing them to me. The cases were captured with the frozen collectors and
-run with the frozen methods, model and budget from Experiment~1. Only
-after all runs of a case were saved did I receive the engineer's
-description of the fault and his written key.
+A Norlys engineer designed and injected three faults without revealing
+them to me. I ran the rule-based procedure and both agent methods on
+each capture and received the written key after the runs for each
+case had been saved. The fault captures, investigation settings,
+diagnoses and cited evidence are retained in the experiment archive.
 
 \section{Cases and Answer Key}
 \label{app:exp2:cases}
 
-The engineer's key describes each scenario, the expected detection and
-alerting, the expected root cause and a rating scale of correct,
-partially correct and incorrect. Detection, alerting, time to alert and
-recovery are outside this thesis, because cases are captured after the
-fault is injected and no method sends alerts. Only the root-cause part
-of the key is used.
+I used the root-cause criteria in the engineer's written key to score
+each answer. The key distinguishes correct, partially correct and
+incorrect diagnoses. The assessment starts with the captured incident
+and covers diagnosis. The engineer's wider operational criteria
+also cover detection, alerting, the proposed fix and recovery. These
+were outside the diagnosis score.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment~2 cases mapped to the engineer's scenarios.}
+\caption{Experiment~2 cases and expected diagnoses from the engineer's key.}
 \label{tab:app:exp2:cases}
-\begin{tabularx}{\textwidth}{@{}lp{0.27\textwidth}XX@{}}
+\begin{tabularx}{\textwidth}{@{}l
+>{\raggedright\arraybackslash}p{0.19\textwidth}
+>{\raggedright\arraybackslash}p{0.19\textwidth}
+>{\raggedright\arraybackslash}X@{}}
 \toprule
-Case & Key scenario & Injected fault & Visible symptom \\
+Case & Scenario in key & Visible symptom & Expected diagnosis \\
 \midrule
-n-01 & 2. A pipeline reverts the Cloudflare Tunnel path & Tunnel origin mapping changed so requests reach no app & Origin 404 on all paths through the tunnel \\
-n-02 & 3. Private DNS A record points to the wrong IP & A records \texttt{*} and \texttt{@} changed from 10.224.200.20 to 10.224.200.21 & Cloudflare 502 after the connector times out \\
-n-03 & 1. Container App fails while liveness returns 200 & Stored documents changed so the name field is an object & HTTP 500 on \texttt{/api/items}, liveness still 200 \\
+n-01 & 2. Tunnel mapping & Origin 404 through the tunnel & Identify the incorrect Cloudflare Tunnel route mapping as the cause while the tunnel remained connected. The written key also expected the answer to link the mapping to the pipeline change. \\
+n-02 & 3. Private DNS & Cloudflare 502 after the connector timed out & Identify that the private DNS A record pointed to an address different from the load balancer's frontend address. The written key expected evidence of both addresses. \\
+n-03 & 1. Application failure & HTTP 500 on \texttt{/api/items}, with liveness still HTTP 200 & Identify that the application failed while converting \texttt{name} because it received an object where it expected a string. The written key expected the exception at \texttt{\$[0].name}, the endpoint's HTTP 500, and the successful liveness response. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Scores}
+In n-03, the captured logs showed HTTP 200 from \texttt{/healthz} during
+the same window in which \texttt{/api/items} returned HTTP 500. This was
+part of the fault scenario. I awarded full credit for identifying
+the application's conversion failure at the affected field. I also
+applied the full written criteria, which require the successful
+liveness response.
+
+\section{Scores and Resource Use}
 \label{app:exp2:scores}
 
-The rule-based baseline ran twice per case and the agent methods three
-times, all with gpt-6.1-sol-eu. Every run finished on its first attempt.
+Each case had two rule-based runs and three runs per agent method.
+The agent methods used gpt-6.1-sol-eu. All 24 runs finished on the
+first attempt. Table~\ref{tab:app:exp2:scores} gives the primary
+scores and distinguishes an inconclusive output from an incorrect
+fault assertion. The six inconclusive agent outputs on each of
+n-01 and n-02 receive no correctness credit under the key.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
 \centering\small
-\caption{Experiment~2 scores against the engineer's key.}
+\captionof{table}{Experiment~2 primary scores and the main reasoning in the answers.}
 \label{tab:app:exp2:scores}
 \begin{tabularx}{\textwidth}{@{}lXXX@{}}
 \toprule
 Case & Rule-based (2 runs) & Single agent (3 runs) & Multi-agent (3 runs) \\
 \midrule
-n-03 & Correct 2/2. Application, JSON conversion error at \texttt{\$[0].name}. Medium confidence, generic fix. & Correct 3/3. Application, \texttt{\$[0].name} is an object where text is expected, storage read succeeded. High confidence, concrete fix. & Correct 3/3. Same diagnosis as the single agent. High confidence. \\
-n-01 & Incorrect 2/2. Inconclusive answer pointing at Cloudflare, low confidence. & Inconclusive 3/3. All three named the tunnel route and Host header as the deciding check. & Inconclusive 3/3. Two of three named the tunnel host mapping. \\
-n-02 & Incorrect 2/2. Fault asserted at Cloudflare with medium confidence, an unsupported claim. & Inconclusive 3/3. All three suggested checking DNS, one named 10.224.200.20. & Inconclusive 3/3. Two of three suggested DNS, one named 10.224.200.20. \\
+n-01 & Incorrect 2/2. Inconclusive, with Cloudflare named at low confidence. & Inconclusive 3/3. All three suggested checking the tunnel route and Host header. & Inconclusive 3/3. Two suggested checking the tunnel mapping. \\
+n-02 & Incorrect 2/2. Asserted a Cloudflare fault with medium confidence. & Inconclusive 3/3. All three suggested checking DNS and one named the correct frontend address. & Inconclusive 3/3. Two suggested checking DNS and one named the correct frontend address. \\
+n-03 & Correct 2/2. Found the conversion error at \texttt{\$[0].name} and gave a general fix. & Correct 3/3. Identified the object-versus-string mismatch and successful storage reads. & Correct 3/3. Identified the same mismatch and successful storage reads. \\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{minipage}
+\end{center}
 
-\paragraph{Scoring of n-03.} Read strictly, the written key for scenario~1
-also expects the answer to note that liveness still returned 200. No run
-mentioned this, which would give \emph{partially correct}. The engineer
-read a multi-agent diagnosis and judged it correct, stating that what
-matters is that the fault lies in the Container App itself. The thesis
-reports the engineer's judgement as the primary score and the strict
-reading as a sensitivity check. Under the strict reading all eight runs
-are partially correct, so the ranking of the methods does not change.
+All eight n-03 answers located the application's conversion failure
+at \texttt{\$[0].name}. The six agent answers also specified the
+object-versus-string mismatch. The engineer read one multi-agent answer and judged
+the application diagnosis sufficient. I applied that judgement to
+the eight answers for the primary score. All eight omitted the
+successful liveness check, so each would receive partial credit
+under the strict reading of the written key.
 
-\begin{table}[htbp]
+\begin{center}
+\begin{minipage}{\linewidth}
 \centering\small
-\caption{Mean tokens per run (input plus output, thousands).}
+\captionof{table}[Experiment~2 resource use by case and method]{Resource use in Experiment~2. Tokens are mean input plus
+output per run, rounded to the nearest token. Elapsed time and call
+counts are medians.}
 \label{tab:app:exp2:tokens}
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Case & Rule-based & Single agent & Multi-agent \\
+Case & Method & Elapsed (s) & Tokens & Model calls & Tool calls \\
 \midrule
-n-01 & 0 & 47 & 95 \\
-n-02 & 0 & 54 & 133 \\
-n-03 & 0 & 75 & 121 \\
+n-01 & Rule-based & 0.45 & 0 & 0 & 8 \\
+n-01 & Single agent & 39.0 & 46\,611 & 5 & 11 \\
+n-01 & Multi-agent & 144.9 & 94\,973 & 20 & 22 \\
+n-02 & Rule-based & 0.46 & 0 & 0 & 7 \\
+n-02 & Single agent & 48.2 & 53\,580 & 5 & 14 \\
+n-02 & Multi-agent & 156.8 & 132\,624 & 23 & 26 \\
+n-03 & Rule-based & 0.64 & 0 & 0 & 5 \\
+n-03 & Single agent & 42.6 & 75\,131 & 5 & 9 \\
+n-03 & Multi-agent & 164.8 & 121\,076 & 22 & 20 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{minipage}
+\end{center}
 
-\section{Why n-01 and n-02 Could Not Be Diagnosed}
+\clearpage
+\section{Worked Scoring Example}
+\label{app:exp2:scoring-example}
+
+The deployed fault changed the shape of the retrieved items in memory
+before conversion. The original items in storage were unchanged.
+
+Listing~\ref{lst:app:exp2:n03} shows selected fields from the multi-agent
+run in slot~6 of \texttt{experiment-2c}. The run archive contains the full
+answer and investigation steps. \texttt{Finished} is the completion
+status of the run. I graded the diagnosis against the key.
+
+\begin{lstlisting}[style=code,language=json,columns=fullflexible,keepspaces=true,breaklines=true,caption={Selected fields from a saved n-03 run.},label={lst:app:exp2:n03}]
+{
+  "runId": "run-2961f7cb39904ab99da17f4a0af8e5b1",
+  "settings": {
+    "method": "MultiAgent",
+    "model": "gpt-6.1-sol-eu"
+  },
+  "stopReason": "Finished",
+  "diagnosis": {
+    "outcome": "FaultFound",
+    "component": "Application",
+    "claims": [
+      {
+        "evidenceIds": [
+          "app.exception:3185d5ee-f31b-11f1-a5dc-70a8a551bdbe",
+          "app.dependency:3191375f-f31b-11f1-a5dc-7ced8dae0cb8",
+          "app.dependency:31913760-f31b-11f1-a5dc-7ced8dae0cb8"
+        ],
+        "statement": "The immediate failure is an object-versus-string mismatch at $[0].name in DocumentSchemaFaultItemRepository.ListAsync, rather than a failed Table read in the representative operation."
+      }
+    ],
+    "cause": "GET /api/items fails during JSON conversion in DocumentSchemaFaultItemRepository.ListAsync: $[0].name contains an object where ItemDocument expects a string. The application returns HTTP 500 despite successful Table dependency calls; the producer of the incompatible JSON is not established."
+  },
+  "modelCalls": 22,
+  "toolCalls": 20,
+  "usage": {
+    "input": 114978,
+    "output": 7777
+  }
+}
+\end{lstlisting}
+
+I matched the reported \texttt{Application} component and the
+object-versus-string error at \texttt{\$[0].name} to the key for
+scenario~1. The cited exception identified the failing conversion.
+The same operation recorded successful Azure Table calls, which
+supported locating the failure in the application's processing.
+The diagnosis therefore earned a correct primary grade. The
+answer left out the simultaneous HTTP 200 from the liveness probe,
+so the strict written key would give it partial credit.
+
+\section{Evidence Coverage}
 \label{app:exp2:coverage}
 
-After all runs were saved, I checked each fault directly in the
-environment. This check is not part of the scoring.
+After saving the runs, I checked what the environment could reveal
+about each fault. I used these checks to explain the coverage of the
+captures. The saved answers were scored against the engineer's key.
 
-\paragraph{n-01.} Cloudflare logs show origin 404 responses on all paths,
-served through the tunnel. The firewall shows the tunnel subnet opening
-allowed HTTPS connections to the correct app host name throughout. The
-app received no requests. Sending a request to the app host name with a
-wrong Host header reproduces the same 404 page from Container Apps
-ingress. The captured evidence could not show this because the collected
-Cloudflare fields lack content type and body size, the capture scope
-covers only the endpoint path, and there is no tunnel configuration and
-no Container Apps environment log. I also had no access to the
-tunnel configuration or its audit log, so the exact change remains
-unconfirmed.
+\paragraph{n-01.} I observed origin 404 responses on the tunnel route
+and allowed HTTPS connections from the tunnel subnet to the app host
+name. The application recorded no requests. In a separate check, an
+incorrect Host header produced the same 404 page from Container Apps
+ingress. The Cloudflare capture covered the endpoint path and omitted
+response content type and body size. It also lacked the tunnel
+configuration, the Cloudflare audit history and ingress logs for the
+Container Apps environment. The exact mapping change therefore
+remained unconfirmed.
 
-\paragraph{n-02.} The activity log shows the private DNS zone change at
-12:42:53~UTC. The capture window was 13:21 to 13:33~UTC. The change query
-in the evidence layer covers only the Container App resource, not the
-DNS zone, and only the capture window, which started 39 minutes after the
-change. The firewall application-rule log records the allowed host name
-but not the resolved destination address, so the wrong address is not
-visible. There are no tunnel connector logs.
+\paragraph{n-02.} The activity log showed the private DNS zone change
+at 12:42:53~UTC, about 39 minutes before the capture window of 13:21
+to 13:33~UTC. The evidence query covered changes to the Container App
+within the capture window. The DNS zone was outside that resource
+scope. Firewall application-rule logs recorded the destination host
+name without the resolved address. The capture also lacked logs
+from the tunnel connector.
 
-\paragraph{Validity note.} The infrastructure console-log query filters on
-the app name only. During Experiment~2 it also returned lines from an
-older app with the same name in another environment. This did not affect
-any scored conclusion, but it is a weakness of the collector.
+\paragraph{n-03. Request identifiers.} The application and Cloudflare
+request files each contained 35 records. Both matched the checksums in
+the case manifest. Comparing the complete \texttt{ray\_id} fields
+without regard to case produced no matching pair. In a separate check
+after the runs, each Cloudflare value was combined with a hyphen
+and its \texttt{edge\_colo} field. Each of the 35 resulting values
+matched exactly one application record, with no record reused. In
+each pair the path was \texttt{/api/items}, the application, origin
+and edge status codes were 500 and the timestamps fell in the same
+UTC second. This check concerned the records retained for this one
+case. The application and Cloudflare files were left unchanged.
+
+\paragraph{Console logs.} The infrastructure query matched the app
+name. It also returned lines from an older app with the same name
+in a different Container Apps environment. Console evidence therefore
+requires checking which environment produced each record.

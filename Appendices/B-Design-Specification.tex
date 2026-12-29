@@ -2,20 +2,18 @@
 \label{app:design}
 \automark[section]{chapter}
 
-This appendix describes the design of the investigation system in
-enough detail to reimplement it. Chapter~\ref{cha:design} explains the
-choices; this appendix gives the parts, rules and limits that implement
-them. All values are those of the frozen versions used in the
-experiments (Section~\ref{app:design:versions}). The last sections hold
-the record formats and trace each requirement to the design and to the
-evidence that it was met.
+This appendix records the evidence formats, diagnostic rules and run
+settings needed to reproduce an investigation. It also documents how
+each requirement was verified. The version records identify the
+configuration used for each experiment
+(Section~\ref{app:design:versions}).
 
 \section{Evidence Access}
 \label{app:design:evidence}
 
-Every method reads evidence through the same gateway
-(Figure~\ref{fig:design:gateway}). Evidence comes from four sources, each
-with a fixed set of kinds (Table~\ref{tab:design:kinds}). Application and
+Every method reads evidence through a gateway that enforces the
+investigation scope and records which evidence it returns. Four sources
+provide the evidence kinds listed in Table~\ref{tab:design:kinds}. Application and
 infrastructure evidence is read from Application Insights, the Container
 Apps logs, Azure Monitor metrics, the Activity Log and the Azure
 Resource Manager. Firewall and Cloudflare evidence is read from the same
@@ -29,7 +27,7 @@ omits client addresses and user agents.
 \caption[The 14 evidence kinds]{The 14 evidence kinds. ``State'' kinds describe the system when the
 evidence was collected and are not filtered by time.}
 \label{tab:design:kinds}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
 \toprule
 Source & Kind & Content & Correlation key \\
 \midrule
@@ -114,7 +112,7 @@ instructions. No tool can change the investigated system.
 \centering\small
 \caption[Tools available to the agents]{Tools available to the agents. All parameters follow a strict JSON schema.}
 \label{tab:design:tools}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
 \toprule
 Tool & Parameters & Who may call it & Cost \\
 \midrule
@@ -128,6 +126,7 @@ Tool & Parameters & Who may call it & Cost \\
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \section{Correlation and Security Views}
 \label{app:design:correlation}
 
@@ -138,7 +137,10 @@ ledger and looks for related records at each hop
 that a link supported by an identifier can be told apart from one
 inferred from time alone. The Ray ID reaches the application through a
 small middleware that copies the Cloudflare request header into the
-request telemetry.
+request telemetry. Table~\ref{tab:design:views} lists the records
+available under each security condition. Withholding a source removes
+its records entirely. The other views change which fields and tools
+are available.
 
 \begin{table}[htbp]
 \centering\small
@@ -157,12 +159,13 @@ Application & Logs, exceptions and dependency calls with the same operation iden
 \end{table}
 \begin{table}[htbp]
 \centering\small
-\caption{Security views. The view is fixed for a run and recorded in its settings.}
+\caption[Security views and visible records]{Security views. The view is fixed for a run and recorded in its settings.}
 \label{tab:design:views}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 View & What the methods can see \\
 \midrule
+Source withheld & The relevant source is unavailable. This condition removes a whole source before applying the ordinary evidence view. \\
 \texttt{ConnectionsOnly} & Firewall connections and Cloudflare requests without action, policy and rule fields. The Cloudflare security events are hidden, and the briefing explains which fields are missing. \\
 \texttt{WithDecision} & All fields. Default for the main experiments. \\
 \texttt{WithDecisionAndSummary} & All fields and the \texttt{summarise\_firewall} tool, which counts records, denials by reason and destination, allowed records by rule and denials per time bucket. \\
@@ -170,6 +173,7 @@ View & What the methods can see \\
 \end{tabularx}
 \end{table}
 
+\FloatBarrier
 \section{Rule-Based Procedure}
 \label{app:design:procedure}
 
@@ -245,7 +249,7 @@ Check & Question \\
 \centering\footnotesize
 \caption[The 22 conclusions of the rule-based procedure]{The 22 conclusions of the rule-based procedure with outcome, component and fixed confidence.}
 \label{tab:design:conclusions}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.1\textwidth}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}@{}}
 \toprule
 Conclusion & Outcome & Component & Confidence \\
 \midrule
@@ -301,15 +305,16 @@ Evidence items cited per claim & at most 10 \\
 \paragraph{Single agent.}
 The single agent receives a system prompt and a briefing with the
 symptom, the window, the endpoint, the connected sources and kinds, and
-any notes on the security view. It may use all evidence tools. Each
-model call may produce at most 6000 output tokens. The loop
-(Figure~\ref{fig:design:single}) has no fixed number of rounds. After
+any notes on the security view. It may use the evidence tools
+enabled for the run. Each model call may produce up to 6,000 output
+tokens, subject to the remaining allowance. After
 each round the agent is told how many calls are left, and it is warned
 that it has its last chance when at most one call is left, when 80\,\%
 of the input budget is used, or when less than one call's worth of
-output tokens remains. At most three diagnoses may fail validation. If
-the run ends without an accepted diagnosis, the last submitted diagnosis
-is kept with its problems.
+output tokens remains. The loop allows up to three invalid submissions.
+At that limit it returns the last diagnosis it could parse, if one is
+available. A budget stop can interrupt the loop before it returns a
+diagnosis.
 
 \paragraph{Multi-agent.}
 The orchestrator receives the same briefing but cannot fetch evidence. It
@@ -317,7 +322,7 @@ can ask a specialist, trace a request whose identifier it has seen and
 submit the diagnosis. There is one specialist per connected source. A
 specialist is created at the first question to its source and keeps its
 conversation for later questions. Its briefing and tools cover only its
-own source; the firewall specialist also receives the summary tool under
+own source. The firewall specialist also receives the summary tool under
 the summary view. A specialist runs the same loop as the single agent,
 with at most six model calls per question, and answers with
 \texttt{submit\_finding}. A finding is rejected if it cites an
@@ -336,10 +341,10 @@ calls per question and the reserved calls.
 \section{Diagnosis and Validation}
 \label{app:design:diagnosis}
 
-All methods produce the same diagnosis record
-(Figure~\ref{fig:design:diagnosis}): an outcome (fault found, no fault
-found, inconclusive), the component (Cloudflare, firewall, container
-platform, application, dependency or unknown), the cause and an optional
+The diagnosis record identifies the outcome as fault found, no fault
+found or inconclusive. It also records the component (Cloudflare,
+firewall, container platform, application, dependency or unknown),
+the cause and an optional
 configuration item, the request path as hops with a status (passed,
 failed, not observed) and evidence, claims with evidence identifiers,
 alternative causes with the check that would decide between them,
@@ -402,8 +407,8 @@ Investigation time limit & 15 min & 20 min & 10 min \\
 Stop reason & Cause and effect \\
 \midrule
 \texttt{Finished} & A valid diagnosis was submitted. \\
-\texttt{InvalidDiagnosis} & The diagnosis failed validation three times. The diagnosis and its problems are kept but not counted as valid. \\
-\texttt{BudgetExhausted} & A tool, model-call, token or time limit was reached. A diagnosis submitted earlier is kept. \\
+\texttt{InvalidDiagnosis} & The run ended with an invalid diagnosis. The returned diagnosis and its validation problems are recorded. \\
+\texttt{BudgetExhausted} & A tool, model-call, token or time limit was reached. A stop during investigation can leave the diagnosis field empty. \\
 \texttt{ModelError} & The model service failed, for example after the retries were used up. \\
 \bottomrule
 \end{tabularx}
@@ -415,8 +420,9 @@ automatic upgrade. The runner calls the deployments with an Entra ID
 token from the Azure CLI sign-in. A catalogue refuses any deployment
 that is not marked as EU Data Zone when real evidence is used. The
 Responses API is called with stored output disabled. The Chat
-Completions client retries up to four times on throttling, server
-errors and dropped connections; both clients use a five-minute timeout.
+Completions client uses a five-minute HTTP timeout and makes at most four
+attempts on transient failures. The retries consume elapsed time
+within the same model call.
 No temperature or seed is set, and the GPT models use low reasoning
 effort. The model receives the briefing, the conversation and the
 evidence pages after field hiding and text shortening. Configuration is
@@ -433,10 +439,10 @@ configuration from a healthy one. The case lifecycle is: save the
 definition, check the healthy state, inject the fault, wait until the
 state check confirms it, send the workload, wait until the evidence has
 arrived, check that the fault is still in place, capture the evidence,
-reset the fault and check the reset. Configuration faults are injected
-through a pipeline that only accepts settings on an allow-list; the
-Cloudflare and firewall faults were injected by hand. The cases are
-listed in Section~\ref{app:exp1:cases} and Section~\ref{app:exp2:cases}.
+reset the fault and check the reset. The settings workflow applies
+allow-listed application changes. The two security cases were prepared
+separately from that workflow. Appendices~\ref{app:experiment-1}
+and~\ref{app:experiment-2} list the evaluated cases and their symptoms.
 
 \begin{table}[htbp]
 \centering\small
@@ -467,9 +473,10 @@ prompts and the tools, and the runner refuses to continue if any of
 them later differs. Experiment~2 plans are also checked against the plan
 they were selected from, so that the model, budget, view and symptom
 cannot change. Answers are exported with random labels that hide the
-method and model, and the key is stored separately. The score sheet has
-one row per answer with the fields used in
-Section~\ref{sec:methodology:measures}.
+method and model, and the key is stored separately. The score sheet
+records component correctness, cause correctness and evidence support.
+Reduced-evidence runs also receive an assessment of whether the answer
+was appropriate given the evidence available.
 
 \section{Versions}
 \label{app:design:versions}
@@ -481,8 +488,8 @@ the tool dispatcher and the validator did not change after
 1 December 2026, the day Experiment~1 was planned. Later changes touched
 the evidence sources, the tracer and the security views, which were
 needed to read the firewall decisions for case e-10.
-Chapter~\ref{cha:implementation} relates the code versions to the
-experiments.
+The corresponding repository revisions are listed in
+Table~\ref{tab:code:versions}.
 
 
 \FloatBarrier
@@ -501,11 +508,11 @@ security evidence that the gateway exposes.
 \toprule
 Record & Essential content \\
 \midrule
-Investigation & Identifier, endpoint, interval, reported symptom, expected behaviour, strategy, evidence mode and limits. \\
+Investigation & Identifier, endpoint path, time window, symptom and creation time. \\
 \addlinespace
-Evidence item & Identifier, source, resource, event time, available correlation fields, typed observations and provenance. \\
+Evidence item & Identifier, source, kind, event time when present, and named fields such as correlation identifiers. \\
 \addlinespace
-Query result & Status, applied scope, evidence references, coverage, truncation, continuation information and retrieval time. \\
+Query result & Source, kind, status, records, truncation flag, retrieval time and any explanatory note. \\
 \addlinespace
 Path link & Related items or components, matching basis, supporting references and ambiguity or missing information. \\
 \addlinespace
@@ -518,8 +525,7 @@ Run record & Configuration versions, tool and model calls, usage, final result a
 
 \begin{table}[htbp]
 \centering\small
-\caption[Security evidence exposed by the gateway]{Security evidence exposed by the gateway. Missing coverage is
-reported separately from a measured zero.}
+\caption[Security evidence and counts]{Security evidence and counts. Query status identifies incomplete coverage.}
 \label{tab:design:features}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -529,40 +535,11 @@ Decision context & Recorded action, rule identifier, policy context and intended
 \addlinespace
 Denied-record count & Number of matching deny records, grouped by firewall, target and rule where available. It is not a count of failed HTTP requests. \\
 \addlinespace
-Denied-record fraction & Deny records divided by matching records with a known allow or deny action, within the same group. An empty denominator gives no value. \\
+Denied-record fraction & The firewall summary divides the number of deny records by all matching firewall records. It returns zero for an empty set. Query status determines whether coverage was complete. \\
 \addlinespace
-Edge outcome counts & Cloudflare request records grouped by recorded action or response status for the selected hostname and interval. Sampling and absent fields remain visible. \\
+Edge outcomes & Cloudflare request and security-event records provide the action and response status for the selected scope. The analysis can count outcomes from those records. \\
 \addlinespace
 Temporal distribution & Counts in fixed-duration intervals, preserving the source and unit. These indicate when observations concentrate, without establishing causation. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\FloatBarrier
-\section{Requirement Traceability}
-\label{app:design:trace}
-
-Table~\ref{tab:app:design:trace} links each requirement to the design
-element that meets it and to the place where it was checked.
-
-\begin{table}[htbp]
-\centering\small
-\caption{Requirements, design elements and where they were checked.}
-\label{tab:app:design:trace}
-\begin{tabularx}{\textwidth}{@{}lp{0.2\textwidth}XX@{}}
-\toprule
-ID & Requirement & Design element & Checked in \\
-\midrule
-F1 & Scoped retrieval & Bounded typed tools, explicit query outcomes, \texttt{no\_matches} receipts & Pilots 1--3, Appendix~\ref{app:pilots} \\
-F2 & Traceable correlation & Shared correlation outside the model, classified path links & Descriptive review of request-path links in Experiment~1 \\
-F3 & Security evidence & Decision fields, firewall summary, view projection at the evidence boundary & Security-view comparison, Appendix~\ref{app:security-views} \\
-F4 & Checkable diagnosis & Diagnosis record with claim-to-evidence links, validator & Supported-correct scoring, Experiments 1 and 2 \\
-F5 & Development and evaluation cases & Separate development, Experiment~1 and Norlys-designed Experiment~2 cases, frozen versions & Appendices~\ref{app:experiment-1} and~\ref{app:experiment-2} \\
-N1 & Isolation and least privilege & Read-only tools, no mutation tools, separate fault injection & Implementation, Chapter~\ref{cha:implementation} \\
-N2 & Data protection & EU Data Zone deployment, field policy, no masking by Norlys decision & Model eligibility, Appendix~\ref{app:pilots} \\
-N3 & Auditability & Run records with versions, evidence and calls & All scored runs \\
-N4 & Limits and accounting & Shared budget, usage per run including retries & Pilot budget rule, resource results \\
-N5 & Model access and capability & Responses and Chat Completions adapters, fixed model version & Pilots 1--3 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -571,9 +548,12 @@ N5 & Model access and capability & Responses and Chat Completions adapters, fixe
 \section{Requirements and Acceptance Evidence}
 \label{app:design:acceptance}
 
-Table~\ref{tab:requirements:traceability} gives the source, research
-question, acceptance criterion and verification method for each
-requirement in Chapter~\ref{cha:requirements}.
+Table~\ref{tab:requirements:traceability} links each requirement to an
+acceptance criterion and the evidence used to check it. AC numbers refer
+to the Norlys specification in Appendix~\ref{app:norlys-operations}.
+The four research questions cover path correlation (RQ1), security
+evidence (RQ2), the diagnostic comparison (RQ3) and independently
+designed cases (RQ4).
 
 \begin{landscape}
 \begingroup
@@ -597,25 +577,25 @@ ID & Requirement & Source/rationale & Relevant RQ & Acceptance criterion & Verif
 \endfoot
 \bottomrule
 \endlastfoot
-F1 & Scoped retrieval & Norlys AC-3, AC-4. Source coverage and bounded access. & RQ1 & Four connectors retrieve scoped evidence and distinguish no matches, missing coverage and failures. & Inspect query scope and outcomes in the case captures. \\
+F1 & Scoped retrieval & Norlys AC-3 and AC-4. Bounded source access. & RQ1 & Four connectors retrieve scoped evidence and report no matches, missing coverage and failures. & Inspect query scope and statuses in case captures. \\
 \addlinespace
-F2 & Traceable correlation & Section~\ref{sec:state-of-the-art:correlation}. Different link strengths. & RQ1, RQ3 & Each link retains its records and matching basis. Ambiguous and missing links remain visible. & Compare known links, competing requests and gaps with case records. \\
+F2 & Traceable correlation & Observations have different strengths of linkage. & RQ1, RQ3 & The shared tracer records whether a link follows from an identifier, an inference, multiple candidates or missing evidence. & Inspect the request-path links and the records they cite. \\
 \addlinespace
-F3 & Security evidence & Section~\ref{sec:state-of-the-art:security}, Norlys AC-3. Decisions need context. & RQ2 & Fields and gaps are explicit. Features have traceable inputs, units, filters and time windows. & Inspect events, recalculate features and assess their diagnostic relevance. \\
+F3 & Security evidence & Norlys AC-3. Actions need the scope and rule that produced them. & RQ2 & Records expose available decision fields and their gaps. Summary counts retain their interval and underlying records. & Compare evidence views and check the firewall counts in Appendix~\ref{app:security-views}. \\
 \addlinespace
-F4 & Checkable diagnosis & Norlys AC-4, Section~\ref{sec:state-of-the-art:evaluation}. Correctness and evidence support. & RQ3 & Output separates component, cause, evidence and uncertainty, including healthy and inconclusive outcomes. & Validate outputs and score each outcome against independent references. \\
+F4 & Checkable diagnosis & Norlys AC-4. A correct cause requires supporting evidence. & RQ3 & The validator checks required fields and evidence references. Outcomes include diagnosed faults, healthy cases and insufficient evidence. & Score the component, cause and evidence using the case criteria in Appendices~\ref{app:experiment-1} and~\ref{app:experiment-2}. \\
 \addlinespace
-F5 & Development and evaluation cases & Norlys AC-7, Section~\ref{sec:state-of-the-art:evaluation}. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are frozen before the independent faults, which are withheld from me. Reference answers are excluded from method inputs. & Inspect case access, versions and reference records. Check reset, healthy and reduced-evidence cases (Experiment~1 only). \\
+F5 & Case separation & Norlys AC-7. Independent assessment. & RQ1--4 & Development and evaluation cases are separate. Methods are versioned, and reference answers are outside their inputs. & Inspect case definitions, run versions and criteria for the independent cases. \\
 \addlinespace
-N1 & Isolation and least privilege & Norlys AC-1, AC-3. Separate observation and change boundaries. & RQ1--4 & Investigation is read-only. Fault injection stays within the change boundary. & Review scopes and the temporary rules. \\
+N1 & Isolation and least privilege & Norlys AC-1 and AC-3. Separate observation and change permissions. & RQ1--4 & Investigation tools query evidence. Authorised workflows or changes handle fault setup and reset. & Review tool permissions and the scope of the authorised changes. \\
 \addlinespace
-N2 & Data protection & Parent specification. Minimal disclosure and controlled retention. & RQ1--4 & Inputs and retained records comply with field, location, access and retention rules. & Inspect queries, model inputs, deployment settings and stored records against policy. \\
+N2 & Data protection & Norlys platform specification. EU processing and limited disclosure. & RQ1--4 & The runner checks the model deployment type and selects fields for capture and analysis. Access and retention follow Norlys policy. & Inspect deployment settings, query fields and stored records. \\
 \addlinespace
-N3 & Auditability & Norlys AC-1 and AC-2. Section~\ref{sec:state-of-the-art:evaluation}. Inspectable run records. & RQ1--4 & Records identify versions, evidence and the final result. & Trace diagnoses to observations. \\
+N3 & Auditability & Norlys AC-1 and AC-2. Inspectable run records. & RQ1--4 & Case manifests and run records preserve scope, versions, evidence references and outcomes. & Trace diagnoses to the retained observations. \\
 \addlinespace
-N4 & Limits and accounting & Sections~\ref{sec:state-of-the-art:agents} and~\ref{sec:state-of-the-art:evaluation}, Norlys AC-2. Comparable resources. & RQ3 & Limits and usage cover all agents, retries and failures. Comparison conditions are recorded. & Compare recorded stop reasons and usage with the plan limits. \\
+N4 & Limits and accounting & Norlys AC-2. Comparable conditions and resources. & RQ3 & A shared budget records agent-level calls, reported usage and elapsed time. The time limit includes client retries. & Compare the plan limits with run outcomes and resource records. \\
 \addlinespace
-N5 & Model access and capability & Norlys AC-2, landing-zone constraint, F1 and F4. & RQ1, RQ3 & Deployment is in the designated landing zone. Tool and output formats are checked and versions recorded. & Inspect deployment settings and the outcomes of the pilot runs. \\
+N5 & Model access and capability & Norlys AC-2. Tool use and structured outputs. & RQ1, RQ3 & Candidate deployments meet the processing and version criteria and can complete investigations using the available tool schema. & Inspect the deployment settings and pilot results in Appendix~\ref{app:pilots}. \\
 \end{longtable}
 \endgroup
 \end{landscape}

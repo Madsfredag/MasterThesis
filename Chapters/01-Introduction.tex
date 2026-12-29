@@ -43,12 +43,11 @@ into a diagnosis supported by evidence. They do not show that an LLM agent,
 or a group of agents, diagnoses such failures better than a fixed procedure
 that inspects the same evidence.
 
-The aim is therefore to design, implement and compare three diagnostic
-approaches in a proof of concept using real operational telemetry: a
-rule-based procedure, a single LLM agent and a multi-agent LLM system. The
-work examines how telemetry can be connected, which data is relevant to
-security-related diagnosis, and how well each approach identifies the cause
-of controlled failures.
+I built a proof of concept (PoC) to compare a rule-based procedure,
+a single LLM agent and a multi-agent system on real telemetry from
+controlled failures. The comparison asks which observations can be
+linked along the request path, what they reveal about security
+decisions and how well the three methods explain a failure.
 
 \section{Problem Statement and Research Questions}
 \label{sec:introduction:research-questions}
@@ -94,19 +93,13 @@ have performed on the independently designed faults.
 \section{Scope and Delimitations}
 \label{sec:introduction:scope}
 
-Norlys' wider \emph{Centralized Observability Platform Story} specifies a
-platform for telemetry ingestion, normalisation, protection of sensitive data,
-analysis and remediation. It explicitly states:
-\enquote{This is a large cross-cutting story and should be decomposed into
-smaller tasks and delivery milestones.}
-(Appendix~\ref{app:norlys-platform}, Description).
-The thesis addresses the diagnostic part of the focused \emph{Operations
-with AI Agents} proof of concept within this wider initiative. Its scope
-covers investigation across the four specified telemetry sources within a
-designated test path. Platform-wide ingestion, normalisation, data
-obfuscation and retention remain responsibilities of the parent initiative
-(Appendix~\ref{app:norlys-operations}, Scope). Remediation of the diagnosed
-faults is outside the scope of the thesis, as agreed with Norlys.
+Norlys' \emph{Centralized Observability Platform Story} assigns
+telemetry ingestion, normalisation, data protection and retention to
+the wider platform. The \emph{Operations with AI Agents} specification
+describes how an investigator could use that telemetry to diagnose a
+failure and propose a fix. I agreed with Norlys to evaluate diagnosis
+on one test path. Remediation is outside the thesis scope. The original
+specifications appear in Appendix~\ref{app:norlys-specifications}.
 
 The experimental subject is a non-production application in a designated
 development landing zone. Its Cloudflare-to-Azure path uses
@@ -115,15 +108,15 @@ The non-production boundary therefore concerns the test application and
 resources authorised for experimentation, rather than every component on
 the path. Relevant production telemetry can support read-only investigation,
 while fault injection remains confined to authorised test resources.
-Norlys authorised two temporary changes to shared security controls,
-both scoped to the test traffic. A Cloudflare WAF rule blocked the test
-endpoint in e-09. In e-10, the hub Azure Firewall denied the connector's
-traffic to the test application while the applicable allow rule was
-absent. The authorised configuration was restored after each capture.
+Norlys authorised both security cases on the shared path. A temporary
+Cloudflare web application firewall (WAF) rule blocked the test endpoint in e-09. In e-10, the hub
+Azure Firewall denied the connector's traffic to the test application
+because the applicable allow rule was absent. Access to the test
+endpoint was restored after each capture.
 Section~\ref{sec:methodology:cases} describes both cases.
 
 The evaluation compares LLM-based diagnosis with a rule-based procedure.
-Developing and benchmarking a separate conventional ML diagnosis model is
+Developing and benchmarking a separate conventional machine learning model for diagnosis is
 outside the scope. Section~\ref{sec:state-of-the-art:ml-llm} explains this choice.
 
 The security-related investigation concerns misconfigured controls that
@@ -136,70 +129,49 @@ to the available data, the selected environment and the cases examined.
 \section{Main Contributions}
 \label{sec:introduction:contributions}
 
-The thesis makes the following contributions. Each is limited to the
-path, cases and model examined.
+The thesis makes five contributions.
 
 \begin{enumerate}
+    \item \textbf{A shared investigation system.} I built three diagnostic
+    methods that query the same captured telemetry. The system records
+    which observations support each conclusion and distinguishes links
+    based on shared identifiers from those inferred from network activity.
 
-    \item \textbf{A controlled comparison on a real cloud path.} A
-    rule-based procedure, a single LLM agent and a multi-agent LLM system
-    diagnosed faults on a Norlys Cloudflare-to-Azure request path. All
-    three read the same captured telemetry through the same tools and
-    worked under the same budget per run. Differences in the results can
-    therefore be attributed to the method rather than to unequal evidence
-    or resources.
+    \item \textbf{A comparison of methods and models.} I tested five
+    models with both agent methods. With the selected model, both
+    methods identified the correct component and cause with supporting
+    evidence on the same four of seven faults. The rule-based procedure
+    diagnosed two. The multi-agent system used about twice as many
+    input tokens as the single agent.
 
-    \item \textbf{Agent methods were limited by what the failing requests
-    left behind.} On the faults I designed, both agent
-    methods reached a higher mean supported-correct score than the
-    rule-based procedure (0.57 against 0.29). With the chosen model, the multi-agent
-    system was never better than the single agent, while it used about twice as many
-    input tokens. The faults that every method missed left few or no
-    failed request records. In Experiment~1 the deciding configuration was
-    available for two of them but was not used to reach a conclusion. In
-    Experiment~2 the deciding evidence was outside what was captured, and
-    the agents stayed inconclusive rather than guess.
+    \item \textbf{A comparison of security evidence.} For each of two
+    security faults, the single agent diagnosed the cause in none of ten
+    runs with request or connection records alone and in all ten when
+    the security decision and rule information were available.
 
-    \item \textbf{Security evidence must expose the decision.} For the
-    two misconfigured security controls, the single agent reached a
-    supported-correct diagnosis in 0 of 10 runs per case when it saw only
-    connection records.
-    It succeeded in 10 of 10 runs when the allow or deny decision was
-    visible. This answers RQ2 for the cases examined.
+    \item \textbf{An independent set of faults.} A Norlys engineer
+    designed three further faults and supplied the answer key. All
+    methods identified one cause. The other two cases revealed gaps
+    in the captured configuration and change history.
 
-    \item \textbf{An external check on independently designed faults.}
-    A Norlys engineer injected three faults and wrote the answer key.
-    All methods diagnosed one fault correctly under the engineer's scoring.
-    On the other two faults, the rule-based procedure gave an inconclusive
-    answer on one and asserted a wrong cause on the other. Both agent
-    methods stayed inconclusive on these faults and most answers named
-    the check that would decide the cause. With three faults and
-    unblinded expert scoring, this is a check of the earlier results,
-    not a general test.
-
-    \item \textbf{A documented and reproducible process.} The literature
-    review, requirements, pilots, model selection and both experiments
-    are documented through their protocols, case definitions and
-    versioned configurations.
-
+    \item \textbf{A repeatable evaluation procedure.} I separated the
+    cases and reference answers from the evidence available to each
+    investigator. Saved observations, versioned configurations and
+    run records allow the comparison to be inspected and repeated
+    within the Norlys access restrictions.
 \end{enumerate}
 
 \section{Research Process}
 \label{sec:introduction:process}
 
-The work followed the sequence in Figure~\ref{fig:introduction:process}.
-The literature review set the comparison criteria and showed that
-budget-matched comparisons are rare. The requirements turned the Norlys
-specification and the available data into F1--F5 and N1--N5. Three pilots
-checked the harness and fixed the budget and repetitions. The EU
-processing requirement (N2) and further eligibility checks reduced the
-model catalogue to five candidates, and a rule fixed in advance chose the final model from the Experiment 1 results.
-Experiment 1 compared the three methods on the faults I designed. The
-security-view study and Experiment 2 both used the model selected from
-Experiment 1. The first varied the available security evidence. The
-second tested the locked methods on faults designed at Norlys.
-Chapter~\ref{cha:methodology} explains how the experiments were designed
-and run.
+Figure~\ref{fig:introduction:process} shows how the comparison developed.
+The literature review and the Norlys requirements shaped the evaluation.
+I shortlisted models eligible for processing in the EU and ran three
+pilots to set limits and repetitions. Experiment~1 then served two
+purposes. It compared the three methods on cases I designed and
+selected a model for the two follow-up studies. One varied the security
+evidence available to the single agent. The other kept the methods
+fixed and changed who designed the faults.
 
 \begin{figure}[htbp]
 \centering
@@ -209,13 +181,13 @@ and run.
   flow/.style={->, >=stealth, thick},
   where/.style={font=\scriptsize\itshape, align=center, text width=1.6cm}]
 \foreach \name/\txt/\where [count=\i] in {
-    slr/{Literature review}/{Ch.~3, App.~A},
+    slr/{Literature review}/{Ch.~3},
     req/{Require\-ments}/{Ch.~4},
-    pil/{Pilots}/{Ch.~5, App.~C},
-    ex1/{Experi\-ment~1}/{Ch.~8, App.~D},
-    mod/{Model choice}/{Ch.~8, App.~D},
-    sec/{Security views}/{Ch.~8, App.~E},
-    ex2/{Experi\-ment~2}/{Ch.~8, App.~F}} {
+    pil/{Pilots}/{Ch.~5},
+    ex1/{Experi\-ment~1}/{Ch.~8},
+    mod/{Model choice}/{Ch.~8},
+    sec/{Security views}/{Ch.~8},
+    ex2/{Experi\-ment~2}/{Ch.~8}} {
   \node[procstep] (\name) at ({(\i-1)*2.05},0) {\txt};
   \node[where] at ({(\i-1)*2.05},-0.9) {\where};
 }
@@ -247,12 +219,6 @@ interprets the results, answers the research questions and discusses
 the limitations. Chapter~\ref{cha:conclusion} summarises the conclusions
 and suggests further work.
 
-The appendices follow the bibliography. Appendix~\ref{app:systematic-literature-review}
-contains the systematic literature review, Appendix~\ref{app:design} the
-design specification and Appendix~\ref{app:pilots} the model selection
-and pilots. Appendices~\ref{app:experiment-1}, \ref{app:security-views}
-and \ref{app:experiment-2} give the detailed results of Experiment~1, the
-security-view study and Experiment~2. Appendix~\ref{app:glossary}
-contains the glossary, Appendix~\ref{app:code} describes the source
-code, and Appendix~\ref{app:norlys-specifications} reproduces the Norlys
-project specifications.
+The appendices document the review, technical specifications, pilots,
+case records and detailed results. They also provide a glossary,
+reproduction instructions and the original Norlys specifications.

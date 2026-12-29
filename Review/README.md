@@ -33,11 +33,18 @@ These counts refer to reports rather than independent experiments.
 
 ## Interpretation and maintenance
 
-I checked all 113 full-text decisions and 176 title/abstract decisions.
-My decisions and reasons are recorded in the corresponding fields.
-There was no second independent reviewer. The sources for the flagged
-results were checked where obtainable. GS2-14's borderline E4 decision
-rests on the existing full-text assessment in the workbook.
+I checked all 113 full-text decisions and 176 of the 702 initial exclusions.
+The recorded decisions and reasons are in the corresponding fields.
+There was no second independent reviewer. GS2-14's borderline E4 decision
+rests on the original full-text assessment.
+
+The final appraisal covers the full texts of all 76 retained reports.
+Nine provisional appraisals were checked against the papers for the
+final synthesis. The included set and screening decisions stayed the
+same. The 84 reports missing at retrieval are a separate group.
+Count one rating per report for each of the five dimensions. Design
+choices and reliability checks can overlap. A matched budget for one
+comparison does not imply matching in a comparison of agent arrangements.
 
 SuperDRI remains included because it has an implemented diagnostic method
 and completed process evaluation, although it does not establish diagnostic
@@ -48,8 +55,8 @@ across configurations. Agent-MIRUPD reuses published baseline scores rather
 than rerunning those baselines, so those scores are not independent evidence.
 
 The 84 unretrieved reports remain identifiable. Access obstacles are not
-relevance exclusions or proof of universal unavailability. The renewed pass used the existing candidate set. No new database search
-or wholesale rescreening was performed.
+relevance exclusions or proof of universal unavailability. The retrieval passes used the existing
+candidate set. The search did not expand during appraisal.
 Corrections should identify the affected record and evidence.
 
 These consolidated tables replace the superseded working tables. Earlier

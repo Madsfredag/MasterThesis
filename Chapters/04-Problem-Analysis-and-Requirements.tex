@@ -40,16 +40,16 @@ from the shared network. The investigator has read-only access
 (Appendix~\ref{app:norlys-operations}, Scope, AC-1).
 The \emph{change boundary} limits fault injection to the test
 Container App, its storage and the test hostname. Norlys authorised
-temporary exceptions for two security cases on shared controls, with
-scope limited to test traffic and a return to the authorised
-configuration after capture.
+two security cases involving shared controls, with changes scoped to
+the test traffic. Access to the test application was restored after
+each capture.
 Section~\ref{sec:methodology:cases} describes how those cases were
 included in the evaluation.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-4-1-norlys-boundaries.drawio.pdf}
-\caption[Norlys request path and project boundaries]{The Norlys request path and the project boundaries. The investigator has read-only access to scoped evidence. The fault-injection boundary permits changes to the test workload and the two authorised exceptions on shared controls.}
+\caption[Norlys request path and project boundaries]{The Norlys request path and the project boundaries. The investigator has read-only access to scoped evidence. The change boundary covers the test workload and authorised changes to its access through the shared controls.}
 \label{fig:requirements:boundaries}
 \end{figure}
 
@@ -219,8 +219,9 @@ guarantee identical model output.
 \noindent\textbf{N4: Bounded operation and comparable resource accounting.}
 Investigations shall have configurable stopping limits and record elapsed
 time, model calls, input and output tokens and tool calls. Accounting
-shall include every agent, failed attempt and retry, and cost estimates
-shall state their prices. A common evidence interface and result format
+shall cover all agent roles, failed model calls and further calls used
+to correct invalid answers. The time limit shall cover client retries.
+Cost estimates shall state their prices. A common evidence interface and result format
 shall allow comparison on the same cases with common tool capabilities
 and limits. Comparisons between the agent methods shall match the model
 version. Timeouts and invalid outputs count towards the results.
@@ -237,17 +238,11 @@ evidence of diagnostic effectiveness.
 \section{Acceptance Criteria and Traceability}
 \label{sec:requirements:acceptance}
 
-Operational capability and diagnostic effectiveness are assessed
-separately. A valid evidence reference can be checked automatically, but
-whether that record supports the asserted cause must be judged against
-the case. Component identification, cause identification, evidence
-support, healthy-case behaviour, consistency and resource use therefore
-remain separate outcomes. A system can satisfy its operational controls
-while its diagnostic limits stay visible.
-Table~\ref{tab:requirements:summary} summarises how each requirement is
-verified. The full table with sources, acceptance criteria and
-verification methods is Table~\ref{tab:requirements:traceability} in
-Appendix~\ref{app:design:acceptance}.
+A system can retrieve the intended records and still reach the wrong
+conclusion. I therefore assessed access and traceability separately
+from diagnostic correctness. Table~\ref{tab:requirements:summary} shows
+how I examined each requirement. Table~\ref{tab:requirements:traceability}
+gives the corresponding acceptance criteria.
 
 \begin{table}[htbp]
 \centering\small
@@ -258,7 +253,7 @@ Appendix~\ref{app:design:acceptance}.
 ID & Requirement & RQ & Verification method \\
 \midrule
 F1 & Scoped retrieval & RQ1 & Case captures and recorded query outcomes \\
-F2 & Traceable correlation & RQ1, RQ3 & Path links compared with case records \\
+F2 & Traceable correlation & RQ1, RQ3 & Inspection of which links the captured records support \\
 F3 & Security evidence & RQ2 & Security-view comparison, recounted summary \\
 F4 & Checkable diagnosis & RQ3 & Output validation and scoring against answer keys \\
 F5 & Development and evaluation cases & RQ1--4 & Case separation, frozen versions, reference records \\
@@ -274,10 +269,7 @@ N5 & Model access and capability & RQ1, RQ3 & Deployment settings and pilot runs
 
 \section*{Summary}
 
-The PoC must provide scoped evidence retrieval, traceable links,
-interpretable security records and diagnoses the operator can check.
-Read-only access (N1) and EU processing (N2) constrain the design and
-the model shortlist. Controlled cases (F5) and resource accounting
-(N4) give the methods a common basis for comparison.
-Chapter~\ref{cha:methodology} specifies the cases, comparison
-conditions and measures used to assess them.
+An operator needs to see which records support a diagnosis and where
+the path remains uncertain. Chapter~\ref{cha:methodology} defines how
+I assessed these capabilities and compared the methods under shared
+limits on access and resources.

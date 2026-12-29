@@ -4,8 +4,7 @@
 This chapter describes the prototype I built to realise the
 design in Chapter~\ref{cha:design}. Table~\ref{tab:implementation:map} maps
 each part to its module and to the requirements in
-Chapter~\ref{cha:requirements}. The full traceability is in
-Appendix~\ref{app:design}, Table~\ref{tab:app:design:trace}.
+Chapter~\ref{cha:requirements}.
 
 \begin{table}[tbp]
 \centering
@@ -32,10 +31,8 @@ Write-once artefact store & \texttt{Storage} & N3 \\
 \section{Technology and Structure}
 \label{sec:implementation:stack}
 
-The prototype was written in C\# on .NET~10. It lived in the same
-repository as the test application it investigated. The investigation
-part was built in about 50 commits, from the telemetry foundation on 18
-November 2026 to the blind Experiment~2 cases in December. A core library
+I implemented the prototype in C\# on .NET~10. The investigation code
+and the test application shared a repository. A core library
 held the evidence sources, tools, investigators, budget, run records,
 harness and scoring. The command-line runner used this library to
 capture cases, run plans, export blinded answers and summarise scores.
@@ -46,8 +43,8 @@ components. Appendix~\ref{app:code} shows how to build and run the code.
 \begin{table}[tbp]
 \centering
 \small
-\caption{Implementation used in Experiment~2c, measured in C\# files
-and non-empty C\# lines.}
+\caption{Size of the three projects at the final Experiment~2 run, measured
+in C\# files and non-empty lines of C\#.}
 \label{tab:implementation:code}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
@@ -62,7 +59,7 @@ Project & Contents & Files & Lines \\
 
 \paragraph{Deployment.} Figure~\ref{fig:implementation:deployment} shows
 where the parts ran. All Azure resources owned by the project were
-defined in Bicep. GitHub Actions signed in to Azure with OIDC. The
+defined in Bicep. GitHub Actions used OpenID Connect to sign in to Azure. The
 pull-request workflow built the solution and the Bicep files. A merge
 tagged the next version, built the image with the same tag and deployed
 the test application, so the version shown by its health endpoint was
@@ -76,26 +73,25 @@ with Azure services for evidence, model inference and artefact storage.
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{gfx/figures/fig-7-1-deployment.drawio.pdf}
 \caption[Test deployment and services used by the runner]{Test
 deployment and services used by the runner. Dashed arrows show access
-from the local runner to Azure services. Red boxes show how faults
-were injected.}
+from the local runner to Azure services. Red boxes mark the settings
+workflow and the authorised changes to shared security controls.}
 \label{fig:implementation:deployment}
 \end{figure}
 
 Azure access used the Azure SDK for Log Analytics queries and Blob
 Storage, plain HTTPS calls to Azure Resource Manager (ARM), and Entra~ID
-tokens throughout. No keys or connection strings were used. Models were
-reached through the OpenAI .NET library. All five candidate models were
+tokens throughout. No keys or connection strings were used. All five candidate models were
 deployments in one Azure AI Foundry account with EU Data Zone processing
 (N2). A model catalogue recorded the processing location of each
 deployment and refused any deployment outside the EU Data Zone for real
 evidence. The three GPT models, including the chosen
-\texttt{gpt-6.1-sol-eu}, used the Responses API with low reasoning effort
+\texttt{gpt-6.1-sol-eu}, used the Responses API through the OpenAI .NET library with low reasoning effort
 and with stored outputs turned off. The DeepSeek and Mistral deployments
 used Chat Completions through a small HTTP adapter (N5). Both adapters
 sent the same strict JSON schemas for every tool, so every model followed
-the same tool rules. A model call timed out after five minutes.
-Throttling, server errors and dropped connections were retried a bounded
-number of times. A final failure stopped only that run.
+the same tool rules. The Chat Completions client used a five-minute
+HTTP timeout and made up to four attempts on transient failures.
+Both adapters ran within the investigation time limit.
 
 \section{Evidence Gateway and Sources}
 \label{sec:implementation:evidence}
@@ -106,8 +102,10 @@ records with an evidence ID of the form \texttt{prefix.kind:id}, a time,
 text fields and a query status.
 
 The application source read the Application Insights request, trace,
-exception and dependency tables in the Log Analytics workspace with KQL.
-Request records carried the Cloudflare Ray ID. The infrastructure source
+exception and dependency tables in the Log Analytics workspace using
+Kusto Query Language (KQL).
+Where a request reached the application through Cloudflare, its
+record could include the Ray ID. The infrastructure source
 read the Container Apps system and console log tables with KQL, Azure
 Monitor metrics for replicas, restarts, CPU, memory and requests by
 status class, the Activity Log filtered to the app as change history, and
@@ -119,17 +117,18 @@ records sent to the same workspace, kept one request record per Ray ID and
 read until ten minutes after the window to allow for delivery delay.
 
 All sources were bound to one investigation scope, an endpoint path and a
-window of at most 24 hours. Each kind had an item cap, 5,000 records for
-firewall kinds and 2,000 for the others. The query asked for one row more
-than the cap, so a cut result was reported as \texttt{Partial} and not as
-complete. A query returned one of six statuses: \texttt{Success},
+window of at most 24 hours. Log Analytics queries were capped at 5,000
+records per firewall kind and 2,000 for the other log kinds. Each query
+requested one extra row to detect truncation. The gateway marked a
+truncated result as \texttt{Partial}. A query returned one of six statuses: \texttt{Success},
 \texttt{NoMatches}, \texttt{Partial}, \texttt{AccessDenied},
 \texttt{Failed} or \texttt{Unavailable}. Missing permissions therefore
 showed up as a status and not as silence. Resource Health was left out
 because it does not support Container Apps. Client addresses and user
 agents from Cloudflare were never read.
 
-The evidence gateway was the only way to evidence. It fetched each source
+All three methods retrieved records through the evidence gateway.
+It fetched each source
 and kind once per run and cached the result. Filtering, paging and text
 search happened after the fetch, in the same way for live and retained
 evidence. A request for a window outside the scope was clipped to the
@@ -178,20 +177,28 @@ var receipt = matched.Count == 0
 if (receipt is not null) Ledger.Record(actor, [receipt]);
 \end{lstlisting}
 
-\paragraph{Path correlation.} Correlation ran in code, outside the model,
-as designed in Section~\ref{sec:design:correlation}. A request tracer
-started from one application request and looked for the matching record
-at each hop. Cloudflare was linked by Ray ID and marked
-\texttt{IdentifierSupported}. The firewall was linked by time and address
-within a two-minute look-back and marked \texttt{Inferred}, or
-\texttt{Ambiguous} when several records fitted. Platform records were
-taken from a ten-minute window, and application records were linked by
-operation ID. A hop with no record was marked \texttt{Unobserved}.
+\paragraph{Path correlation.}
+The tracer required the identifier of an application request in the
+current run's ledger. It used the whole recorded \texttt{Cf-Ray}
+value as a filter on the Cloudflare Ray ID, ignoring letter case.
+It kept any location suffix. It linked application records by
+operation ID and searched for events for the same replica within
+ten minutes of the request.
 
-\paragraph{Read-only access (N1).} The investigators could query
-evidence and return an answer. Their evidence tools were
-\texttt{get\_evidence}, \texttt{trace\_request} and, when enabled,
-\texttt{summarise\_firewall}. ARM was called with GET only, on paths
+For the firewall, the search ran from two minutes before the request
+to five seconds after it, within the investigation window. It matched
+the application's host name for application rules or the ingress
+address for network rules, then kept traffic from the connector
+subnet. It grouped matching records by source address and port so
+that two firewalls observing the same connection did not automatically
+produce two candidates. One group gave an inferred link, several
+gave an ambiguous link and none left the hop unobserved. These
+groups approximate connections. A connection opened earlier and
+reused for a later request can fall outside the search.
+
+\paragraph{Read-only access (N1).} The investigators read evidence
+through \texttt{get\_evidence} and \texttt{trace\_request}. The
+summary view also exposed \texttt{summarise\_firewall}. ARM was called with GET only, on paths
 that the code built and checked. The runner authenticated to Azure
 using the Azure CLI sign-in. The Activity Log was queried at
 subscription scope and filtered to the test app in code. The runner
@@ -213,19 +220,20 @@ unavailable and adjusted the briefing. \texttt{WithDecision} exposed
 the decision information in the captured records.
 \texttt{WithDecisionAndSummary} also enabled \texttt{summarise\_firewall}.
 This tool counted records, denials, reasons, destinations and denials per
-time bucket of 1 to 60 minutes. The summary listed the IDs of the records
-it was built from and was marked \texttt{Partial} if any input was. The
-comparison of views is reported in Appendix~\ref{app:security-views}.
+time bucket of 1 to 60 minutes. The summary returned the number of source
+records to the investigator and kept their identifiers in the gateway.
+The page was marked \texttt{Partial} when any of its inputs was incomplete. The
+results appear in Section~\ref{sec:results:views}.
 
 \section{Investigation Methods}
 \label{sec:implementation:methods}
 
 All three methods ran through one run executor. Each run got a fresh
-gateway, ledger, budget and log, and used the same tools and the same
-briefing. The briefing gave the reported symptom, the endpoint, the
-window, the request path from Cloudflare to the app, what was normal for
-the app and the evidence kinds with their fields. It did not give case
-names, faults or reference answers.
+gateway, ledger, budget and log. The baseline applied fixed checks.
+The agent briefing described the symptom, time window, endpoint, request
+path, normal behaviour and available evidence kinds. The briefing omitted case names, fault definitions and reference answers.
+Operational records retained their original descriptions where the evidence
+view allowed them.
 
 \paragraph{Rule-based baseline.} The baseline used the written
 procedure, stored as data and frozen as version 2026-11-19.1 with a SHA-256
@@ -260,11 +268,22 @@ agents.
     "alternatives": [ ... ] },
   ...
 }
-\end{lstlisting} An experiment plan refused to run a baseline whose hash differed
-from the frozen one.
+\end{lstlisting}
+
+The runner checked the procedure against its frozen hash before
+starting a plan. To see how the procedure chose a conclusion,
+consider an application request that returned HTTP 500. The first
+two checks in Listing~\ref{lst:implementation:procedure} lead to a
+search for failed dependency calls. If the search finds one, the
+procedure checks whether the firewall denied the outbound connection.
+A denial leads to a firewall diagnosis. A negative check leads to
+a dependency diagnosis. An unknown result leaves the cause open.
+The dependency branch can therefore identify a failed storage call
+without establishing why the application requested a particular
+table.
 
 \paragraph{Single agent.} The single agent was one model conversation
-with the three evidence tools and \texttt{submit\_diagnosis}. An agent
+with the evidence tools enabled by the view and \texttt{submit\_diagnosis}. An agent
 loop sent the conversation, ran the requested tools and appended a short
 budget note after each turn. The note warned when 80\,\% of the input
 tokens were used or one model call was left. The diagnosis had to be
@@ -325,16 +344,17 @@ these checks ended as \texttt{InvalidDiagnosis}.
 \label{sec:implementation:budget}
 
 One budget object counted tool calls, model calls, input, cached input,
-output and reasoning tokens, and time (N4). Every tool call counted,
+output and reasoning tokens, and time (N4). Each call to an evidence tool counted,
 including a rejected one. Before each model call the budget checked the
 call count, whether the input already used had reached the limit and how
-many output tokens were left. Each call reserved 6,000 output tokens. The
+many output tokens were left. Each model call could generate up to 6,000 output tokens
+within the remaining allowance. The
 last call could therefore go slightly over the input limit, but no call
 started after it was reached. The time limit was also a cancellation
 token, so it stopped a slow query as well as a slow model. The code
 defaults were lower. The experiment plans set 60 tool calls, 45 model
 calls, 800,000 input tokens, 60,000 output tokens and 10 minutes, the
-values fixed from pilot-2 (Table~\ref{tab:app:pilots:budget}). A run
+values in Table~\ref{tab:methodology:parameters}. A run
 ended as \texttt{Finished}, \texttt{BudgetExhausted}, \texttt{ModelError}
 or \texttt{InvalidDiagnosis}.
 
@@ -351,7 +371,7 @@ manually, and the blind case definitions had no ARM state checks.
 The workload used signed-in requests with trace IDs.
 The capture fetched every kind from every source once, for a window of
 one minute either side of the requests, and refused a window that had
-ended less than 15 minutes before, so late telemetry was included. The case definitions, checks and workloads were
+ended less than 15 minutes earlier, allowing time for delayed telemetry to arrive. The case definitions, checks and workloads were
 stored apart from the evidence and were never read by an investigator. A
 retained source replayed captured evidence through the same interface as
 the live source. A kind that was not captured was reported as such, with
@@ -364,58 +384,32 @@ reduced-evidence variant could withhold a telemetry source. The four
 variants in Experiment~1 withheld application, infrastructure,
 Cloudflare or firewall evidence, respectively
 (Section~\ref{sec:methodology:cases}).
-The schedule shuffled each repetition round with a random generator
-seeded from the plan. The first run locked the versions of every method
-and model, meaning the prompt and tool hashes, model settings, baseline
-hash and system context. Later runs with other versions were refused. A
-case used in one experiment could not be used in another plan, except in
-the security-view plans. Experiment~2 and the security-view plans
-used the selected model, the same budget and the same default view.
-The security-view plans scheduled additional runs with other views.
-Every slot wrote an
-attempt marker before the run and a done marker after it, so an
-interrupted plan resumed where it stopped and interruptions stayed
-visible.
+The runner shuffled each repetition round using the plan seed.
+It locked prompt and tool hashes, model settings, the baseline
+hash and system context on the first run. Subsequent runs had to
+match. Only the security-view plans could reuse an earlier plan's
+cases. The runner recorded the start and completion of each scheduled
+attempt separately so that it could resume an interrupted plan.
 
-\paragraph{Versions.} The locked versions of each plan are the
-authoritative record of what ran. Table~\ref{tab:implementation:versions}
-gives the matching code versions. The prompts, tool definitions, agent
-loop and validator did not change after Experiment~1a. The pinned hashes
-were \texttt{e613f000\ldots} for the investigator prompt,
-\texttt{1602e517\ldots} for the tool definitions and \texttt{5cc9be71\ldots}
-for the procedure. Later changes touched the evidence sources, the tracer,
-the system context and the security views. No temperature or random seed
-was set for any model. The GPT models used low reasoning effort and the
-others their default, so repeated runs could differ, which is why each
-case was repeated.
+\paragraph{Versions.} Table~\ref{tab:code:versions} in
+Appendix~\ref{app:code} lists the revisions used for each plan.
+The baseline graph, prompts, agent loop and validator remained
+fixed after Experiment~1a. For e-10, the evidence source, tracer
+and inbound check gained support for firewall application rules
+and the context changed to the second environment. Every method
+had access to the same records within a case. No model used a
+specified temperature or random seed.
 
-\begin{table}[tbp]
-\centering
-\small
-\caption{Code version per experiment. Tags are those of the
-repository. Experiment~2 ran on untagged commits after v0.53.0.}
-\label{tab:implementation:versions}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Plan & Code version & Change that mattered \\
-\midrule
-Experiment~1a & v0.27.0 & agents and harness frozen, nine case variants \\
-Experiment~1b & v0.28.0 & case e-09 (two variants) \\
-Experiment~1c (e-10) & v0.48.0 & app in the shared environment, firewall application rules \\
-Security views & v0.50.0 & visibility settings and the firewall summary tool \\
-Experiment~2a--c & \texttt{d0ca37a}, \texttt{14deb7b}, \texttt{d7b7b81} & blind cases, system context 2026-12-03.2 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\paragraph{Blinding and scoring.} The export gave each run a label
+\paragraph{Blinding and scoring.} For Experiment~1 and the security
+views, the export gave each run a label
 such as A004, assigned with a cryptographic shuffle independent of the
 plan seed. It saved the mapping from label to method and model
 outside the review folder. Each exported answer contained the
 symptom, available evidence, diagnosis and cited records. The
 summary command joined the reviewed scores to the run records through
-that mapping and computed the measures in
-Section~\ref{sec:methodology:measures}.
+that mapping to calculate the diagnostic scores and resource
+measures in Sections~\ref{sec:methodology:measures}
+and~\ref{sec:methodology:analysis}.
 
 \section{Persistence}
 \label{sec:implementation:persistence}
@@ -435,24 +429,18 @@ versions, keys and score sheets were stored beside them.
 \section{Harness Faults Found by the Pilots}
 \label{sec:implementation:faults}
 
-Pilot-1 found two harness faults. All 30 Mistral runs failed because
-the budget note followed a tool result as a user message, which that
-model rejected. The note was then merged into the last tool result. In
-85 of 150 agent runs, evidence requests were refused because whole-second
-rounding put a window just outside the scope, and the refusals still used
-tool calls. Such windows were then clipped to the scope. Both fixes were
-in place before pilot-2, and pilot-1 numbers were not used. Pilot-2 led to
-the no-match receipt. Details are in Appendix~\ref{app:pilots}.
-
+The first pilot exposed two implementation errors. Mistral rejected
+a budget note sent as a user message after a tool result. I merged it
+into the tool result. Rounding request times to whole seconds could
+also put a query just outside the allowed window. The gateway now
+clips the query to the window. The second pilot motivated the receipt
+for a query that returned no records. Appendix~\ref{app:pilots}
+documents the pilot runs.
 
 \section*{Summary}
 
-The prototype implemented the design as one gateway, one tool set, one
-budget and one diagnosis format shared by three methods. Evidence was
-read only, bounded to the investigation scope and recorded in a ledger
-that the validator checked. The multi-agent method used an orchestrator
-with one specialist per source, as designed. Cases were
-captured once and replayed, runs were scheduled from a seed with locked
-versions, and Experiment~1 answers were blinded before scoring. The pilots found and
-fixed harness faults before any scored run. Chapter~\ref{cha:results}
+The three methods shared the gateway, limits and diagnosis format.
+The ledger allowed the validator to check that an investigator had
+retrieved each cited record. Judging whether the record supported
+the diagnosis still required scoring. Chapter~\ref{cha:results}
 reports what the three methods achieved on this setup.

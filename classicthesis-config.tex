@@ -251,6 +251,8 @@
 % ********************************************************************
 % Using PDFLaTeX
 % ********************************************************************
+% Load the heading package first so links land on the heading after a page break.
+\usepackage[newparttoc]{titlesec}
 \PassOptionsToPackage{pdftex,hyperfootnotes=false,pdfpagelabels}{hyperref}
     \usepackage{hyperref}  % backref linktocpage pagebackref
 \pdfcompresslevel=9

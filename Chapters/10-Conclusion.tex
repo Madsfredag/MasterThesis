@@ -1,114 +1,116 @@
 \chapter{Conclusion}
 \label{cha:conclusion}
 
-This thesis asked how LLM-based diagnosis can be designed and evaluated
-against a rule-based procedure to correlate telemetry from several
-operational systems and identify the cause of controlled failures, with
-supporting evidence, on a Cloudflare-to-Azure request path. A rule-based
-procedure, a single LLM agent and a multi-agent LLM system were built
-over one shared evidence layer and compared under the same tools,
-evidence and budget. This chapter answers the four research questions,
-summarises the contributions and suggests further work. The answers are
-limited to the path, cases and model examined
-(Section~\ref{sec:discussion:validity}).
+I built a shared evidence layer for the Cloudflare-to-Azure request
+path at Norlys. A rule-based procedure, a single LLM agent and a
+multi-agent system investigated the same captured failures under
+common run limits. With \mbox{gpt-6.1-sol-eu} (Sol), the model selected
+in Experiment~1, both agent methods diagnosed the same faults in
+both experiments. The single agent took less time and used fewer
+model calls and tokens.
 
 \section{Answers to the Research Questions}
 \label{sec:conclusion:answers}
 
-\noindent\textbf{RQ1.} Telemetry from Cloudflare, Azure Firewall, the
-Azure infrastructure and the application was accessed through one
-evidence layer and captured once per case. In e-09, the Ray ID linked
-the Cloudflare request to its security event. In e-10, the firewall denial
-was associated with the failed requests by time and destination. The
-tracer can use a shared Ray ID to link Cloudflare and application records
-when a request reaches the application. In these two cases, the request
-was stopped upstream, so the results show partial reconstructions. In two
-other cases of Experiment~1 the deciding
-configuration was available but no method used it to reach a supported
-conclusion, and in Experiment~2 the deciding evidence lay outside the
-capture.
+\noindent\textbf{RQ1.}
+A common interface exposed all four telemetry sources. Operation
+identifiers linked application requests to dependency calls. A Ray ID
+linked a Cloudflare request to the security event in e-09. In n-03,
+a later check paired all 35 application requests with Cloudflare
+records after accounting for a location suffix. Firewall denials could
+be linked to the connector's traffic by time and destination, but
+lacked a shared HTTP request identifier.
 
-\noindent\textbf{RQ2.} In each of the two security cases, the single
-agent reached a supported-correct diagnosis in 0 of 10 runs in the
-connections-only view and 10 of 10 when the decisions and associated
-rule information were visible. Those records identified the control
-that stopped the traffic.
+\smallskip
 
-\noindent\textbf{RQ3.} On the faults I designed, both agent methods
-reached a mean supported-correct score of 0.57 against 0.29 for the
-rule-based procedure, which succeeded only where a control recorded an
-explicit block or deny. With the chosen model, the agent methods tied
-on supported-correct diagnoses. The multi-agent system used about twice
-the input tokens and had a median runtime almost three times as long.
-No method asserted a fault on
-a healthy control with the chosen model, but two of the other models
-did. The model affected the scores more than the agent organisation, and
-the chosen model led the next model by one supported-correct diagnosis.
+\noindent\textbf{RQ2.}
+In each security case, the single agent using Sol produced no
+supported-correct diagnoses in ten runs with request or connection
+records alone. It achieved ten out of ten when the security action
+and rule details were visible together. The comparison could not
+separate their effects. The firewall summary distinguished traffic
+by destination. Adding it left the score at ten out of ten.
 
-\noindent\textbf{RQ4.} On three faults designed independently at Norlys,
-all three methods diagnosed one fault correctly under the engineer's
-scoring. On n-01, the rule-based procedure was inconclusive but pointed to
-Cloudflare. On n-02, it incorrectly asserted a Cloudflare fault. Both
-agent methods stayed inconclusive on these two cases, and most answers
-named a check that could help resolve the cause. The agent methods thus
-made fewer incorrect fault assertions. The single agent and the
-multi-agent system again did not
-differ, except in cost. With three faults, no healthy case and unblinded
-scoring, this is a check of the earlier ranking, not a general test.
+\smallskip
 
-Taken together, the answers to the problem statement are that LLM-based
-diagnosis can be designed as a single agent over a shared evidence layer
-and evaluated fairly against a rule-based procedure when all methods
-share evidence, tools, budget and pre-written keys. On this path the
-agents improved on the rule-based procedure, but the evidence an
-investigator could reach, and how directly it showed the failure,
-limited all methods more than the choice between one and several agents.
+\noindent\textbf{RQ3.}
+In Experiment~1 the single agent scored higher with DeepSeek, Terra
+and Mistral. The multi-agent system led with Luna, and the methods
+tied with Sol. Across both methods, Sol ranked first with 24
+supported-correct diagnoses in 42 fault runs, one more than DeepSeek.
+DeepSeek led the single-agent comparison with 14 of 21. Across both
+methods, DeepSeek raised seven false alarms in 12 healthy runs and
+Sol raised none. False alarms were not a ranking criterion.
+
+I compared the baseline with the same Sol runs used in the ranking.
+Both agent methods diagnosed four of seven faults in every repetition.
+The baseline diagnosed only the two security blocks. The agents also
+explained the two storage failures. A missing audit table caused the
+application to restart, and a misconfigured table name caused a read
+to fail. Every jointly correct diagnosis in this comparison had full
+evidence support.
+
+On the three remaining faults, the multi-agent system consistently
+abstained. The single agent abstained in seven of nine runs and
+incorrectly reported normal operation in two. Across all 13 variants
+with Sol, median investigation time was 42.5 seconds for the single
+agent and 124 seconds for the multi-agent system. At list prices,
+mean model costs were USD~0.122 and USD~0.277 per run, respectively.
+
+\noindent\textbf{RQ4.}
+The agents' advantage over the baseline did not carry over to the
+three independent faults at Norlys. Both agent methods used Sol.
+All three methods identified the application's JSON conversion error.
+The captures lacked the tunnel mapping and DNS change needed to
+identify the other two causes. Both agent methods abstained on
+those cases. The baseline abstained on the tunnel fault and incorrectly
+blamed Cloudflare for the DNS failure. All eight answers on the application fault omitted
+the successful liveness check. Under the full written criteria, all
+eight received partial credit and the methods remained tied.
 
 \section{Contributions}
 \label{sec:conclusion:contributions}
 
-The thesis made five contributions, described in
-Section~\ref{sec:introduction:contributions}:
-\begin{itemize}
-    \item a prototype for linking evidence and diagnosing failures on a
-    real Cloudflare-to-Azure path,
-    \item a comparison of the evidence available with and without the
-    security decisions for two faults,
-    \item a controlled comparison of three diagnostic methods and five
-    candidate models,
-    \item a follow-up test on faults designed independently at Norlys,
-    \item a documented evaluation process with versioned configurations
-    and procedures for replay and scoring.
-\end{itemize}
+The prototype records the evidence each investigator cites. Replaying
+the same incident allowed me to compare methods and models and to
+test how hiding security decisions affected the single agent.
+
+The baseline identified each security block in under a second without
+a model call. The single agent using Sol explained two failures for
+which the baseline identified only symptoms. These findings support
+testing a procedure at Norlys that checks for known blocks first and
+passes unresolved cases to the single agent.
 
 \section{Future Work}
 \label{sec:conclusion:future}
 
-\noindent\textbf{Wider evidence.} The capture should include the change
-history of every resource on the path, the tunnel configuration, DNS
-zone changes and firewall destination fields, over windows longer than
-the incident. Repeating Experiment~2 with this evidence would show
-whether the inconclusive agent answers turn into correct diagnoses.
+\noindent\textbf{Combined and alternative designs.}
+I would compare this procedure with the single agent alone under
+the same budget, measuring investigation time and correctness.
+Including human investigators would allow a comparison with current
+practice.
 
-\noindent\textbf{Reasoning from configuration.} In two Experiment~1
-cases the deciding configuration was available but not used. Future work
-could test whether a tool that compares the current configuration and
-recent changes with a known-good state helps the agents diagnose faults
-that leave no failed request records.
+\noindent\textbf{A stronger independent test.}
+A larger study with several models and healthy controls could measure
+accuracy and false alarms on cases held out from model selection.
+I would pre-register the scoring criteria and use a second blinded
+scorer.
 
-\noindent\textbf{A stronger independent test.} A larger set of
-independently designed faults, with healthy cases, pre-registered
-scoring and a second blind scorer, would turn the check in Experiment~2
-into a test. Running more than one model on it would show whether the
-ranking depends on the model.
+\noindent\textbf{End-to-end correlation.}
+The tracer should account for the Ray ID formats observed in n-03.
+Requests with known paths and repeated identifiers would allow me
+to check whether the revised rule introduces false links.
 
-\noindent\textbf{End-to-end correlation.} Carrying one request
-identifier from Cloudflare into the application, and scoring the links
-each answer makes, would answer RQ1 with counts rather than description.
+\noindent\textbf{Reasoning from configuration.}
+In e-07 and e-08, neither agent method using Sol established the
+cause from the available configuration. Comparing it with a known-good
+state could help identify the relevant change.
 
-\noindent\textbf{Combined and alternative designs.} A design that runs
-the rule-based checks first and hands over to the single agent when they
-do not conclude could combine the speed of the rules with the reach of
-the agent. Other multi-agent organisations, such as the two-specialist
-grouping that was not tested, and a human baseline would complete the
-comparison.
+\noindent\textbf{Evidence collection.}
+For Norlys, I would prioritise retaining the effective tunnel mapping,
+DNS change history and the destination IP address of each firewall
+connection. The DNS change in n-02 preceded the capture by about
+39 minutes. A longer window for the Container App alone would still
+have missed it. Before adding more specialist agents, I would test
+whether the missing records enable the existing methods to diagnose
+the two unresolved faults in Experiment~2.

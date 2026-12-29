@@ -25,8 +25,14 @@ forward. The pilots on development cases set the run conditions. Experiment~1
 compared the methods across the shortlisted models and supplied the
 results for selecting one model. I used that selection in two further
 tests, one varying the security evidence and one changing who designed
-the faults. Table~\ref{tab:methodology:rq} connects each test and
-its observations to the research questions.
+the faults.
+
+Table~\ref{tab:methodology:rq} connects each test to the research
+questions. In Experiment~1 and the security views, a diagnosis is
+\emph{jointly correct} when it identifies both the component and
+the cause. It is \emph{supported-correct} when the cited records
+also justify the diagnosis in full
+(Section~\ref{sec:methodology:measures}).
 
 \begin{figure}[htbp]
 \centering
@@ -66,7 +72,7 @@ the selected model.}
 \toprule
 RQ & Assessment & Evidence collected \\
 \midrule
-RQ1 & Inspect the captured records from Experiment~1. & Source coverage by layer and the basis for the links the captured records support. \\
+RQ1 & Inspect the Experiment~1 records and check the Ray ID format after Experiment~2. & Source coverage by layer and the basis for the links the captured records support. \\
 \addlinespace
 RQ2 & Vary the security evidence in e-09 and e-10. Inspect citations from their Experiment~1 runs. & Supported-correct results and input size per view, with a descriptive count of the record types cited by correct and other answers. \\
 \addlinespace
@@ -97,7 +103,7 @@ methods queried the same captured evidence through a shared tool
 interface and produced the same diagnostic fields. Runs began
 without earlier answers or investigation history. Both agent methods
 used the same model within each matched comparison, with the run
-limits covering all participating agents and retries. The rule-based
+limits covering all participating agents. The rule-based
 procedure used the same time and tool-call limits and required no
 model calls.
 
@@ -125,7 +131,10 @@ informed the number of repetitions from estimated runtime and
 baseline repeatability. The third checked the revised setup
 under the final limits. All five candidates met the pilot eligibility
 criterion by completing at least one run with each agent method.
-Experiment~1 used separate cases for the scored comparison.
+Table~\ref{tab:methodology:parameters} gives the resulting settings.
+The time limit covers a single investigation, including evidence
+queries and time spent waiting for the model. The workload and the
+wait for telemetry take place before the clock starts.
 
 \begin{table}[htbp]
 \centering\small
@@ -140,7 +149,7 @@ Parameter & Value \\
 Budget per run & 60 tool calls, 45 model calls, 800,000 input tokens, 60,000 output tokens, 10 minutes \\
 Repetitions & 3 per agent method, model and case variant. 2 per case variant for the rule-based baseline \\
 Evidence view & \texttt{WithDecision} exposes the action and any recorded rule in firewall and Cloudflare records \\
-Retry policy & Retries of dropped or timed-out model calls count against the budget \\
+Retry policy & Client retries within a model call consume investigation time. Agent-level calls are counted individually. \\
 Run order & Interleaved and randomised within repetitions using a recorded seed \\
 \bottomrule
 \end{tabularx}
@@ -150,10 +159,14 @@ Run order & Interleaved and randomised within repetitions using a recorded seed 
 Each candidate ran with both agent methods on every Experiment~1 case
 variant. I set the selection rule before Experiment~1.
 It ranked candidates by mean supported-correct score across both
-agent methods on the fault cases
-(Section~\ref{sec:methodology:measures}). Ties were resolved in order
-by higher evidence support, lower mean cost per run and lower median
-time. Only the selected model was used in the follow-up tests.
+agent methods on the seven full-evidence faults. The criteria for
+breaking ties used all full-evidence runs, including the two healthy
+controls. In order of priority, the rule favoured a higher rate of
+fully supported answers, lower mean cost per run and shorter median
+time
+(Section~\ref{sec:methodology:analysis}). A remaining tie would
+follow the order of the models in the plan. Only the selected
+model went forward to the security comparison and Experiment~2.
 Section~\ref{sec:results:model} reports the ranking.
 
 \section{Cases and Reference Answers}
@@ -170,71 +183,102 @@ coverage and number of runs.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Cases, methods and runs of each step as carried out.}
+\caption{Cases and runs at each stage. The baseline uses no language model.}
 \label{tab:methodology:cases}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\textwidth}r@{}}
 \toprule
 Step & Cases & Methods and models & Runs \\
 \midrule
-Pilots 1--3 & d-01 to d-05 (development) & All methods, five models. Pilot-3 agents only & 370 \\
+Pilots 1--3 & d-01 to d-05 (development) & Five models with both agents. Baseline in pilots 1 and 2 & 370 \\
 \addlinespace
-Experiment~1 & e-01 to e-10 without e-04, plus four reduced-evidence variants (13 case variants) & All methods, five models & 416 \\
+Experiment~1 & e-01 to e-10 without e-04, plus four reduced-evidence variants (13 case variants) & Baseline and both agent methods with five models & 416 \\
 \addlinespace
 Security views & e-09 in three views, e-10 in four views & Single agent, gpt-6.1-sol-eu & 70 \\
 \addlinespace
-Experiment~2 & n-01 to n-03, designed by a Norlys engineer & All methods, gpt-6.1-sol-eu & 24 \\
+Experiment~2 & n-01 to n-03, designed by a Norlys engineer & Rule-based procedure and two agent methods using gpt-6.1-sol-eu & 24 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \noindent\textbf{Experiment 1.}
-I designed nine cases. Two were healthy controls (e-01 and e-02).
-The second also included scanner requests to unknown paths, so the
-method had to distinguish unrelated errors from a fault affecting
-the test endpoint. Five cases exercised faults in the application,
-its dependencies or the hosting environment (e-03, e-05 to e-08).
-Two exercised a security control (e-09 and e-10). I dropped a planned
-CPU and memory case (e-04) before capture because reducing the limits
-produced no measurable slowdown in the workload.
+I designed nine cases around the same operation, \texttt{GET /api/items}.
+Each investigator received the same brief, \enquote{Users report that GET
+/api/items is not working as expected.} This left the investigator to
+establish whether a fault had occurred, even on the two healthy controls.
+Table~\ref{tab:methodology:conditions} shows how the cases distinguish
+a visible symptom from its cause. I dropped a planned CPU and memory
+case (e-04) before capture because reducing the limits produced no
+measurable slowdown.
 
-I sent requests directly to the Azure endpoint for the first seven
-cases. The two security cases used the Cloudflare hostname. For e-09,
-the application was still in the earlier Container Apps environment
-and a WAF rule at Cloudflare blocked the test endpoint. For e-10,
-the application was moved to a second environment to avoid affecting
-the telemetry collector that shared its original ingress address.
-The hub firewall recorded default denials for the
-connector's traffic while the applicable allow rule was absent.
-The Norlys network team handled the temporary firewall change.
-Both authorised changes were reverted after capture.
+\begin{table}[!ht]
+\centering\small
+\caption[Experiment~1 cases and diagnostic tasks]{Experiment~1 cases.
+The last column describes what the investigation had to establish.
+The investigator received the symptom brief and access to the evidence.}
+\label{tab:methodology:conditions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Case & Condition during capture & Diagnostic task \\
+\midrule
+e-01 & Normal traffic to the endpoint. & Establish that the endpoint served the requests successfully. \\
+e-02 & Normal traffic alongside scanner requests to unknown paths. & Distinguish unrelated 404 responses from failures of the test endpoint. \\
+\addlinespace
+e-03 & The application read the full table and filtered the items locally. & Explain the delay despite successful HTTP responses. \\
+e-05 & A background audit write targeted a missing table and crashed the process. & Connect intermittent failures and restarts to the audit write. \\
+e-06 & The application queried a table named \texttt{itemz} in error. & Connect the server errors to the configured table name. \\
+e-07 & The minimum replica count was zero and the only scaling rule was inactive during the workload. & Explain why incoming requests could find no running replica. \\
+e-08 & Ingress accepted only traffic from within the Container Apps environment. & Identify why requests on the direct route could not reach the application. \\
+\addlinespace
+e-09 & A Cloudflare web application firewall rule blocked the endpoint. & Identify the rule as the cause of the 403 response. \\
+e-10 & The connector lacked a firewall rule allowing access to the new ingress. & Trace the 502 response to the denial between the connector and the app. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-In four variants I withheld the source with the decisive evidence
+I sent requests directly to Azure for the first seven cases. Only e-09
+and e-10 exercised the Cloudflare route. In e-09, the application still
+ran in its original Container Apps environment. The temporary
+Cloudflare rule was removed after capture.
+
+For e-10, the application moved to a second environment to avoid
+affecting the telemetry collector that shared the original ingress
+address. The hub firewall denied the connector's traffic because the
+applicable allow rule was absent. After capture, a colleague and I
+updated the rule in the Azure DevOps repository used for firewall
+deployments. The updated rule restored access to the test endpoint.
+
+In four variants I withheld a source named in the reference answer
 from an existing capture. These were e-06 without application
 telemetry, e-07 without infrastructure telemetry, e-09 without
 Cloudflare and e-10 without firewall telemetry. This tested how the
 methods responded to an evidence gap while keeping the underlying
-fault fixed. Appendix~\ref{app:experiment-1} lists the cases and variants.
+fault fixed. The nine original captures and four variants gave 13
+conditions. Each had two baseline runs and three repetitions of both
+agent methods with each of five models. This gave
+$13 \times (2 + 3 \times 2 \times 5) = 416$ runs.
 
-I wrote an answer key before capture for each case and variant. It
-specified the acceptable components and outcomes, criteria for
-accepting or rejecting the cause, and the evidence expected to support
-the diagnosis. For reduced-evidence variants, it specified the
-narrower conclusions that remained justified. Resource observations
-and request outcomes were used to check the fault conditions before
-capture.
+Before capture, I defined the acceptable components, causes, outcomes
+and supporting evidence for each case and variant. I checked the
+conditions against the resource state and request outcomes.
 
 \noindent\textbf{Experiment 2.}
-A Norlys engineer designed and injected three faults in the same
-environment as e-10. He supplied the case identifier and symptom.
-I captured each case and ran all three methods before the next fault
-was injected. For each case, I received the fault description and the
-engineer's key after the runs had been saved. Since the fault itself
-was withheld from me, I used at least one failed workload request as
-the acceptance criterion for capture. Every case used the standard
-evidence view and the single model selected in Experiment~1. The
-study had no healthy cases or reduced-evidence variants.
-Appendix~\ref{app:experiment-2} presents the cases and the engineer's
-reference answers.
+The application was kept in the second environment after e-10 for all three independent cases.
+A Norlys engineer injected one fault at a time and supplied only the
+case identifier and symptom. I required at least one failed workload
+request before capture. I ran each method and saved the results before
+receiving the fault description and key for that case. Both agent
+methods used the selected model. Experiment~2 had no healthy controls
+or reduced-evidence variants.
+
+The engineer's key distinguished three faults. In n-01, a change to the
+Cloudflare Tunnel route produced a 404 response while the tunnel
+remained connected. In n-02, a private Domain Name System (DNS) record mapped
+the host name to the wrong address. The connector timed out and
+the client received a 502.
+In n-03, the application received a JSON object where it expected a
+string. The items endpoint returned 500 while the liveness probe still
+returned 200. This last case tested whether an investigator could
+explain the failure of one operation in a running application.
 
 \noindent\textbf{Labels.}
 Case identifiers were neutral codes. The method inputs excluded
@@ -256,8 +300,7 @@ reflected the fault state. The capture included records within
 scope regardless of whether they supported the reference answer.
 Each capture recorded the query status and the number of records
 retrieved for each evidence kind, including queries that returned
-no matches. Table~\ref{tab:requirements:summary} lists the verification
-methods.
+no matches.
 
 The methods queried the saved evidence. Repeated runs used the same
 case records and any gaps in coverage. Diagnosis time measures the
@@ -269,7 +312,7 @@ investigation after capture and excludes the ingestion wait.
 \caption[Life of an Experiment~1 case]{Experiment~1 case workflow.
 Evidence was captured once and used by all three methods. For
 Experiment~2, the faults and answer key came from the Norlys engineer
-and scoring was unblinded (Section~\ref{sec:methodology:scoring}).}
+and scoring was unblinded (Section~\ref{sec:methodology:exp2-scoring}).}
 \label{fig:methodology:case-life}
 \end{figure}
 
@@ -283,6 +326,7 @@ Experiment~1c, which held the e-10 capture from that environment.
 Section~\ref{sec:implementation:harness} describes how those versions
 were checked.
 
+\clearpage
 \subsection{Security-View Comparison}
 \label{sec:methodology:security-views}
 
@@ -294,7 +338,7 @@ and before running any of the new views. The original answer
 keys for e-09 and e-10 already identified a security decision as
 decisive evidence. I used the single agent with the selected model
 because it examines the available records directly. The views used
-the same capture for each case and controlled what the agent could see:
+one capture per case. Each view exposed a different part of it.
 
 \begin{itemize}
     \item \emph{Withheld} hid the source associated with the fault,
@@ -317,105 +361,237 @@ independently against a count of the captured records and a query of
 the log workspace for the same window
 (Appendix~\ref{app:sv:summary-check}).
 
-I also counted the types of evidence cited by jointly correct and
-other valid answers on the full-evidence e-09 and e-10 runs from
-Experiment~1.
-The counts describe how the methods cited the available
-records, while the view comparison tested a change in what the
-single agent could see.
+After scoring Experiment~1, I also counted which record types the
+investigators cited in their full-evidence answers on e-09 and e-10.
+I compared jointly correct answers with the other valid answers.
+These counts describe the citations in the existing answers. The
+view comparison tested what changed when the single agent could
+see different evidence.
 
-\section{Outcome Measures and Analysis}
+\section{Scoring the Diagnoses}
 \label{sec:methodology:measures}
 
-The evaluation treats access to records, diagnosis quality and
-resource use as distinct questions. For diagnosis, I scored the
-primary conclusion of each valid answer. Correctness requires the
-answer to commit to the correct cause. The suggested fix was recorded
-for operator context (Section~\ref{sec:design:investigators}). Scoring
-covered the diagnosis because remediation was outside the study's scope.
+A \texttt{TableNotFound} error can tell an operator which call
+failed while leaving open whether a table was deleted or the
+application requested the wrong one. The review
+(Table~\ref{tab:sota:evaluation}) and the problem analysis
+(Section~\ref{sec:requirements:analysis}) therefore distinguish
+locating a failure, explaining its cause and supporting that
+explanation with evidence. Requirement~F4 makes these parts explicit
+in each answer (Section~\ref{sec:requirements:functional}).
 
-\subsection{Correctness, Evidence and Uncertainty}
+I scored the primary conclusion of each valid answer. The suggested
+fix provided context for the operator
+(Section~\ref{sec:design:investigators}) and did not affect the score.
 
-On fault cases, I scored the component and cause separately.
-To count as correct, the cause had to identify the injected condition
-that explained the symptom. An answer is \emph{jointly correct} when
-both component and cause are correct. Evidence support asks whether
-the cited records justify the conclusion and its stated uncertainty
-(Table~\ref{tab:methodology:evidence}).
+\subsection{Scoring Overview}
+\label{sec:methodology:overview}
 
-\begin{table}[htbp]
+For a given case and evidence view, I used the same scoring rules
+for the rule-based baseline, the single agent and the multi-agent
+system, regardless of model. Table~\ref{tab:methodology:scoring-overview}
+shows which rules applied in each comparison.
+
+\begin{table}[!htbp]
 \centering\small
-\caption{Evidence-support rubric applied to the primary conclusion.}
-\label{tab:methodology:evidence}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X@{}}
+\caption{Scoring criteria by case and method.}
+\label{tab:methodology:scoring-overview}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Assessment & Interpretation \\
+Cases & Methods & Assessment \\
 \midrule
-Supported & Decisive claims refer to relevant observations that justify the conclusion and its stated uncertainty. \\
+Experiment~1, seven faults with full evidence & All three & Jointly correct and supported-correct diagnoses, with a separate rating of evidence support. \\
 \addlinespace
-Partly supported & Relevant observations exist, but a decisive causal link or asserted detail is unsupported. \\
+Experiment~1, two healthy controls & All three & False diagnosis rate and supported confirmations of normal operation. \\
 \addlinespace
-Unsupported & No usable support, fabricated or irrelevant references, or a conclusion that contradicts the cited observations. \\
+Experiment~1, four variants with one source withheld & All three & Outcomes appropriate for the remaining evidence and unsupported assertions. \\
+\addlinespace
+Security views, connections only or decisions visible & Single agent & Supported-correct diagnoses in each view. \\
+\addlinespace
+Security views, source withheld & Single agent & Appropriate abstentions. \\
+\addlinespace
+Experiment~2, three independent faults & All three & Correct, partially correct or incorrect diagnoses under the engineer's key. \\
 \bottomrule
 \end{tabularx}
 \end{table}
+\FloatBarrier
 
-The primary measure is \emph{supported-correct}: jointly correct with
-supported evidence. Jointly correct is reported next to it, so correct
-guesses remain visible. Each fault run also receives one of five
-outcomes: correct, partly correct (right component, wrong cause),
-incorrect, abstained (inconclusive) or operational failure (no valid
-answer). Abstentions and operational failures receive no credit. Healthy
-cases have their own denominator. The \emph{false diagnosis rate} is the
-number of healthy runs asserting a fault divided by all healthy runs.
-Supported healthy conclusions, inconclusive answers and failures are
-reported separately, so a method that never answers cannot look good by
-avoiding false diagnoses. On reduced-evidence variants, an answer is
-\emph{appropriate} when it states that the evidence is insufficient or
-names the right layer without claiming more than the remaining evidence
-shows. Unsupported fault or healthy assertions are counted.
+\subsection{Diagnostic Correctness}
+\label{sec:methodology:correctness}
 
-For RQ1, I inspected which records were available along the request
-path and how those records could be linked, using a shared identifier
-where available and time and address otherwise. This descriptive
-assessment concerns what the captured evidence supported at each
-layer. The diagnostic scores apply to the stated cause and its cited
-evidence.
+For the seven full-evidence faults and the security views that
+retained the relevant source, I compared each diagnosis with the
+case key. The \emph{component} identifies where the problem
+lies. The \emph{cause} explains which injected condition produced the
+symptom. Listing that condition as a possibility or suggesting a
+check for it was insufficient for cause credit.
+
+\begin{itemize}
+    \item \emph{Correct.} The answer identified both the component and
+    the cause. I refer to this outcome as \emph{jointly correct}.
+    \item \emph{Partly correct.} The diagnosis identified an accepted
+    component but missed the cause.
+    \item \emph{Incorrect.} The answer missed the component or
+    concluded that no fault was present.
+\end{itemize}
+
+I counted an explicit inconclusive answer as an \emph{abstention}.
+An \emph{operational failure} meant that the run produced no valid
+answer, for example because it timed out.
+
+\clearpage
+\subsection{Evidence Support}
+\label{sec:methodology:support}
+
+I then asked whether the records the investigator cited justified
+what it claimed (Table~\ref{tab:methodology:evidence}). Only the
+rating \emph{supported} counts as full support. An answer can
+be \emph{partly correct} and still be \emph{supported}. It may
+accurately describe a failed call while leaving its cause open.
+Conversely, an answer may name the right cause without citing the
+record needed to establish it.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Evidence support for the primary conclusion.}
+\label{tab:methodology:evidence}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Assessment & Interpretation \\
+\midrule
+Supported & The cited observations justify the decisive claims and the stated degree of uncertainty. \\
+\addlinespace
+Partly supported & The answer cites relevant observations but leaves a decisive causal link or an asserted detail unjustified. \\
+\addlinespace
+Unsupported & The answer provides no usable evidence, cites fabricated or irrelevant records, or contradicts the cited observations. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsection{Combined Diagnostic Score}
+\label{sec:methodology:combined}
+
+Figure~\ref{fig:methodology:diagnostic-scoring} shows how I combined
+the two judgements. A run scored one if the diagnosis was
+\emph{jointly correct} and its evidence rating was \emph{supported}.
+I call this a \emph{supported-correct} diagnosis. Every other run
+scored zero, including abstentions and operational failures.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{gfx/figures/fig-5-3-diagnostic-scoring.drawio.pdf}
+\caption[Scoring a fault diagnosis]{Conditions for a supported-correct
+diagnosis on the seven full-evidence faults in Experiment~1 and the
+security views that retained the relevant source.}
+\label{fig:methodology:diagnostic-scoring}
+\end{figure}
+\FloatBarrier
+
+A partly correct diagnosis and a partly supported explanation both
+score zero, for different reasons. The first misses the cause. The
+second makes a claim that the cited records do not fully justify.
+Comparing the jointly correct and supported-correct counts shows
+how many correct diagnoses lacked full support.
+
+\clearpage
+\subsection{Healthy Cases and Incomplete Evidence}
+\label{sec:methodology:healthy}
+
+\noindent\textbf{Healthy controls.}
+The \emph{false diagnosis rate} is the fraction of scored healthy
+runs in which the method asserted a fault. A method that always
+abstains can avoid false alarms without ever confirming normal
+operation. I counted healthy conclusions supported by observations
+of expected behaviour separately from those without full support.
+I also recorded abstentions and operational failures.
+
+\noindent\textbf{Withheld sources.}
+An outcome was \emph{appropriate for the available evidence} if
+the key for that variant allowed it. All four Experiment~1 variants
+allowed an inconclusive answer. Only e-06 also allowed a fault
+diagnosis, since platform metrics could still show server errors
+when application records were withheld. When I withheld the security source in
+e-09 or e-10, only an abstention was appropriate.
+\texttt{ConnectionsOnly} retained the source, so the combined
+diagnostic score still applied.
+
+I counted a fault or no-fault claim with less than full support
+as an \emph{unsupported assertion}. A fault diagnosis in the e-06
+variant was allowed but lacked full support unless it cited a
+platform metric showing server errors.
 
 \subsection{Scoring Procedure}
 \label{sec:methodology:scoring}
 
-\noindent\textbf{Experiment 1 and security views.}
-Scoring combined automatic checks against the key with my review of
-the answers. The export pre-filled the component and evidence
-scores, along with appropriateness where a case withheld a source.
-Evidence was initially marked supported if a citation matched a
-decisive record in the key. A wrong component, or no fault found in a
-fault case, was also marked as a wrong cause.
+\noindent\textbf{Automatic checks.}
+For Experiment~1 and the security views, the export checked the
+component, cited records and allowed outcomes against the case key.
+If a fault diagnosis missed the component, the export also marked
+the cause incorrect. A citation matching at least one decisive
+record in the key gave an initial rating of supported.
 
-I scored the remaining causes by hand. The blinded material showed
-the case, symptom, answer and cited records, while withholding the
-method and model. I read every answer and changed pre-filled scores
-where I disagreed with them. For the \texttt{ConnectionsOnly} view I
-checked whether the answer followed from what the agent had seen,
-because the automatic check used the full retained records. I
-adjusted evidence scores where the hidden fields were needed to
-justify the conclusion. The same keys and scoring rules applied
-across methods and models.
+\noindent\textbf{Manual review.}
+With the method and model hidden, I checked whether the cited
+records justified the answer. In Experiment~1, I used the case
+descriptions to complete the 149 cause judgements left open by the
+export. For the security views, I checked the evidence as the agent
+saw it. The export had matched citations against the original
+records, including fields hidden in \texttt{ConnectionsOnly}. I changed three evidence ratings on e-09
+to partly supported because the visible records located the rejection
+without identifying the rule responsible.
 
-\noindent\textbf{Experiment 2.}
-Experiment~2 used the root-cause criteria and the engineer's
-three-point scale of correct, partially correct and incorrect.
-The key also described expected detection and alerting. Scoring
-covered the diagnosis after capture. The assessment used
-unblinded expert judgement, with a stricter reading of the written
-key also reported where it changes the score
-(Section~\ref{sec:results:exp2}). I report diagnostic outcomes alongside
-the scores so that an abstention remains distinguishable from
-an asserted wrong cause.
+\noindent\textbf{Two answers to e-06 in Experiment~1a.}
+The storage service returned HTTP~404 when the application queried
+the wrong table. The client received HTTP~500. The key accepted
+either the application or its dependency as the component. Cause
+credit required identifying the configured table name or the
+responsible setting (Table~\ref{tab:app:exp1:manual-key}).
 
-\subsection{Consistency, Resource Use and Comparison}
+\begin{itemize}
+    \item \texttt{A143} traced the HTTP~500 to a \texttt{TableNotFound} error
+    from the storage dependency. It suggested checking the table
+    setting but did not identify it as the cause. The records
+    confirmed the failed call. The answer was \emph{supported}
+    but only \emph{partly correct}, so the run scored zero.
+    \item \texttt{A262} identified the same dependency and named
+    \texttt{itemz} as the configured table. The cited record confirmed
+    the failed read from that table. The answer was \emph{jointly correct}
+    and \emph{supported}, so the run counted as \emph{supported-correct}
+    and scored one.
+\end{itemize}
 
+\subsection{Experiment 2}
+\label{sec:methodology:exp2-scoring}
+
+I scored the saved answers with the methods visible. I used the
+diagnostic criteria in the Norlys engineer's key, which covered
+the affected resource, the cause and the supporting evidence.
+Detection, alerting, the proposed fix and recovery lay outside the
+diagnosis score.
+
+I used the engineer's grades of \emph{correct}, \emph{partially
+correct} and \emph{incorrect}. An abstention received no correctness
+credit and I recorded it separately from an incorrect claim.
+In Experiment~1, \emph{partly correct} always meant that the
+component alone was correct. In Experiment~2, an answer could
+identify both the component and the cause yet receive partial
+credit if it omitted an observation required by the key.
+
+Case n-03 illustrates the distinction. The written key required the
+answer to explain the application's conversion failure and mention
+that the liveness check still succeeded. The engineer reviewed one
+multi-agent answer and judged that identifying the conversion
+failure was sufficient for full credit. I applied that interpretation
+to all eight answers and also report the grades under the full
+written criteria (Section~\ref{sec:results:exp2}). Across the two
+experiments I compare which faults the methods diagnosed and report
+the scores separately.
+
+\section{Consistency, Resource Use and Analysis}
+\label{sec:methodology:analysis}
+
+\noindent\textbf{Consistency across runs.}
 The primary comparison in Experiment~1 uses the seven full-evidence
 fault cases. For method configuration $m$ and case $i$, let $s_{mir}$
 equal one when run $r$ is supported-correct and zero otherwise. With
@@ -433,10 +609,44 @@ case. The case fractions and repeated outcomes show how consistent
 each method was. The analysis is descriptive because repeated runs
 measure variation on the same seven faults.
 
-Resource accounting recorded tokens, model and tool calls, elapsed time
-and budget stops per run, including retries and all agents. Cost was
-calculated from the Azure list prices recorded in the plan. Time is
-reported as median and range, with budget stops shown separately.
+\noindent\textbf{Resource use.}
+I counted model and tool calls across all roles in a run. A retry
+inside a client call consumed investigation time but did not add
+another agent-level model call. I used the token counts reported by
+the model service. I multiplied input and output tokens by the
+respective prices in the plan and added the amounts. This estimates
+model charges at list prices and excludes the infrastructure costs
+of the test environment.
+
+Three different sets of runs answer different questions.
+\begin{itemize}
+    \item \emph{Fault diagnosis.} Each model contributed 42 runs on
+    seven faults, with three repetitions per agent method and fault.
+    The ranking used the mean supported-correct score across both
+    agent methods.
+    \item \emph{Performance on full evidence.} The two healthy
+    controls contributed 12 more runs per model. The ranking used
+    all 54 full-evidence runs for the evidence-support rate, mean
+    model cost and median elapsed time. An invalid or missing answer contributed zero to
+    evidence support.
+    \item \emph{Resources by method.} Including the four variants
+    with one source withheld gave 39 attempts per agent method and
+    model. I used all attempts for token and call counts and
+    completed runs for investigation time.
+\end{itemize}
+
+\noindent\textbf{Request-path evidence (RQ1).}
+I inspected which records were available along the request
+path and how those records could be linked, using a shared identifier
+where available and time and address otherwise. This descriptive
+assessment concerns what the captured evidence supported at each
+layer. I did not score individual links between records.
+
+After the experiments, a separate check used the retained request
+records from n-03, where traffic reached the application through
+Cloudflare. It compared the Ray IDs as stored and then accounted for
+the location code in the application header. The check used the
+existing capture and left the run results and scores unchanged.
 
 \section{Validity and Reproducibility}
 \label{sec:methodology:validity}
@@ -466,13 +676,14 @@ contribution of the rule metadata.
 Experiment~2 tested three faults with the chosen model, so a change
 in one case can alter the ranking. Without healthy controls, this
 test gives no estimate of false diagnoses on independent cases.
-The unblinded expert scoring and different reference-answer
-format limit comparison with the Experiment~1 scores.
-The hidden injected state could not be checked
+I could see which method produced each diagnosis when scoring it,
+and the engineer's key used different criteria. Both differences
+limit comparison with the Experiment~1 scores.
+The injected state could not be checked
 before capture, and the frozen collectors limited what each method
 could see. For example, change records covered the Container App and
 capture window, and firewall application-rule logs omitted the
-resolved destination address (Appendix~\ref{app:exp2:coverage}).
+resolved destination address.
 The assessment applies to faults under that evidence coverage.
 Most Experiment~1 cases also used a different Container Apps
 environment and entered through Azure directly. The comparison

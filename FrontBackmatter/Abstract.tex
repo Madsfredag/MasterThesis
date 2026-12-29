@@ -7,41 +7,46 @@
 \let\cleardoublepage\relax
 
 \chapter*{Abstract}
-When a request to a cloud service fails, engineers must work out where along
-the request path the failure arose and why. At Norlys, a request passes
-Cloudflare, a Cloudflare Tunnel, Azure Firewall and Azure Container Apps
-before it reaches the application, and the evidence is spread across several
-telemetry sources. Large language model (LLM) agents are often proposed for
-this kind of diagnosis, and multi-agent designs in particular, but the
-literature rarely compares them with simpler methods under equal conditions.
+A failed request can leave a clear symptom at one point on a cloud
+request path while the cause lies elsewhere. At Norlys, an engineer
+may need to relate a response from Cloudflare to a firewall decision,
+a change in Azure Container Apps or an exception in the application.
+This thesis investigates whether dividing that work among several
+large language model (LLM) agents improves diagnosis.
 
-This thesis compares three methods for diagnosing controlled faults on this
-path: a rule-based procedure, a single LLM agent and a multi-agent LLM system.
-All three received the same evidence and the same budget, and both agent
-methods used the same model, chosen through a documented selection process.
-A systematic literature review shaped the requirements and the evaluation
-design. Pilots fixed the run budget. Experiment~1 used nine cases I designed, including two healthy controls,
-with repeated runs.
-A second comparison varied how security-control evidence was presented, and
-Experiment~2 used three faults injected independently by a Norlys engineer.
+I built a rule-based procedure, a single agent and a multi-agent system
+in which a coordinator consults specialists for four telemetry sources.
+The three methods queried the same captured evidence under common
+run limits. A systematic literature review informed the comparison.
+A diagnosis counted as supported and correct when it identified the
+affected component and the cause and cited records that justified both.
 
-In Experiment~1, both agent methods reached a supported-correct diagnosis in
-4 of 7 faulty cases, against 2 of 7 for the rule-based procedure, and with the
-chosen model no method claimed a fault on the healthy controls. With this
-model, the agent methods tied on supported-correct diagnoses. The
-multi-agent system's median runtime was nearly three times that of the
-single agent (124 versus 42.5 seconds), and it used about twice as many
-input tokens. In each security case, the single agent reached a
-supported-correct diagnosis in 10 of 10 runs with the decision fields
-visible and in 0 of 10 with only request or connection records. In
-Experiment~2 all methods diagnosed one of the three faults under the
-engineer's scoring. Both agent methods stayed inconclusive on the other
-two faults. The rule-based procedure was inconclusive on one and asserted
-a wrong cause on the other. The faults that every method
-missed left few or no failed request records, and in Experiment~2 their
-deciding evidence was not captured. The thesis concludes that the evidence
-an investigator can reach, and how directly it shows a failure, matters more
-than adding agents.
+Experiment~1 compared five models in both agent configurations on
+seven faults and two healthy controls. Four additional variants withheld
+one source each. The selection rule fixed in advance chose gpt-6.1-sol-eu.
+It produced 24 supported and correct diagnoses in 42 fault runs,
+one more than the next model. With this model, both agent methods
+diagnosed the same four faults in all three repetitions.
+The rule-based procedure diagnosed two. None of the three methods
+reported a fault on the healthy controls in this comparison. The
+multi-agent system was inconclusive on all six healthy runs. Across
+the 13 variants, its median investigation time was 124 seconds,
+compared with 42.5 seconds for the single agent.
+
+I then varied the security evidence available to the single agent. In
+each of two cases involving blocked traffic, it diagnosed the cause in none
+of ten runs with only request or connection records and in all ten when
+security decisions and rule details were visible.
+
+In Experiment~2, a Norlys engineer independently designed three faults.
+All three methods identified the application fault. The captures lacked
+the tunnel mapping and DNS change needed to establish the other two
+causes. Both agent methods abstained on these cases. The rule-based
+procedure asserted an incorrect cause in one case. On this workload,
+a single agent matched the multi-agent system in diagnostic correctness
+with the selected model and used about half as many input tokens.
+The clearest opportunity for improvement was to capture the evidence
+needed to distinguish competing explanations.
 
 \vfill
 \endgroup

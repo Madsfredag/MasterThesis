@@ -1,0 +1,61 @@
+<mxfile host="Electron" compressed="false">
+  <diagram id="fig-a-1-study-selection" name="Selection of reports">
+    <mxGraphModel dx="812" dy="438" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="812" pageHeight="438" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="identified" value="&lt;b&gt;971 records identified&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;819 from IEEE and ACM, 150 from Google Scholar&lt;br&gt;and 2 previously known benchmarks&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="2" width="402" height="74" />
+        </mxCell>
+        <mxCell id="duplicates" value="&lt;b&gt;72 duplicate records removed&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;26 from IEEE and ACM, 46 from Google Scholar&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="454" y="2" width="356" height="74" />
+        </mxCell>
+        <mxCell id="screened" value="&lt;b&gt;899 records screened&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;Titles, available abstracts and publication details&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="92" width="402" height="74" />
+        </mxCell>
+        <mxCell id="excluded" value="&lt;b&gt;702 records excluded at screening&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;631 covered neither LLM-based diagnosis&lt;br&gt;nor a suitable benchmark (E3)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="454" y="92" width="356" height="74" />
+        </mxCell>
+        <mxCell id="sought" value="&lt;b&gt;197 reports passed screening&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;Search for full texts by title or DOI&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="182" width="402" height="74" />
+        </mxCell>
+        <mxCell id="unavailable" value="&lt;b&gt;84 full texts not retrieved&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;Eligibility could not be established&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF6DE;strokeColor=#B47700;strokeWidth=2;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="454" y="182" width="356" height="74" />
+        </mxCell>
+        <mxCell id="assessed" value="&lt;b&gt;113 reports read in full&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;Assessment against the eligibility criteria&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF3F8;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="272" width="402" height="74" />
+        </mxCell>
+        <mxCell id="linked" value="&lt;b&gt;37 reports set aside&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;34 failed the eligibility criteria and 3 described&lt;br&gt;work already included in the review&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#666666;strokeWidth=1;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="454" y="272" width="356" height="74" />
+        </mxCell>
+        <mxCell id="retained" value="&lt;b&gt;76 reports included in the review&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#444444&quot;&gt;48 from IEEE and ACM, 26 from Google Scholar&lt;br&gt;and 2 previously known benchmarks&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EDF5EC;strokeColor=#2E7D32;strokeWidth=2;fontFamily=Palatino Linotype;fontSize=18;align=center;verticalAlign=middle;spacing=6;dashed=0;fontStyle=0;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="2" y="362" width="402" height="74" />
+        </mxCell>
+        <mxCell id="identified-to-screened" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="identified" target="screened">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="identified-to-duplicates" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="identified" target="duplicates">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="screened-to-sought" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="screened" target="sought">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="screened-to-excluded" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="screened" target="excluded">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sought-to-assessed" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sought" target="assessed">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sought-to-unavailable" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sought" target="unavailable">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="assessed-to-retained" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="assessed" target="retained">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="assessed-to-linked" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#555555;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;endSize=7;fontFamily=Palatino Linotype;fontSize=15;labelBackgroundColor=#FFFFFF;fontColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="assessed" target="linked">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
