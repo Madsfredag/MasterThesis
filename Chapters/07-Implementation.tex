@@ -38,23 +38,26 @@ and fault harness. The command-line runner used this library to
 capture cases, run plans, export blinded answers and summarise the
 scores I recorded.
 The test application was a separate .NET project.
-Table~\ref{tab:implementation:code} gives the size of these three
-components. Appendix~\ref{app:code} shows where to find each component
+Table~\ref{tab:implementation:code} gives the size of the three projects
+after the experiments. Appendix~\ref{app:code} shows where to find them
 in the repository.
 
 \begin{table}[tbp]
 \centering
 \small
-\caption{Size of the three projects at the final Experiment~2 run, measured
-in C\# files and non-empty lines of C\#.}
+\caption[Size of the three .NET projects]{Size of the three .NET
+projects. Line counts include comments and
+exclude blank lines. Generated files are excluded.}
 \label{tab:implementation:code}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
-Project & Contents & Files & Lines \\
+Project & Contents & C\# files & Lines \\
 \midrule
-\texttt{agent} & evidence sources and gateway, tools, baseline, agents, models, budget, runs, harness, evaluation & 93 & 7,053 \\
-\texttt{runner} & command-line runner for capture, plans, export and reporting & 7 & 748 \\
-\texttt{src} & the test application that is investigated & 40 & 773 \\
+\texttt{agent} & investigation library, including evidence access, the baseline, agents and experiment harness & 92 & 6,966 \\
+\texttt{runner} & command-line runner for capture, plans, export and reporting & 7 & 743 \\
+\texttt{src} & test application & 42 & 849 \\
+\midrule
+\multicolumn{2}{@{}l}{Total} & 141 & 8,558 \\
 \bottomrule
 \end{tabularx}
 \end{table}
